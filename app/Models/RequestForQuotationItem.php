@@ -82,7 +82,8 @@ class RequestForQuotationItem extends Model
 
     public function purchaseRequisitionItem(): BelongsTo
     {
-        return $this->belongsTo(PurchaseRequisitionItem::class);
+        return $this->belongsTo(PurchaseRequisitionItem::class)
+            ->withTrashed();
     }
 
     public function item(): BelongsTo

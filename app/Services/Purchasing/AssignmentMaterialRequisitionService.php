@@ -12,6 +12,7 @@ use App\Models\AssignmentMaterialRequisition;
 use App\Models\AssignmentMaterialRequisitionItem;
 use App\Models\PurchaseRequisition;
 use App\Models\TransactionNumbering;
+use App\Models\PurchaseRequisitionItem;
 
 use App\Services\Numbering\NumberingService;
 
@@ -19,6 +20,7 @@ use Illuminate\Database\DatabaseManager;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\Gate;
 
 
 class AssignmentMaterialRequisitionService
@@ -1730,6 +1732,282 @@ class AssignmentMaterialRequisitionService
         ];
     }
 
+    /**
+     * Split selected items into a new Assignment Material Requisition.
+     *
+     * Existing item IDs are preserved.
+     * Source assignment workflow remains unchanged.
+     */
+    public function splitItems(
+        int $assignmentId,
+        array $itemIds,
+    ): AssignmentMaterialRequisition {
+
+        return $this->db->transaction(function () use (
+            $assignmentId,
+            $itemIds,
+        ): AssignmentMaterialRequisition {
+
+            /*
+            |--------------------------------------------------------------------------
+            | Lock Source Assignment
+            |--------------------------------------------------------------------------
+            */
+
+            $assignment = $this->model
+                ->newQuery()
+                ->lockForUpdate()
+                ->findOrFail($assignmentId);
+
+            /*
+            |--------------------------------------------------------------------------
+            | Authorization
+            |--------------------------------------------------------------------------
+            */
+
+            $actorId = auth()->id();
+
+            if ($actorId === null) {
+                throw new RuntimeException(
+                    'Authenticated user is required to split Assignment Material Requisition.'
+                );
+            }
+
+            Gate::authorize('update', $assignment);
+
+            /*
+            |--------------------------------------------------------------------------
+            | Validate Selected IDs
+            |--------------------------------------------------------------------------
+            */
+
+            if ($itemIds === []) {
+                throw ValidationException::withMessages([
+                    'items' => 'Select at least one item to split.',
+                ]);
+            }
+
+            foreach ($itemIds as $itemId) {
+                if (! is_numeric($itemId) || (int) $itemId <= 0) {
+                    throw ValidationException::withMessages([
+                        'items' => 'Invalid Assignment Material Requisition item selection.',
+                    ]);
+                }
+            }
+
+            $selectedIds = collect($itemIds)
+                ->map(fn ($id) => (int) $id)
+                ->unique()
+                ->values();
+
+            /*
+            |--------------------------------------------------------------------------
+            | Lock Source Items
+            |--------------------------------------------------------------------------
+            */
+
+            $sourceItems = AssignmentMaterialRequisitionItem::query()
+                ->where(
+                    'assignment_material_requisition_id',
+                    $assignment->id,
+                )
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            $selectedItems = $sourceItems
+                ->whereIn('id', $selectedIds);
+
+            if ($selectedItems->count() !== $selectedIds->count()) {
+                throw ValidationException::withMessages([
+                    'items' => 'One or more selected items do not belong to this assignment.',
+                ]);
+            }
+
+            /*
+            |--------------------------------------------------------------------------
+            | Preserve At Least One Source Item
+            |--------------------------------------------------------------------------
+            */
+
+            if (
+                $sourceItems->count()
+                - $selectedItems->count()
+                < 1
+            ) {
+                throw ValidationException::withMessages([
+                    'items' => 'At least one item must remain in the original assignment.',
+                ]);
+            }
+
+            /*
+            |--------------------------------------------------------------------------
+            | Block Items Referenced by Purchase Orders
+            |--------------------------------------------------------------------------
+            |
+            | Query the database table directly so soft-deleted PO items
+            | are also included in the reference check.
+            |
+            */
+
+            $referencedItemIds = $this->db
+                ->table('purchase_order_items')
+                ->whereIn(
+                    'assignment_material_requisition_item_id',
+                    $selectedIds->all(),
+                )
+                ->pluck('assignment_material_requisition_item_id')
+                ->unique()
+                ->values();
+
+            if ($referencedItemIds->isNotEmpty()) {
+                throw ValidationException::withMessages([
+                    'items' => 'Item cannot be split because it has been referenced by a Purchase Order.',
+                ]);
+            }
+
+            // Generate new MR Header and Number.
+            // PurchaseRequisitionObserver will generate the new PR Number.
+            $newPurchaseRequisition = new PurchaseRequisition();
+
+            $newPurchaseRequisition->forceFill([
+                'company_id' => $assignment->company_id,
+                'business_unit_id' => $assignment->business_unit_id,
+                'branch_id' => $assignment->branch_id,
+                'department_id' => $assignment->department_id,
+                'section_id' => $assignment->section_id,
+                'cost_center_id' => $assignment->cost_center_id,
+                'warehouse_id' => $assignment->warehouse_id,
+                'allocation_journal_id' => $assignment->purchaseRequisition?->allocation_journal_id,
+                'requirement_type' => $assignment->purchaseRequisition?->requirement_type,
+                'currency_id' => $assignment->currency_id,
+                'exchange_rate' => $assignment->exchange_rate,
+                'delivery_location' => $assignment->delivery_location,
+                'reference_no' => $assignment->reference_no,
+                'remarks' => $assignment->remarks,
+                'request_date' => $assignment->request_date,
+                'material_type' => $assignment->purchaseRequisition?->material_type,
+                'required_date' => $assignment->required_date,
+                'priority' => $assignment->priority,
+                'requester_id' => $assignment->requester_id,
+                'status' => PurchaseRequisition::STATUS_DRAFT,
+                'created_by' => $actorId,
+            ]);
+
+            $newPurchaseRequisition->save();
+
+            // Create new MR Items and relink selected AMR Items.
+            $oldPurchaseRequisitionItems = [];
+
+            foreach ($selectedItems as $item) {
+                $oldItemId = $item->purchase_requisition_item_id;
+
+                $oldPurchaseRequisitionItem = PurchaseRequisitionItem::query()
+                    ->lockForUpdate()
+                    ->find($oldItemId);
+
+                if (! $oldPurchaseRequisitionItem) {
+                    throw ValidationException::withMessages([
+                        'items' => 'The original Purchase Requisition Item could not be found.',
+                    ]);
+                }
+
+                $activeAmrReferences = AssignmentMaterialRequisitionItem::query()
+                    ->where('purchase_requisition_item_id', $oldItemId)
+                    ->pluck('id');
+
+                if (
+                    $activeAmrReferences->count() !== 1
+                    || (int) $activeAmrReferences->first() !== (int) $item->id
+                ) {
+                    throw ValidationException::withMessages([
+                        'items' => 'The original Purchase Requisition Item is referenced by another active AMR Item and cannot be split.',
+                    ]);
+                }
+
+                $newPurchaseRequisitionItem = new PurchaseRequisitionItem();
+
+                $newPurchaseRequisitionItem->forceFill([
+                    'purchase_requisition_id' => $newPurchaseRequisition->id,
+                    'requirement_type' => $oldPurchaseRequisitionItem->requirement_type,
+                    'item_id' => $oldPurchaseRequisitionItem->item_id,
+                    'uom_id' => $oldPurchaseRequisitionItem->uom_id,
+                    'warehouse_id' => $oldPurchaseRequisitionItem->warehouse_id,
+                    'allocation_journal_id' => $oldPurchaseRequisitionItem->allocation_journal_id,
+                    'expense_account_id' => $oldPurchaseRequisitionItem->expense_account_id,
+                    'quantity' => $oldPurchaseRequisitionItem->quantity,
+                    'estimated_unit_price' => $oldPurchaseRequisitionItem->estimated_unit_price,
+                    'required_date' => $oldPurchaseRequisitionItem->required_date,
+                    'remarks' => $oldPurchaseRequisitionItem->remarks,
+                    'status' => PurchaseRequisitionItem::STATUS_DRAFT,
+                    'created_by' => $actorId,
+                ]);
+
+                $newPurchaseRequisitionItem->save();
+
+                $oldPurchaseRequisitionItems[$oldItemId] = $oldPurchaseRequisitionItem;
+
+                $item->purchase_requisition_item_id = $newPurchaseRequisitionItem->id;
+                $item->status = AssignmentMaterialRequisitionItem::STATUS_DRAFT;
+                $item->approval_status = AssignmentMaterialRequisitionItem::APPROVAL_PENDING;
+                $item->updated_by = $actorId;
+            }
+
+            // Generate new AMR Number.
+            $documentNumber = $this->numberingService->generate(
+                documentType: TransactionNumbering::DOC_ASSIGNMENT_MATERIAL,
+                companyId: $assignment->company_id,
+                businessUnitId: $assignment->business_unit_id,
+                branchId: $assignment->branch_id,
+                departmentId: $assignment->department_id,
+            );
+
+            // Create New AMR Header.
+            $newAssignment = $this->model->create([
+                'document_no' => $documentNumber,
+                'document_date' => today(),
+                'purchase_requisition_id' => $newPurchaseRequisition->id,
+                'pr_number' => $newPurchaseRequisition->pr_no,
+                'company_id' => $assignment->company_id,
+                'business_unit_id' => $assignment->business_unit_id,
+                'branch_id' => $assignment->branch_id,
+                'department_id' => $assignment->department_id,
+                'section_id' => $assignment->section_id,
+                'cost_center_id' => $assignment->cost_center_id,
+                'warehouse_id' => $assignment->warehouse_id,
+                'shipping_address_id' => $assignment->shipping_address_id,
+                'currency_id' => $assignment->currency_id,
+                'exchange_rate' => $assignment->exchange_rate,
+                'requester_id' => $assignment->requester_id,
+                'request_date' => $assignment->request_date,
+                'required_date' => $assignment->required_date,
+                'priority' => $assignment->priority,
+                'reference_no' => $assignment->reference_no,
+                'delivery_location' => $assignment->delivery_location,
+                'payment_instruction' => $assignment->payment_instruction,
+                'assigned_to' => $assignment->assigned_to,
+                'assigned_by' => $actorId,
+                'assigned_at' => now(),
+                'status' => AssignmentMaterialRequisition::STATUS_DRAFT,
+                'remarks' => $assignment->remarks,
+                'created_by' => $actorId,
+            ]);
+
+            // Move selected AMR Items while preserving their existing IDs and snapshots.
+            foreach ($selectedItems as $item) {
+                $item->assignment_material_requisition_id = $newAssignment->id;
+                $item->save();
+            }
+
+            // Soft-delete original MR Items after all AMR references have moved.
+            foreach ($oldPurchaseRequisitionItems as $oldItem) {
+                $oldItem->delete();
+            }
+
+            return $newAssignment->fresh(['items', 'purchaseRequisition']);
+
+        });
+    }
 
     /**
      * Copy Purchase Requisition header into Assignment snapshot.
