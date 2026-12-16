@@ -11,12 +11,14 @@ use App\Filament\Resources\StoreRequests\Pages\ViewStoreRequest;
 use App\Filament\Resources\StoreRequests\Schemas\StoreRequestForm;
 use App\Filament\Resources\StoreRequests\Schemas\StoreRequestView;
 use App\Filament\Resources\StoreRequests\Tables\StoreRequestTable;
+use App\Filament\Resources\StoreRequests\Pages\PrintStoreRequest;
 use App\Models\StoreRequest;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Table;
 use UnitEnum;
+
 
 class StoreRequestResource extends Resource
 {
@@ -58,6 +60,7 @@ class StoreRequestResource extends Resource
             'create' => CreateStoreRequest::route('/create'),
             'view' => ViewStoreRequest::route('/{record}'),
             'edit' => EditStoreRequest::route('/{record}/edit'),
+            'print' => PrintStoreRequest::route('/{record}/print'),
         ];
     }
 }

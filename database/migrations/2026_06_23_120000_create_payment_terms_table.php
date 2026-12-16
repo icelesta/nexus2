@@ -6,76 +6,37 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
+        if (Schema::hasTable('payment_terms')) {
+            return;
+        }
+
         Schema::create('payment_terms', function (Blueprint $table) {
 
-            /*
-            |--------------------------------------------------------------------------
-            | PRIMARY KEY
-            |--------------------------------------------------------------------------
-            */
-
+            // PRIMARY KEY
             $table->id();
-
             $table->uuid('uuid')->unique();
 
-            /*
-            |--------------------------------------------------------------------------
-            | COMPANY
-            |--------------------------------------------------------------------------
-            */
-
+            // COMPANY
             $table->foreignId('company_id')
                 ->constrained('companies')
                 ->cascadeOnDelete();
 
-            /*
-            |--------------------------------------------------------------------------
-            | GENERAL INFORMATION
-            |--------------------------------------------------------------------------
-            */
-
+            // GENERAL INFORMATION
             $table->string('term_code', 50)->unique();
-
             $table->string('term_name', 200);
+            $table->text('description')->nullable();
 
-            $table->text('description')
-                ->nullable();
+            // DUE DATE RULES
+            $table->unsignedInteger('due_days')->default(0);
+            $table->unsignedInteger('grace_days')->default(0);
 
-            /*
-            |--------------------------------------------------------------------------
-            | DUE DATE RULES
-            |--------------------------------------------------------------------------
-            */
+            // EARLY PAYMENT DISCOUNT
+            $table->unsignedInteger('discount_days')->default(0);
+            $table->decimal('discount_percent', 8, 2)->default(0);
 
-            $table->unsignedInteger('due_days')
-                ->default(0);
-
-            $table->unsignedInteger('grace_days')
-                ->default(0);
-
-            /*
-            |--------------------------------------------------------------------------
-            | EARLY PAYMENT DISCOUNT
-            |--------------------------------------------------------------------------
-            */
-
-            $table->unsignedInteger('discount_days')
-                ->default(0);
-
-            $table->decimal('discount_percent', 8, 2)
-                ->default(0);
-
-            /*
-            |--------------------------------------------------------------------------
-            | PAYMENT METHOD
-            |--------------------------------------------------------------------------
-            */
-
+            // PAYMENT METHOD
             $table->enum('payment_method', [
                 'Cash',
                 'Bank Transfer',
@@ -85,12 +46,7 @@ return new class extends Migration
                 'Credit Card',
             ])->default('Bank Transfer');
 
-            /*
-            |--------------------------------------------------------------------------
-            | PAYMENT FREQUENCY
-            |--------------------------------------------------------------------------
-            */
-
+            // PAYMENT FREQUENCY
             $table->enum('payment_frequency', [
                 'One Time',
                 'Weekly',
@@ -99,27 +55,12 @@ return new class extends Migration
                 'Yearly',
             ])->default('One Time');
 
-            /*
-            |--------------------------------------------------------------------------
-            | STATUS
-            |--------------------------------------------------------------------------
-            */
+            // STATUS
+            $table->boolean('is_default')->default(false);
+            $table->boolean('is_active')->default(true);
+            $table->unsignedInteger('sort_order')->default(0);
 
-            $table->boolean('is_default')
-                ->default(false);
-
-            $table->boolean('is_active')
-                ->default(true);
-
-            $table->unsignedInteger('sort_order')
-                ->default(0);
-
-            /*
-            |--------------------------------------------------------------------------
-            | AUDIT
-            |--------------------------------------------------------------------------
-            */
-
+            // AUDIT
             $table->foreignId('created_by')
                 ->nullable()
                 ->constrained('users')
@@ -130,22 +71,11 @@ return new class extends Migration
                 ->constrained('users')
                 ->nullOnDelete();
 
-            /*
-            |--------------------------------------------------------------------------
-            | TIMESTAMP
-            |--------------------------------------------------------------------------
-            */
-
+            // TIMESTAMP
             $table->timestamps();
-
             $table->softDeletes();
 
-            /*
-            |--------------------------------------------------------------------------
-            | INDEX
-            |--------------------------------------------------------------------------
-            */
-
+            // INDEX
             $table->index('company_id');
             $table->index('term_code');
             $table->index('term_name');
@@ -162,11 +92,8 @@ return new class extends Migration
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
-        Schema::dropIfExists('payment_terms');
+        // Intentionally empty to protect existing database tables.
     }
 };

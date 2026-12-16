@@ -234,6 +234,7 @@ class PurchaseOrderService
                 'requester',
                 'currency',
             ])
+            ->lockForUpdate()
             ->findOrFail(
                 $assignmentId
             );

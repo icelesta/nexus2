@@ -62,6 +62,55 @@ class NumberingService
     }
 
     /**
+     * Generate a transaction number using Company-level numbering configuration.
+     *
+     * The running sequence is shared across all Departments.
+     * Department ID is used only for formatting tokens such as {DEPARTMENT_CODE}.
+     */
+    public function generateCompanyWide(
+        string $documentType,
+        int $companyId,
+        ?int $departmentId = null,
+    ): string {
+        return DB::transaction(function () use (
+            $documentType,
+            $companyId,
+            $departmentId,
+        ): string {
+            // Always use the exact Company-level configuration.
+            // Do not fall back to Department, Branch, or Business Unit scope.
+            $numbering = $this->findByScope(
+                $documentType,
+                $companyId,
+                null,
+                null,
+                null,
+            );
+
+            if (! $numbering instanceof TransactionNumbering) {
+                throw new RuntimeException(sprintf(
+                    'Company-level transaction numbering configuration for [%s] was not found.',
+                    $documentType,
+                ));
+            }
+
+            $this->validateConfiguration($numbering);
+
+            $this->resetIfNeeded($numbering);
+
+            // Department ID is used only to resolve formatting tokens.
+            $documentNumber = $this->buildNumber(
+                $numbering,
+                $departmentId,
+            );
+
+            $this->incrementCounter($numbering);
+
+            return $documentNumber;
+        });
+    }
+
+    /**
      * Preview the next transaction document number without consuming it.
      *
      * This method is read-only and does not increment or update the counter.

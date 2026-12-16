@@ -30,8 +30,14 @@ class StoreRequestItem extends Model
         'uom_id',
 
         'request_qty',
+        'average_price_snapshot',
+        'total_amount',
         'available_qty_snapshot',
+        'qty_on_hand_snapshot',
         'issued_qty',
+
+        'allocation_journal_coa_id',
+        'allocation_journal_is_default',
 
         'remarks',
 
@@ -61,9 +67,14 @@ class StoreRequestItem extends Model
             'store_request_id' => 'integer',
             'item_id' => 'integer',
             'uom_id' => 'integer',
+            'allocation_journal_coa_id' => 'integer',
+            'allocation_journal_is_default' => 'boolean',
 
             'request_qty' => 'decimal:4',
+            'average_price_snapshot' => 'decimal:4',
+            'total_amount' => 'decimal:4',
             'available_qty_snapshot' => 'decimal:4',
+            'qty_on_hand_snapshot' => 'decimal:4',
             'issued_qty' => 'decimal:4',
 
             'created_by' => 'integer',
@@ -103,6 +114,14 @@ class StoreRequestItem extends Model
         return $this->belongsTo(
             Uom::class,
             'uom_id'
+        );
+    }
+
+    public function allocationJournalCoa(): BelongsTo
+    {
+        return $this->belongsTo(
+            ChartOfAccount::class,
+            'allocation_journal_coa_id'
         );
     }
 

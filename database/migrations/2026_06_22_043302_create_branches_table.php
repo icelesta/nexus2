@@ -8,90 +8,52 @@ return new class extends Migration
 {
     /**
      * Run the migrations.
+     *
+     * Existing database:
+     * Preserve the existing branches table without modifications.
+     *
+     * New database:
+     * Create branches using this migration definition.
      */
     public function up(): void
     {
+        if (Schema::hasTable('branches')) {
+            return;
+        }
+
         Schema::create('branches', function (Blueprint $table) {
 
-            /*
-            |--------------------------------------------------------------------------
-            | PRIMARY KEY
-            |--------------------------------------------------------------------------
-            */
-
+            // PRIMARY KEY
             $table->id();
-
             $table->uuid('uuid')->unique();
 
-            /*
-            |--------------------------------------------------------------------------
-            | COMPANY
-            |--------------------------------------------------------------------------
-            */
-
+            // COMPANY
             $table->foreignId('company_id')
                 ->constrained('companies')
                 ->cascadeOnDelete();
 
-            /*
-            |--------------------------------------------------------------------------
-            | GENERAL INFORMATION
-            |--------------------------------------------------------------------------
-            */
-
+            // GENERAL INFORMATION
             $table->string('branch_code', 30)->unique();
-
             $table->string('branch_name', 150);
-
             $table->string('branch_manager', 150)->nullable();
 
-            /*
-            |--------------------------------------------------------------------------
-            | CONTACT
-            |--------------------------------------------------------------------------
-            */
-
+            // CONTACT
             $table->string('phone', 50)->nullable();
-
             $table->string('email')->nullable();
 
-            /*
-            |--------------------------------------------------------------------------
-            | ADDRESS
-            |--------------------------------------------------------------------------
-            */
-
+            // ADDRESS
             $table->text('address')->nullable();
-
             $table->string('city', 100)->nullable();
-
             $table->string('province', 100)->nullable();
-
             $table->string('postal_code', 20)->nullable();
-
             $table->string('country', 100)->default('Indonesia');
 
-            /*
-            |--------------------------------------------------------------------------
-            | STATUS
-            |--------------------------------------------------------------------------
-            */
+            // STATUS
+            $table->boolean('is_default')->default(false);
+            $table->boolean('is_active')->default(true);
+            $table->unsignedInteger('sort_order')->default(0);
 
-            $table->boolean('is_default')
-                ->default(false);
-
-            $table->boolean('is_active')
-                ->default(true);
-
-            $table->unsignedInteger('sort_order')
-                ->default(0);
-
-            /*
-            |--------------------------------------------------------------------------
-            | AUDIT
-            |--------------------------------------------------------------------------
-            */
-
+            // AUDIT
             $table->foreignId('created_by')
                 ->nullable()
                 ->constrained('users')
@@ -102,22 +64,11 @@ return new class extends Migration
                 ->constrained('users')
                 ->nullOnDelete();
 
-            /*
-            |--------------------------------------------------------------------------
-            | TIMESTAMP
-            |--------------------------------------------------------------------------
-            */
-
+            // TIMESTAMP
             $table->timestamps();
-
             $table->softDeletes();
 
-            /*
-            |--------------------------------------------------------------------------
-            | INDEX
-            |--------------------------------------------------------------------------
-            */
-
+            // INDEX
             $table->index('company_id');
             $table->index('branch_code');
             $table->index('branch_name');
@@ -129,9 +80,11 @@ return new class extends Migration
 
     /**
      * Reverse the migrations.
+     *
+     * Intentionally empty to protect existing database tables.
      */
     public function down(): void
     {
-        Schema::dropIfExists('branches');
+        // No operation.
     }
 };

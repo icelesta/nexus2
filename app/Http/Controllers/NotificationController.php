@@ -13,6 +13,7 @@ class NotificationController extends Controller
      * Mark one notification as read
      * and redirect to its document URL.
      */
+
     public function open(
         Request $request,
         string $notification
@@ -25,48 +26,58 @@ class NotificationController extends Controller
             ->whereKey($notification)
             ->firstOrFail();
 
-        /*
-        |--------------------------------------------------------------------------
-        | Mark Read
-        |--------------------------------------------------------------------------
-        */
-
+        // Mark as read
         if (! $model->read_at) {
             $model->markAsRead();
         }
 
-        /*
-        |--------------------------------------------------------------------------
-        | Resolve Notification URL
-        |--------------------------------------------------------------------------
-        */
-
+        // Resolve stored URL
         $url = $model->data['url'] ?? null;
 
-        /*
-        |--------------------------------------------------------------------------
-        | Safety
-        |--------------------------------------------------------------------------
-        |
-        | Only allow internal application URLs.
-        |
-        */
-
+        // Legacy notification fallback:
+        // Resolve destination from document type and ID.
         if (
             ! is_string($url)
             || $url === ''
-            || ! str_starts_with(
-                $url,
-                url('/')
-            )
+            || $url === '#'
+            || ! str_starts_with($url, url('/'))
         ) {
+            $documentType = $model->data['document_type'] ?? null;
+            $documentId = $model->data['document_id'] ?? null;
 
+            if (! is_numeric($documentId) || (int) $documentId < 1) {
+                return redirect()
+                    ->route('filament.admin.pages.dashboard');
+            }
+
+            $url = match ($documentType) {
+                'MATERIAL_REQUISITION' => route(
+                    'filament.admin.resources.purchase-requisitions.view',
+                    ['record' => (int) $documentId],
+                ),
+
+                'PURCHASE_ORDER' => route(
+                    'filament.admin.resources.purchase-order-resource.purchase-orders.view',
+                    ['record' => (int) $documentId],
+                ),
+
+                'STORE_REQUEST' => route(
+                    'filament.admin.resources.store-requests.view',
+                    ['record' => (int) $documentId],
+                ),
+
+                default => null,
+            };
+        }
+
+        if (! $url) {
             return redirect()
                 ->route('filament.admin.pages.dashboard');
         }
 
         return redirect()->to($url);
     }
+
 
     /**
      * Mark all notifications as read.

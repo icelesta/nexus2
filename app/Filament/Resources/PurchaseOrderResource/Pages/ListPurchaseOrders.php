@@ -48,4 +48,12 @@ class ListPurchaseOrders extends ListRecords
             'Rejected' => 'Rejected',
         ];
     }
+
+    public function getExtraBodyAttributes(): array
+    {
+        return [
+            'class' => 'nexus-purchase-order-page',
+        ];
+    }
+
 }

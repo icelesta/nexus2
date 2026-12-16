@@ -799,8 +799,13 @@ class PurchaseOrder extends Model
      */
     public function canEdit(): bool
     {
-        return $this->isDraft()
-            && $this->isPendingApproval();
+        return (
+            $this->isDraft()
+            && $this->isPendingApproval()
+        ) || (
+            $this->isSubmit()
+            && $this->isWaitingApproval()
+        );
     }
 
     /**

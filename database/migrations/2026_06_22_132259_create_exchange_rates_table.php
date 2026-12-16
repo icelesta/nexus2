@@ -6,39 +6,24 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
+        if (Schema::hasTable('exchange_rates')) {
+            return;
+        }
+
         Schema::create('exchange_rates', function (Blueprint $table) {
 
-            /*
-            |--------------------------------------------------------------------------
-            | PRIMARY KEY
-            |--------------------------------------------------------------------------
-            */
-
+            // PRIMARY KEY
             $table->id();
-
             $table->uuid('uuid')->unique();
 
-            /*
-            |--------------------------------------------------------------------------
-            | COMPANY
-            |--------------------------------------------------------------------------
-            */
-
+            // COMPANY
             $table->foreignId('company_id')
                 ->constrained('companies')
                 ->cascadeOnDelete();
 
-            /*
-            |--------------------------------------------------------------------------
-            | CURRENCY
-            |--------------------------------------------------------------------------
-            */
-
+            // CURRENCY
             $table->foreignId('from_currency_id')
                 ->constrained('currencies')
                 ->cascadeOnDelete();
@@ -47,52 +32,21 @@ return new class extends Migration
                 ->constrained('currencies')
                 ->cascadeOnDelete();
 
-            /*
-            |--------------------------------------------------------------------------
-            | RATE
-            |--------------------------------------------------------------------------
-            */
-
+            // RATE
             $table->date('rate_date');
+            $table->decimal('exchange_rate', 18, 6);
+            $table->decimal('buy_rate', 18, 6)->nullable();
+            $table->decimal('sell_rate', 18, 6)->nullable();
+            $table->string('rate_type', 30)->default('MANUAL');
 
-            $table->decimal('exchange_rate',18,6);
+            // DESCRIPTION
+            $table->text('remarks')->nullable();
 
-            $table->decimal('buy_rate',18,6)
-                ->nullable();
+            // STATUS
+            $table->boolean('is_active')->default(true);
+            $table->unsignedInteger('sort_order')->default(0);
 
-            $table->decimal('sell_rate',18,6)
-                ->nullable();
-
-            $table->string('rate_type',30)
-                ->default('MANUAL');
-
-            /*
-            |--------------------------------------------------------------------------
-            | DESCRIPTION
-            |--------------------------------------------------------------------------
-            */
-
-            $table->text('remarks')
-                ->nullable();
-
-            /*
-            |--------------------------------------------------------------------------
-            | STATUS
-            |--------------------------------------------------------------------------
-            */
-
-            $table->boolean('is_active')
-                ->default(true);
-
-            $table->unsignedInteger('sort_order')
-                ->default(0);
-
-            /*
-            |--------------------------------------------------------------------------
-            | AUDIT
-            |--------------------------------------------------------------------------
-            */
-
+            // AUDIT
             $table->foreignId('created_by')
                 ->nullable()
                 ->constrained('users')
@@ -103,22 +57,11 @@ return new class extends Migration
                 ->constrained('users')
                 ->nullOnDelete();
 
-            /*
-            |--------------------------------------------------------------------------
-            | TIMESTAMP
-            |--------------------------------------------------------------------------
-            */
-
+            // TIMESTAMP
             $table->timestamps();
-
             $table->softDeletes();
 
-            /*
-            |--------------------------------------------------------------------------
-            | INDEX
-            |--------------------------------------------------------------------------
-            */
-
+            // INDEX
             $table->index('company_id');
             $table->index('rate_date');
             $table->index('rate_type');
@@ -129,15 +72,11 @@ return new class extends Migration
                 'to_currency_id',
                 'rate_date',
             ]);
-
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
-        Schema::dropIfExists('exchange_rates');
+        // Intentionally empty to protect existing database tables.
     }
 };

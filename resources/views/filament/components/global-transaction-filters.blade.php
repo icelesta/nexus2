@@ -1,6 +1,34 @@
 @if ($livewire->canUseGlobalTransactionFilters())
 
-    <div class="w-full bg-white">
+
+    <div class="w-full bg-white
+        {{
+            $livewire instanceof \App\Filament\Resources\PurchaseRequisitions\Pages\ListPurchaseRequisitions
+                ? 'nexus-mr-transaction-filters'
+                : ''
+        }}
+        {{
+            $livewire instanceof \App\Filament\Resources\AssignmentMaterialRequisitionResource\Pages\ListAssignmentMaterialRequisitions
+                ? 'nexus-amr-transaction-filters'
+                : ''
+        }}
+        {{
+            $livewire instanceof \App\Filament\Resources\DirectMarkets\Pages\ListDirectMarkets
+                ? 'nexus-dm-transaction-filters'
+                : ''
+        }}
+        {{
+            $livewire instanceof \App\Filament\Resources\AssignmentDirectMarketResource\Pages\ListAssignmentDirectMarkets
+                ? 'nexus-adm-transaction-filters'
+                : ''
+        }}
+        {{
+            $livewire instanceof \App\Filament\Resources\PurchaseOrderResource\Pages\ListPurchaseOrders
+                ? 'nexus-po-transaction-filters'
+                : ''
+        }}
+    ">
+
 
         {{-- ========================================================= --}}
         {{-- TRANSACTION FILTER PANEL --}}
@@ -100,6 +128,11 @@
 
                 <div
                     class="grid min-w-0 items-end gap-3
+                        {{
+                            $livewire instanceof \App\Filament\Resources\PurchaseOrderResource\Pages\ListPurchaseOrders
+                                ? 'grid-cols-[2.2fr_2.2fr_1.7fr_1.4fr_1.25fr_1.25fr_0.9fr]'
+                                : 'grid-cols-[2.5fr_2.5fr_1.7fr_1.5fr_1.5fr_0.9fr]'
+                        }}"
                         {{
                             $livewire instanceof \App\Filament\Resources\PurchaseOrderResource\Pages\ListPurchaseOrders
                                 ? 'grid-cols-[2.2fr_2.2fr_1.7fr_1.4fr_1.25fr_1.25fr_0.9fr]'

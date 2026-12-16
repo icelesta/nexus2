@@ -7,6 +7,7 @@ namespace App\Filament\Resources\PurchaseOrderResource;
 use App\Filament\Resources\PurchaseOrderResource\Pages\CreatePurchaseOrder;
 use App\Filament\Resources\PurchaseOrderResource\Pages\EditPurchaseOrder;
 use App\Filament\Resources\PurchaseOrderResource\Pages\ListPurchaseOrders;
+use App\Filament\Resources\PurchaseOrderResource\Pages\ViewPurchaseOrder;
 use App\Filament\Resources\PurchaseOrderResource\Schemas\PurchaseOrderForm;
 use App\Filament\Resources\PurchaseOrderResource\Tables\PurchaseOrdersTable;
 use App\Models\PurchaseOrder;
@@ -91,6 +92,7 @@ class PurchaseOrderResource extends Resource
         return [
             'index'  => ListPurchaseOrders::route('/'),
             'create' => CreatePurchaseOrder::route('/create'),
+            'view'   => ViewPurchaseOrder::route('/{record}'),
             'edit'   => EditPurchaseOrder::route('/{record}/edit'),
         ];
     }

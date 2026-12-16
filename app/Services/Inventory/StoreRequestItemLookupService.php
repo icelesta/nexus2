@@ -12,6 +12,31 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 class StoreRequestItemLookupService
 {
+
+    /**
+     * Get the latest Average Price movement at item selection time.
+     *
+     * The returned movement ID becomes the reference for the
+     * Store Request item's permanent price snapshot.
+     */
+    public function getLatestAveragePriceMovement(
+        int $itemId,
+        int $warehouseId,
+    ): ?InventoryStockMovement {
+        return InventoryStockMovement::query()
+            ->where('item_id', $itemId)
+            ->where('warehouse_id', $warehouseId)
+            ->where('movement_type', 'RECEIPT')
+            ->whereNotNull('avg_cost_after')
+            ->latest('id')
+            ->first([
+                'id',
+                'item_id',
+                'warehouse_id',
+                'avg_cost_after',
+            ]);
+    }
+
     /**
      * Get active inventory items that have a stock record
      * in the selected warehouse, including zero-stock items.

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Inventory;
 
+use App\Models\ChartOfAccount;
 use App\Models\StoreRequest;
 use App\Models\TransactionNumbering;
 use App\Models\Warehouse;
@@ -69,6 +70,7 @@ class StoreRequestService
                 'company_id' => (int) $user->company_id,
                 'department_id' => (int) $user->department_id,
                 'warehouse_id' => (int) $data['warehouse_id'],
+                'allocation_journal_coa_id' => $data['allocation_journal_coa_id'] ?? null,
 
                 'sr_date' => today(),
                 'required_date' => $data['required_date'],
@@ -98,6 +100,7 @@ class StoreRequestService
                     'company_id' => $storeRequest->company_id,
                     'department_id' => $storeRequest->department_id,
                     'warehouse_id' => $storeRequest->warehouse_id,
+                    'allocation_journal_coa_id' => $storeRequest->allocation_journal_coa_id,
                     'required_date' => $storeRequest->required_date?->toDateString(),
                     'priority' => $storeRequest->priority,
                     'purpose' => $storeRequest->purpose,
@@ -150,8 +153,39 @@ class StoreRequestService
                 (int) $storeRequest->company_id,
             );
 
+            $warehouseChanged = (int) $storeRequest->warehouse_id
+                !== (int) $data['warehouse_id'];
+
+            if ($warehouseChanged) {
+                foreach ($data['items'] as $itemData) {
+                    if (! is_array($itemData)) {
+                        throw ValidationException::withMessages([
+                            'items' => 'Format Store Request Item tidak valid.',
+                        ]);
+                    }
+
+                    // Existing items must be explicitly selected again.
+                    if (
+                        ! empty($itemData['id'])
+                        && ! filter_var(
+                            $itemData['average_price_reselected'] ?? false,
+                            FILTER_VALIDATE_BOOLEAN,
+                        )
+                    ) {
+                        throw ValidationException::withMessages([
+                            'items' => 'Warehouse berubah. Seluruh item yang dipertahankan wajib dipilih ulang melalui Inventory Item Selection.',
+                        ]);
+                    }
+                }
+            }
+
+            $this->validateAllocationJournalCoa(
+                $data['allocation_journal_coa_id'] ?? null,
+                (int) $storeRequest->company_id,
+            );
             $oldValue = [
                 'warehouse_id' => $storeRequest->warehouse_id,
+                'allocation_journal_coa_id' => $storeRequest->allocation_journal_coa_id,
                 'required_date' => $storeRequest->required_date?->toDateString(),
                 'priority' => $storeRequest->priority,
                 'purpose' => $storeRequest->purpose,
@@ -159,6 +193,7 @@ class StoreRequestService
 
             $storeRequest->update([
                 'warehouse_id' => (int) $data['warehouse_id'],
+                'allocation_journal_coa_id' => $data['allocation_journal_coa_id'] ?? null,
                 'required_date' => $data['required_date'],
                 'priority' => $data['priority'],
                 'purpose' => $data['purpose'] ?? null,
@@ -173,6 +208,7 @@ class StoreRequestService
                 oldValue: $oldValue,
                 newValue: [
                     'warehouse_id' => $storeRequest->warehouse_id,
+                    'allocation_journal_coa_id' => $storeRequest->allocation_journal_coa_id,
                     'required_date' => $storeRequest->required_date?->toDateString(),
                     'priority' => $storeRequest->priority,
                     'purpose' => $storeRequest->purpose,
@@ -487,6 +523,11 @@ class StoreRequestService
             (int) $user->company_id,
         );
 
+        $this->validateAllocationJournalCoa(
+            $data['allocation_journal_coa_id'] ?? null,
+            (int) $user->company_id,
+        );
+
         if (! in_array(
             $data['priority'] ?? StoreRequest::PRIORITY_NORMAL,
             [
@@ -544,4 +585,31 @@ class StoreRequestService
             );
         }
     }
+
+    /**
+     * Validate Header Allocation Journal COA.
+     */
+    protected function validateAllocationJournalCoa(
+        mixed $coaId,
+        int $companyId,
+    ): void {
+        if ($coaId === null || $coaId === '') {
+            return;
+        }
+
+        $valid = ChartOfAccount::query()
+            ->whereKey((int) $coaId)
+            ->where('company_id', $companyId)
+            ->where('account_type', 'Expense')
+            ->where('is_active', true)
+            ->exists();
+
+        if (! $valid) {
+            throw ValidationException::withMessages([
+                'allocation_journal_coa_id' =>
+                    'Allocation Journal harus menggunakan COA Expense yang aktif dan berasal dari Company Store Request.',
+            ]);
+        }
+    }
+
 }

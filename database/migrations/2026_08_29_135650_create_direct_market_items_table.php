@@ -159,6 +159,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('direct_market_items');
+        // Intentionally empty to protect existing database structure and data.
     }
 };

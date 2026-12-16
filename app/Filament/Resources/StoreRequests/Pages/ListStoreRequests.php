@@ -25,6 +25,10 @@ class ListStoreRequests extends ListRecords
             StoreRequest::STATUS_WAITING_APPROVAL =>
                 StoreRequest::STATUS_WAITING_APPROVAL,
 
+            'APPROVAL 1/2' => 'APPROVAL 1/2',
+
+            'APPROVAL 2/2' => 'APPROVAL 2/2',
+
             StoreRequest::STATUS_APPROVED =>
                 StoreRequest::STATUS_APPROVED,
 

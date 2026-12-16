@@ -20,6 +20,8 @@ use Livewire\Component;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\ChartOfAccount;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use App\Models\ItemStock;
+use Filament\Schemas\Components\Grid;
 
 class PurchaseRequisitionItemActions
 {
@@ -127,12 +129,14 @@ class PurchaseRequisitionItemActions
                     ->afterStateUpdated(
                         function (
                             $state,
-                            callable $set
+                            callable $set,
+                            callable $get
                         ): void {
 
                             if (! $state) {
                                 $set('description', null);
                                 $set('uom_id', null);
+                                $set('qty_on_hand', null);
 
                                 return;
                             }
@@ -140,47 +144,30 @@ class PurchaseRequisitionItemActions
                             $item = Item::query()->find($state);
 
                             if (! $item) {
+                                $set('qty_on_hand', 0);
+
                                 return;
                             }
 
-                            /*
-                            |--------------------------------------------------------------------------
-                            | Description
-                            |--------------------------------------------------------------------------
-                            |
-                            | Auto-filled from Item Master but remains editable.
-                            |
-                            */
+                            $set('description', $item->description);
+                            $set('uom_id', $item->base_uom_id);
 
-                            $set(
-                                'description',
-                                $item->description
+                            $warehouseId = $get('warehouse_id');
+
+                            $qtyOnHand = ItemStock::query()
+                                ->where('item_id', $state)
+                                ->where('warehouse_id', $warehouseId)
+                                ->value('qty_on_hand');
+
+                            $formattedQtyOnHand = rtrim(
+                                rtrim(
+                                    number_format((float) ($qtyOnHand ?? 0), 4, '.', ''),
+                                    '0'
+                                ),
+                                '.'
                             );
 
-                            /*
-                            |--------------------------------------------------------------------------
-                            | Unit of Measure
-                            |--------------------------------------------------------------------------
-                            |
-                            | UOM comes from Item Master.
-                            |
-                            */
-
-                            $set(
-                                'uom_id',
-                                $item->base_uom_id
-                            );
-
-                            /*
-                            |--------------------------------------------------------------------------
-                            | IMPORTANT
-                            |--------------------------------------------------------------------------
-                            |
-                            | DO NOT set warehouse_id here.
-                            |
-                            | Warehouse belongs to MR Header.
-                            |
-                            */
+                            $set('qty_on_hand', $formattedQtyOnHand);
                         }
                     ),
 
@@ -228,55 +215,42 @@ class PurchaseRequisitionItemActions
                 |--------------------------------------------------------------------------
                 */
 
-                TextInput::make('quantity')
-                    ->label('Quantity')
-                    ->numeric()
-                    ->extraInputAttributes([
-                        'inputmode' => 'decimal',
-                        'onkeydown' => "return !['e', 'E', '+', '-'].includes(event.key)",
-                    ])
-                    ->default(1)
-                    ->minValue(0.000001)
-                    ->required(),
+                Grid::make(2)
+                    ->schema([
+                        TextInput::make('quantity')
+                            ->label('Quantity')
+                            ->numeric()
+                            ->extraInputAttributes([
+                                'inputmode' => 'decimal',
+                                'onkeydown' => "return !['e', 'E', '+', '-'].includes(event.key)",
+                            ])
+                            ->default(1)
+                            ->minValue(0.000001)
+                            ->required(),
 
-                /*
-                |--------------------------------------------------------------------------
-                | UNIT OF MEASURE
-                |--------------------------------------------------------------------------
-                |
-                | Item Master controlled.
-                | Readonly but dehydrated so value is submitted.
-                |
-                */
+                        TextInput::make('qty_on_hand')
+                            ->label('Qty On Hand')
+                            ->disabled()
+                            ->dehydrated(false),
 
-                Select::make('uom_id')
-                    ->label('Unit of Measure')
-                    ->options(
-                        Uom::query()
-                            ->orderBy('uom_name')
-                            ->pluck('uom_name', 'id')
-                    )
-                    ->disabled()
-                    ->dehydrated()
-                    ->required(),
+                        Select::make('uom_id')
+                            ->label('Unit of Measure')
+                            ->options(
+                                Uom::query()
+                                    ->orderBy('uom_name')
+                                    ->pluck('uom_name', 'id')
+                            )
+                            ->disabled()
+                            ->dehydrated()
+                            ->required(),
 
-                /*
-                |--------------------------------------------------------------------------
-                | REQUIRED DATE
-                |--------------------------------------------------------------------------
-                |
-                | MR HEADER CONTROLLED.
-                |
-                | User CANNOT change this value here.
-                |
-                */
-
-                DatePicker::make('required_date')
-                    ->label('Required Date')
-                    ->native(false)
-                    ->disabled()
-                    ->dehydrated()
-                    ->required(),
+                        DatePicker::make('required_date')
+                            ->label('Required Date')
+                            ->native(false)
+                            ->disabled()
+                            ->dehydrated()
+                            ->required(),
+                    ]),
 
                 /*
                 |--------------------------------------------------------------------------

@@ -272,6 +272,16 @@ class ViewStoreRequest extends ViewRecord
                             ->send();
                     }
                 }),
+
+            Action::make('print')
+                ->label('Print SR')
+                ->icon('heroicon-o-printer')
+                ->color('gray')
+                ->url(fn (): string => StoreRequestResource::getUrl(
+                    'print',
+                    ['record' => $this->record],
+                ))
+                ->openUrlInNewTab(),
         ];
     }
 

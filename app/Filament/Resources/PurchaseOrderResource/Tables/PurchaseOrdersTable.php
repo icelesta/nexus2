@@ -13,7 +13,6 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
-use Filament\Actions\ViewAction;
 
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -22,6 +21,7 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
 use Illuminate\Database\Eloquent\Builder;
+use App\Filament\Resources\PurchaseOrderResource\PurchaseOrderResource;
 
 class PurchaseOrdersTable
 {
@@ -368,10 +368,16 @@ class PurchaseOrdersTable
                     |
                     */
 
-                    ViewAction::make()
+                    Action::make('view')
                         ->label('View')
                         ->icon('heroicon-o-eye')
-                        ->color('info'),
+                        ->color('info')
+                        ->url(
+                            fn (PurchaseOrder $record): string =>
+                                PurchaseOrderResource::getUrl('view', [
+                                    'record' => $record,
+                                ])
+                        ),
 
 
                     /*

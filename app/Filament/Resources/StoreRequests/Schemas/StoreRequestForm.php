@@ -9,6 +9,9 @@ use App\Models\StoreRequest;
 use App\Models\ItemStock;
 use App\Models\Uom;
 use App\Models\Warehouse;
+use App\Models\ChartOfAccount;
+
+use Illuminate\Validation\Rule;
 use App\Services\Inventory\StoreRequestItemService;
 use App\Services\Inventory\StoreRequestItemLookupService;
 
@@ -119,7 +122,7 @@ class StoreRequestForm
 
                 Section::make('Request Details')
                     ->description(
-                        'Select the warehouse and specify the required date and request priority.'
+                        'Select the warehouse, allocation journal, required date, and request priority.'
                     )
                     ->columnSpanFull()
                     ->schema([
@@ -171,14 +174,60 @@ class StoreRequestForm
                                         }
                                     )
                                     ->required()
-                                    ->columnSpan(4),
+                                    ->columnSpan(3),
+
+                                Select::make('allocation_journal_coa_id')
+                                    ->label('Allocation Journal (COA)')
+                                    ->options(
+                                        fn ($get): array => ChartOfAccount::query()
+                                            ->where(
+                                                'company_id',
+                                                $get('company_id') ?? auth()->user()?->company_id
+                                            )
+                                            ->where('account_type', 'Expense')
+                                            ->where('is_active', true)
+                                            ->orderBy('account_code')
+                                            ->get()
+                                            ->mapWithKeys(
+                                                fn (ChartOfAccount $account): array => [
+                                                    $account->id => "{$account->account_code} - {$account->account_name}",
+                                                ]
+                                            )
+                                            ->all()
+                                    )
+                                    ->searchable()
+                                    ->preload()
+                                    ->live()
+                                    ->nullable()
+                                    ->afterStateUpdated(
+                                        function ($state, $set, $get): void {
+                                            $items = $get('items') ?? [];
+
+                                            foreach ($items as $key => $item) {
+                                                if ((bool) ($item['allocation_journal_is_default'] ?? true)) {
+                                                    $items[$key]['allocation_journal_coa_id'] = $state;
+                                                    $items[$key]['allocation_journal_is_default'] = true;
+                                                }
+                                            }
+
+                                            $set('items', $items);
+                                        }
+                                    )
+                                    ->rules([
+                                        Rule::exists('chart_of_accounts', 'id')
+                                            ->where('company_id', auth()->user()?->company_id)
+                                            ->where('account_type', 'Expense')
+                                            ->where('is_active', true)
+                                            ->whereNull('deleted_at'),
+                                    ])
+                                    ->columnSpan(3),
 
                                 DatePicker::make('required_date')
                                     ->label('Required Date')
                                     ->native(false)
                                     ->minDate(today())
                                     ->required()
-                                    ->columnSpan(4),
+                                    ->columnSpan(3),
 
                                 Select::make('priority')
                                     ->label('Priority')
@@ -188,7 +237,7 @@ class StoreRequestForm
                                     ])
                                     ->default('NORMAL')
                                     ->required()
-                                    ->columnSpan(4),
+                                    ->columnSpan(3),
 
                                 Textarea::make('purpose')
                                     ->label('Purpose / Remarks')
@@ -209,18 +258,55 @@ class StoreRequestForm
                     ->description(
                         'Select active inventory items. Available stock is displayed according to the selected warehouse.'
                     )
+                    ->icon('heroicon-o-archive-box')
+                    ->extraAttributes([
+                        'class' => 'nexus-sr-items-section',
+                    ])
                     ->columnSpanFull()
                     ->schema([
 
-
                     Repeater::make('items')
                         ->label('Request Items')
+                        ->itemLabel(function (array $state): ?string {
+                            $itemId = $state['item_id'] ?? null;
+
+                            if (blank($itemId)) {
+                                return 'New Request Item';
+                            }
+
+                            $item = Item::query()->find($itemId);
+
+                            return $item
+                                ? "{$item->item_code} - {$item->item_name}"
+                                : 'Request Item';
+                        })
+                        ->extraAttributes([
+                            'class' => 'nexus-sr-items-repeater',
+                        ])
                         ->schema([
 
                             Hidden::make('id'),
 
+                            Hidden::make('allocation_journal_is_default')
+                                ->default(true),
+
                             Hidden::make('item_id')
                                 ->required(),
+
+                            Hidden::make('average_price_movement_id'),
+
+                            Hidden::make('average_price_reselected')
+                                ->default(false),
+
+                            Section::make('01. Item Information | Select inventory item and specify the requested quantity.')
+                                ->description('')
+                                ->icon('heroicon-o-cube')
+                                ->extraAttributes([
+                                    'class' => 'nexus-sr-item-info',
+                                ])
+                                ->columns(12)
+                                ->compact()
+                                ->schema([
 
                             TextInput::make('item_display')
                                 ->label('Item')
@@ -233,11 +319,11 @@ class StoreRequestForm
                                 })
                                 ->disabled()
                                 ->dehydrated(false)
-                                ->columnSpan(3),
+                                ->columnSpan(7),
 
                     Actions::make([
                         Action::make('selectItem')
-                            ->label('Items')
+                            ->label('')
                             ->icon('heroicon-o-queue-list')
                             ->color('primary')
                             ->modalHeading('')
@@ -292,6 +378,7 @@ class StoreRequestForm
                                     array $data,
                                     $livewire,
                                     $schemaSet,
+                                    $schemaGet,
                                 ): void {
                                     $warehouseId = (int) (
                                         $livewire->data['warehouse_id'] ?? 0
@@ -335,7 +422,53 @@ class StoreRequestForm
                                             $warehouseId,
                                         );
 
+                                    $averagePriceMovement = app(StoreRequestItemLookupService::class)
+                                        ->getLatestAveragePriceMovement(
+                                            $itemId,
+                                            $warehouseId,
+                                        );
+
+                                    if ($averagePriceMovement === null) {
+                                        throw \Illuminate\Validation\ValidationException::withMessages([
+                                            'selected_item_id' => 'Average Price belum tersedia untuk item pada Warehouse yang dipilih. Item tidak dapat dipilih.',
+                                        ]);
+                                    }
+
                                     $schemaSet('item_id', $itemId);
+
+                                    $schemaSet(
+                                        'average_price_movement_id',
+                                        (int) $averagePriceMovement->id,
+                                    );
+
+                                    $schemaSet('average_price_reselected', true);
+
+                                    $averagePrice = (string) $averagePriceMovement->avg_cost_after;
+
+                                    $schemaSet('average_price_snapshot', $averagePrice);
+
+                                    $schemaSet(
+                                        'average_price_display',
+                                        number_format((float) $averagePrice, 2, ',', '.'),
+                                    );
+
+                                    $requestQty = $schemaGet('request_qty');
+
+                                    $totalAmount = filled($requestQty)
+                                        ? app(StoreRequestItemService::class)->calculateTotalAmount(
+                                            (string) $requestQty,
+                                            $averagePrice,
+                                        )
+                                        : null;
+
+                                    $schemaSet('total_amount', $totalAmount);
+
+                                    $schemaSet(
+                                        'total_amount_display',
+                                        $totalAmount !== null
+                                            ? number_format((float) $totalAmount, 2, ',', '.')
+                                            : null,
+                                    );
 
                                     $schemaSet(
                                         'item_display',
@@ -345,6 +478,13 @@ class StoreRequestForm
                                     $schemaSet('uom_id', (int) $item->base_uom_id);
 
                                     $schemaSet('available_stock', $availableStock);
+
+                                    $schemaSet(
+                                        'allocation_journal_coa_id',
+                                        $livewire->data['allocation_journal_coa_id'] ?? null,
+                                    );
+
+                                    $schemaSet('allocation_journal_is_default', true);
                                 }
                             ),
                             ])
@@ -383,6 +523,46 @@ class StoreRequestForm
                                 ->dehydrated(false)
                                 ->placeholder('Select item and warehouse')
                                 ->columnSpan(2),
+                                ])
+                                ->columnSpanFull(),
+
+                            Hidden::make('average_price_snapshot'),
+
+                            Hidden::make('total_amount'),
+
+                            Section::make('02. Price Information | Price snapshot and calculated request amount.')
+                                ->description('')
+                                ->icon('heroicon-o-tag')
+                                ->extraAttributes([
+                                    'class' => 'nexus-sr-price-info',
+                                ])
+                                ->columns(12)
+                                ->compact()
+                                ->schema([
+
+                            Hidden::make('average_price_snapshot'),
+
+                            Hidden::make('total_amount'),
+
+                            TextInput::make('average_price_display')
+                                ->label('Item Price (IDR)')
+                                ->disabled()
+                                ->dehydrated(false)
+                                ->extraInputAttributes([
+                                    'class' => 'font-semibold text-gray-950 dark:text-white text-sm',
+                                ])
+                                ->placeholder('Select item')
+                                ->columnSpan(4),
+
+                            TextInput::make('total_amount_display')
+                                ->label('Total Amount (IDR)')
+                                ->disabled()
+                                ->dehydrated(false)
+                                ->extraInputAttributes([
+                                    'class' => 'font-bold text-gray-950 dark:text-white text-sm',
+                                ])
+                                ->placeholder('Calculated automatically')
+                                ->columnSpan(4),
 
                             TextInput::make('request_qty')
                                 ->label('Request Qty')
@@ -395,18 +575,109 @@ class StoreRequestForm
                                             : null
                                 )
                                 ->step(0.0001)
+                                ->live(onBlur: true)
+                                ->afterStateUpdated(function ($state, $set, $get): void {
+                                    $averagePrice = $get('average_price_snapshot');
+
+                                    if (blank($state) || blank($averagePrice)) {
+                                        $set('total_amount', null);
+                                        $set('total_amount_display', null);
+
+                                        return;
+                                    }
+
+                                    $totalAmount = app(StoreRequestItemService::class)
+                                        ->calculateTotalAmount(
+                                            (string) $state,
+                                            (string) $averagePrice,
+                                        );
+
+                                    $set('total_amount', $totalAmount);
+
+                                    $set(
+                                        'total_amount_display',
+                                        number_format((float) $totalAmount, 2, ',', '.'),
+                                    );
+                                })
                                 ->required()
-                                ->columnSpan(2),
+                                ->columnSpan(4),
+                                ])
+                                ->columnSpanFull(),
+
+                            Section::make('03. Accounting Information | Allocation account and item-specific remarks.')
+                                ->description('')
+                                ->icon('heroicon-o-banknotes')
+                                ->extraAttributes([
+                                    'class' => 'nexus-sr-accounting-info',
+                                ])
+                                ->columns(12)
+                                ->compact()
+                                ->schema([
+
+                            Select::make('allocation_journal_coa_id')
+                                ->label('Allocation Journal')
+                                ->options(
+                                    fn ($get): array => ChartOfAccount::query()
+                                        ->where(
+                                            'company_id',
+                                            $get('../../company_id') ?? auth()->user()?->company_id
+                                        )
+                                        ->where('account_type', 'Expense')
+                                        ->where('is_active', true)
+                                        ->orderBy('account_code')
+                                        ->get()
+                                        ->mapWithKeys(
+                                            fn (ChartOfAccount $account): array => [
+                                                $account->id => "{$account->account_code} - {$account->account_name}",
+                                            ]
+                                        )
+                                        ->all()
+                                )
+                                ->searchable()
+                                ->preload()
+                                ->nullable()
+                                ->live()
+                                ->afterStateUpdated(
+                                    function ($state, $set, $get): void {
+                                        $selectedCoaId = filled($state)
+                                            ? (int) $state
+                                            : null;
+
+                                        $headerCoaId = $get('../../allocation_journal_coa_id');
+
+                                        $headerCoaId = filled($headerCoaId)
+                                            ? (int) $headerCoaId
+                                            : null;
+
+                                        $set(
+                                            'allocation_journal_is_default',
+                                            $selectedCoaId === $headerCoaId,
+                                        );
+                                    }
+                                )
+                                ->rules([
+                                    Rule::exists('chart_of_accounts', 'id')
+                                        ->where(
+                                            'company_id',
+                                            auth()->user()?->company_id
+                                        )
+                                        ->where('account_type', 'Expense')
+                                        ->where('is_active', true)
+                                        ->whereNull('deleted_at'),
+                                ])
+                                ->columnSpan(6),
 
                             Textarea::make('remarks')
                                 ->label('Item Remarks')
                                 ->rows(1)
                                 ->autosize()
                                 ->maxLength(5000)
-                                ->columnSpan(2),
+                                ->columnSpan(6),
+                                ])
+                                ->columnSpanFull(),
 
                         ])
-                        ->columns(12)
+                        ->columns(1)
                         ->defaultItems(1)
                         ->minItems(1)
                         ->addActionLabel('Add Item')

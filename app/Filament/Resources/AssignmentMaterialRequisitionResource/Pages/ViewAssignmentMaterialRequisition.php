@@ -17,6 +17,7 @@ use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 
 use Illuminate\Support\HtmlString;
+use App\Services\Purchasing\DocumentTimelineService;
 
 
 class ViewAssignmentMaterialRequisition extends ViewRecord
@@ -78,19 +79,14 @@ class ViewAssignmentMaterialRequisition extends ViewRecord
                     ])
                     ->columnSpanFull(),
 
-
-                /*
-                |--------------------------------------------------------------------------
-                | ASSIGNMENT + MATERIAL REQUISITION INFORMATION
-                |--------------------------------------------------------------------------
-                |
-                | Existing Golden Standard Infolist.
-                |
-                */
+                View::make('components.purchasing.document-timeline-amr')
+                    ->viewData([
+                        'timeline' => app(DocumentTimelineService::class)
+                            ->forAssignmentMaterialRequisition($this->record),
+                    ])
+                    ->columnSpanFull(),
 
                 $this->getInfolistContentComponent(),
-
-
 
                 /*
                 |--------------------------------------------------------------------------

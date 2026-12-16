@@ -639,7 +639,7 @@ class GeneratePurchaseOrderService
                     => $assignmentItem->item_name,
 
                 'item_description'
-                    => $assignmentItem->item_description,
+                    => $assignmentItem->remarks,
 
                 'specification'
                     => $assignmentItem->specification,

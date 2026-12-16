@@ -564,7 +564,7 @@ class GoodsReceiptItemsGrid extends Component
             $receiveQty = (float) $displayItem->received_qty;
         } else {
             $receiveQty = (float) (
-                $this->receiveQty[$displayItem->getKey()] ?? 0
+                $this->receiveQty[$this->receivingItemKey($displayItem)] ?? 0
             );
         }
 
@@ -583,7 +583,7 @@ class GoodsReceiptItemsGrid extends Component
         }
 
         return (float) (
-            $this->receiveQty[$item->getKey()]
+            $this->receiveQty[$this->receivingItemKey($item)]
             ?? $item->draft_receive_qty
             ?? 0
         );
@@ -615,7 +615,7 @@ class GoodsReceiptItemsGrid extends Component
         $displayItem = $this->getDisplayReceivingItems()
             ->first(
                 fn (GoodsReceiptItem $item): bool =>
-                    (string) $item->getKey() === $rowKey
+                    $this->receivingItemKey($item) === $rowKey
             );
 
         if (! $displayItem) {
@@ -764,6 +764,15 @@ class GoodsReceiptItemsGrid extends Component
         return $this->goodsReceipt->purchase_order_id
             ? 'purchase_order_item_id'
             : 'assignment_direct_market_item_id';
+    }
+
+    protected function receivingItemKey(GoodsReceiptItem $item): string
+    {
+        if ($item->exists) {
+            return (string) $item->getKey();
+        }
+
+        return (string) $item->getAttributes()['id'];
     }
 
     protected function sourceKey(

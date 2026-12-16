@@ -61,6 +61,7 @@ class DirectMarketItem extends Model
         'remarks',
 
         'status',
+        'is_split_item',
 
         'created_by',
         'updated_by',
@@ -86,6 +87,7 @@ class DirectMarketItem extends Model
             'unit_price' => 'decimal:4',
 
             'required_date' => 'date',
+            'is_split_item' => 'boolean',
 
             'created_by' => 'integer',
             'updated_by' => 'integer',

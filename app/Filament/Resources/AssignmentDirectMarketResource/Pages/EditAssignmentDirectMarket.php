@@ -133,8 +133,6 @@ class EditAssignmentDirectMarket extends EditRecord
         ];
     }
 
-
-
     public function content(
         Schema $schema
     ): Schema {

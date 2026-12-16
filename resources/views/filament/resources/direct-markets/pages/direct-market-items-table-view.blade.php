@@ -104,26 +104,196 @@
 
     ];
 
+
 @endphp
 
+<div id="dm-items-card">
 
-<div class="space-y-6">
+<style>
+
+    #dm-items-card {
+        overflow: hidden;
+        width: 100%;
+        border: 1px solid #DCE3ED;
+        border-radius: 12px;
+        background: #fff;
+        box-shadow: 0 2px 6px rgba(15,42,85,.07);
+    }
+
+    #dm-items-card .dm-items-titlebar {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 54px;
+        padding: 9px 18px;
+        background: linear-gradient(105deg,#102B55 0%,#173F7C 55%,#302F91 100%);
+    }
+
+    #dm-items-card .dm-items-title-icon {
+        display: flex;
+        width: 38px;
+        height: 38px;
+        flex: 0 0 38px;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid rgba(255,255,255,.24);
+        border-radius: 9px;
+        background: rgba(255,255,255,.10);
+        color: #fff;
+    }
+
+    #dm-items-card .dm-items-title {
+        margin: 0;
+        color: #fff;
+        font-size: 15px;
+        font-weight: 800;
+        line-height: 1.35;
+    }
+
+    #dm-items-card .dm-items-subtitle {
+        margin-top: 2px;
+        color: #DBEAFE;
+        font-size: 11px;
+        line-height: 1.35;
+    }
+
+    #dm-items-card .dm-items-table-wrap {
+        width: 100%;
+        overflow-x: auto;
+        padding: 10px 10px 0;
+    }
+
+    #dm-items-card table {
+        width: 100%;
+        min-width: 1150px;
+        border-collapse: separate;
+        border-spacing: 0;
+        table-layout: auto;
+        color: #263449;
+        font-size: 11px;
+    }
+
+    #dm-items-card thead th {
+        padding: 9px 10px;
+        border-right: 1px solid rgba(255,255,255,.10);
+        background: #17366F;
+        color: #fff;
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: .025em;
+        line-height: 1.25;
+        text-align: left;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+
+    #dm-items-card thead th:first-child {
+        border-top-left-radius: 7px;
+        text-align: center;
+    }
+
+    #dm-items-card thead th:last-child {
+        border-top-right-radius: 7px;
+        border-right: 0;
+    }
+
+    #dm-items-card tbody td {
+        padding: 9px 10px;
+        border-bottom: 1px solid #E5E7EB;
+        color: #263449;
+        font-size: 11px;
+        line-height: 1.45;
+        vertical-align: middle;
+    }
+
+    #dm-items-card tbody tr:nth-child(odd) td {
+        background: #fff;
+    }
+
+    #dm-items-card tbody tr:nth-child(even) td {
+        background: #F7F8FA;
+    }
+
+    #dm-items-card tbody tr:last-child td {
+        border-bottom: 0;
+    }
+
+    #dm-items-card .dm-items-code {
+        display: inline-block;
+        padding: 3px 8px;
+        border: 1px solid #B7D3F7;
+        border-radius: 5px;
+        background: #EAF3FF;
+        color: #1455A0;
+        font-size: 10px;
+        font-weight: 800;
+        line-height: 1.25;
+        white-space: nowrap;
+    }
+
+    #dm-items-card .dm-items-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 12px 18px;
+        border-top: 1px solid #DCE3ED;
+        background: #F7F9FC;
+        color: #263449;
+        font-size: 11px;
+    }
+
+    #dm-items-card .dm-items-footer-group {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 28px;
+        flex-wrap: wrap;
+    }
+
+    #dm-items-card .dm-items-footer strong {
+        color: #17366F;
+        font-weight: 800;
+    }
+
+    #dm-items-card .dm-items-empty {
+        padding: 30px 16px !important;
+        color: #6B7280 !important;
+        text-align: center;
+    }
+
+    @media(max-width:767px) {
+        #dm-items-card .dm-items-footer {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+
+        #dm-items-card .dm-items-footer-group {
+            justify-content: flex-start;
+            gap: 16px;
+        }
+    }
+</style>
 
     {{-- ============================================================= --}}
     {{-- Direct Market Items Table --}}
     {{-- ============================================================= --}}
 
-    <div
-        class="
-            overflow-hidden
-            rounded-xl
-            border
-            border-gray-200
-            dark:border-gray-700
-        "
-    >
 
-        <div class="overflow-x-auto">
+    <div class="dm-items-titlebar">
+        <div class="dm-items-title-icon">
+            <x-heroicon-o-cube style="width:25px;height:25px;color:#FFFFFF;" />
+        </div>
+
+        <div>
+            <h2 class="dm-items-title">Direct Market Items</h2>
+            <div class="dm-items-subtitle">
+                Requested items and current commercial assignment from Assignment Direct Market.
+            </div>
+        </div>
+    </div>    
+
+        <div class="dm-items-table-wrap">
 
             <table
                 class="
@@ -307,10 +477,9 @@
                                         align-middle
                                     "
                                 >
-                                    {{
-                                        $item->item?->item_code
-                                        ?? '-'
-                                    }}
+                                    <span class="dm-items-code">
+                                        {{ $item->item?->item_code ?? '-' }}
+                                    </span>
                                 </td>
 
 
@@ -546,95 +715,31 @@
         </div>
 
 
-        {{-- ========================================================= --}}
-        {{-- Footer --}}
-        {{-- ========================================================= --}}
+        {{-- SUMMARY FOOTER --}}
+        <div class="dm-items-footer">
 
-        <div
-            class="
-                flex
-                flex-wrap
-                items-center
-                justify-between
-                gap-4
-                border-t
-                bg-gray-50
-                px-6
-                py-4
-                dark:border-gray-700
-                dark:bg-gray-800
-            "
-        >
-
-            <div
-                class="
-                    text-sm
-                    text-gray-600
-                    dark:text-gray-300
-                "
-            >
-
+            <div>
                 <strong>Total Lines :</strong>
-
-                {{ number_format(
-                    $summary['total_lines'] ?? 0
-                ) }}
-
+                {{ number_format($summary['total_lines'] ?? 0) }}
             </div>
 
-
-            <div
-                class="
-                    flex
-                    flex-wrap
-                    items-center
-                    gap-8
-                    text-sm
-                "
-            >
+            <div class="dm-items-footer-group">
 
                 <div>
-
                     <strong>Total Qty :</strong>
-
-                    {{ number_format(
-                        $summary['total_qty'] ?? 0,
-                        2
-                    ) }}
-
+                    {{ number_format($summary['total_qty'] ?? 0, 2) }}
                 </div>
 
-
-                @if($admApproved)
-
+                @if ($admApproved)
                     <div>
-
                         <strong>Commercial Amount :</strong>
-
-                        <span
-                            class="
-                                font-semibold
-                                text-primary-600
-                                dark:text-primary-400
-                            "
-                        >
-                            Rp
-                            {{ number_format(
-                                $summary['commercial_amount'] ?? 0,
-                                2,
-                                ',',
-                                '.'
-                            ) }}
+                        <span>
+                            Rp {{ number_format($summary['commercial_amount'] ?? 0, 2, ',', '.') }}
                         </span>
-
                     </div>
-
                 @endif
 
             </div>
-
         </div>
-
-    </div>
 
 </div>

@@ -1,70 +1,298 @@
 <div>
-    <x-filament::section>
 
-        <div class="flex items-start justify-between gap-6">
+<style>
+    .adm-items-card {
+        width:100%;
+        overflow:hidden;
+        border:1px solid #DCE3ED;
+        border-radius:12px;
+        background:#FFFFFF;
+        box-shadow:0 2px 6px rgba(15,42,85,.07);
+    }
 
-            <div>
-                <div class="text-base font-semibold">
-                    Assignment Items
+    .adm-items-header {
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        gap:16px;
+        flex-wrap:wrap;
+        min-height:50px;
+        padding:8px 16px;
+        background:linear-gradient(105deg,#102B55 0%,#173F7C 55%,#302F91 100%);
+    }
+
+    .adm-items-heading {
+        display:flex;
+        align-items:center;
+        gap:12px;
+        min-width:0;
+    }
+
+    .adm-items-icon {
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        width:38px;
+        height:38px;
+        flex:0 0 38px;
+        border:1px solid rgba(255,255,255,.25);
+        border-radius:9px;
+        background:rgba(255,255,255,.10);
+        color:#FFFFFF;
+    }
+
+    .adm-items-title {
+        color:#FFFFFF;
+        font-size:15px;
+        font-weight:800;
+        line-height:1.4;
+    }
+
+    .adm-items-subtitle {
+        margin-top:2px;
+        color:#DBEAFE;
+        font-size:11px;
+        line-height:1.4;
+    }
+
+    .adm-items-limit {
+        color:#DC2626;
+        font-size:12px;
+        font-weight:900;
+        text-align:right;
+    }
+
+    .adm-items-limit-description {
+        margin-top:2px;
+        color:#DBEAFE;
+        font-size:10px;
+        text-align:right;
+    }
+
+    .adm-items-actions {
+        display:flex;
+        flex-wrap:wrap;
+        gap:8px;
+        padding:12px 14px;
+        border-bottom:1px solid #E5EAF1;
+        background:#FFFFFF;
+    }
+
+    .adm-items-table-scroll {
+        width:100%;
+        overflow-x:auto;
+        overflow-y:auto;
+        max-height:500px;
+        -webkit-overflow-scrolling:touch;
+    }
+
+    .adm-items-table {
+        width:max-content;
+        min-width:100%;
+        border-collapse:separate;
+        border-spacing:0;
+        table-layout:auto;
+        font-size:11px;
+    }
+
+    .adm-items-table thead th {
+        position:sticky;
+        top:0;
+        z-index:30;
+        padding:9px 10px;
+        background:#173F7C;
+        color:#FFFFFF;
+        border-right:1px solid rgba(255,255,255,.12);
+        border-bottom:1px solid #DCE3ED;
+        font-size:10px;
+        font-weight:800;
+        text-transform:uppercase;
+        letter-spacing:.025em;
+        text-align:left;
+        white-space:nowrap;
+    }
+
+    .adm-items-table thead th:last-child {
+        border-right:0;
+    }
+
+    .adm-items-table tbody td {
+        padding:8px 10px;
+        border-right:1px solid #E5EAF1;
+        border-bottom:1px solid #E5EAF1;
+        color:#263449;
+        font-size:11px;
+        vertical-align:middle;
+    }
+
+    .adm-items-table tbody tr:nth-child(even) {
+        background:#F3F6FA;
+    }
+
+    .adm-items-table tbody tr:nth-child(odd) {
+        background:#FFFFFF;
+    }
+
+    .adm-items-table tbody tr:hover {
+        background:#EAF1FB;
+    }
+
+    .adm-items-code {
+        display:inline-flex;
+        align-items:center;
+        padding:3px 7px;
+        border:1px solid #BFDBFE;
+        border-radius:5px;
+        background:#EFF6FF;
+        color:#1D4ED8;
+        font-size:10px;
+        font-weight:800;
+        white-space:nowrap;
+    }
+
+    .adm-items-summary {
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        gap:12px;
+        flex-wrap:wrap;
+        padding:11px 16px;
+        border-top:1px solid #DCE3ED;
+        background:#F5F7FB;
+        color:#17345F;
+        font-size:11px;
+    }
+
+    .adm-items-summary-values {
+        display:flex;
+        align-items:center;
+        justify-content:flex-end;
+        gap:20px;
+        flex-wrap:wrap;
+    }
+
+    .adm-items-summary strong {
+        color:#173F7C;
+        font-weight:800;
+    }
+
+    @media(max-width:767px) {
+        .adm-items-header {
+            align-items:flex-start;
+        }
+
+        .adm-items-limit,
+        .adm-items-limit-description {
+            text-align:left;
+        }
+
+        .adm-items-summary-values {
+            justify-content:flex-start;
+            gap:12px;
+        }
+    }
+</style>
+
+    <div class="adm-items-card">
+
+        {{-- ASSIGNMENT ITEMS HEADER --}}
+        <div class="adm-items-header">
+
+            <div class="adm-items-heading">
+
+                <div class="adm-items-icon">
+                    <x-heroicon-o-cube
+                        style="width:25px;height:25px;color:#FFFFFF;"
+                    />
                 </div>
 
-                <div class="text-sm text-gray-500">
-                    Assign supplier, quantity and pricing for each Direct Market item.
+                <div>
+                    <div class="adm-items-title">
+                        Assignment Items
+                    </div>
+
+                    <div class="adm-items-subtitle">
+                        Requested items and current commercial assignment from Assignment Direct Market.
+                    </div>
                 </div>
+
             </div>
 
-            <div class="text-right">
+            <div>
                 @if ($this->getAdmLimitAmount() !== null)
 
-                    <div class="text-sm font-bold text-red-600">
-                        LIMIT AMOUNT ADM
+                    <div class="adm-items-limit">
+                        LIMIT AMOUNT ADM:
                         Rp. {{ number_format($this->getAdmLimitAmount(), 2, ',', '.') }}
                     </div>
 
                 @else
 
-                    <div class="text-sm font-bold text-red-600">
+                    <div class="adm-items-limit">
                         LIMIT AMOUNT ADM NOT CONFIGURED
                     </div>
 
                 @endif
 
-                <div class="text-sm font-semibold text-gray-500">
+                <div class="adm-items-limit-description">
                     Maximum Assignment Direct Market amount.
                 </div>
             </div>
 
         </div>
 
+        @if ($this->canEdit)
+            <div class="adm-items-actions">
+
+                {{-- SPLIT DM --}}
+                <div class="space-y-2">
+                    <x-filament::button
+                        color="info"
+                        icon="heroicon-o-arrows-right-left"
+                        size="lg"
+                        class="justify-center rounded-lg font-bold shadow-sm"
+                        wire:click="$dispatch('assignment-direct-market-items-split-requested')"
+                        wire:confirm="Selected items will be moved into a new Direct Market and Assignment Direct Market. The original ADM must retain at least one item. Continue?"
+                        wire:loading.attr="disabled"
+                        :disabled="count($splitSelectedItems) < 1 || $editingRow !== null"
+                    >
+                        Split DM (Items)
+                        <span class="ml-1 text-xs opacity-90">
+                            — {{ count($splitSelectedItems) }}
+                        </span>
+                    </x-filament::button>
+                </div>
+
+                {{-- SPLIT QTY --}}
+                <div class="space-y-2">
+                    <x-filament::button
+                        color="success"
+                        icon="heroicon-o-scissors"
+                        size="lg"
+                        class="justify-center rounded-lg font-bold shadow-sm"
+                        wire:click="openSplitQtyModal"
+                        wire:loading.attr="disabled"
+                        :disabled="count($splitSelectedItems) !== 1 || $editingRow !== null"
+                    >
+                        Split QTY
+                        <span class="ml-1 text-xs opacity-90">
+                            — {{ count($splitSelectedItems) }}
+                        </span>
+                    </x-filament::button>
+                </div>
+
+            </div>
+        @endif
 
         <div
-            class="
-                mt-5
-                rounded-xl
-                border
-                border-gray-200
-                bg-white
-                shadow-sm
-                overflow-hidden
-            "
             wire:loading.class="opacity-60"
+            style="width:100%;"
         >
 
-            <div
-                class="
-                    overflow-y-auto
-                    overflow-x-auto
-                    max-h-[500px]
-                "
-            >
+            <div class="adm-items-table-scroll">
 
                 <table
-                    class="
-                        w-full
-                        table-fixed
-                        border-collapse
-                        text-[12px]
-                    "
+                    class="adm-items-table"
                 >
 
                     <thead
@@ -87,6 +315,12 @@
                                 text-gray-700
                             "
                         >
+
+                        @if ($this->canEdit)
+                            <th class="border-b bg-gray-100 px-2 py-2 text-center">
+                                Select
+                            </th>
+                        @endif
 
                             <th class="border-b bg-gray-100 px-2 py-2">
                                 #
@@ -164,12 +398,28 @@
                                 class="transition-colors hover:bg-gray-50"
                             >
 
+                            @if ($this->canEdit)
+
+                                <td class="border px-2 py-1 text-center">
+                                    <input
+                                        type="checkbox"
+                                        wire:model.live="splitSelectedItems"
+                                        value="{{ $item->id }}"
+                                        @disabled($editingRow !== null)
+                                        class="rounded border-gray-300 text-success-600 shadow-sm"
+                                    >
+                                </td>
+
+                            @endif
+
                                 <td class="border px-2 py-1 text-center">
                                     {{ $loop->iteration }}
                                 </td>
 
                                 <td class="border px-2 py-1.5">
-                                    {{ $item->item_code ?? $item->item?->item_code ?? '-' }}
+                                    <span class="adm-items-code">
+                                        {{ $item->item_code ?? $item->item?->item_code ?? '-' }}
+                                    </span>
                                 </td>
 
                                 <td class="border px-2 py-1.5">
@@ -473,7 +723,7 @@
                             <tr>
 
                                 <td
-                                    colspan="{{ $this->canEdit ? 12 : 11 }}"
+                                    colspan="{{ $this->canEdit ? 15 : 13 }}"
                                     class="border py-20 align-middle"
                                 >
 
@@ -626,5 +876,275 @@
 
         </div>
 
-    </x-filament::section>
+        @if ($showSplitQtyModal)
+            @php
+                $selectedSplitItem = $items->firstWhere(
+                    'id',
+                    (int) ($splitSelectedItems[0] ?? 0)
+                );
+
+                $preview = $this->splitQtyPreview;
+                $uom = $selectedSplitItem?->uom_code ?? '';
+            @endphp
+
+            {{-- MODAL OVERLAY --}}
+            <div
+                class="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-gray-950/60 px-4 py-6 backdrop-blur-sm"
+                wire:keydown.escape="closeSplitQtyModal"
+            >
+
+                {{-- MODAL CONTAINER --}}
+                <div
+                    class="my-auto flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl"
+                    style="width: min(780px, calc(100vw - 32px)); max-height: calc(100vh - 48px);"
+                    wire:click.stop
+                >
+
+                    {{-- HEADER / MODAL KOP --}}
+                    <div
+                        class="flex w-full shrink-0 items-center justify-between px-5 py-4 text-white"
+                        style="background: linear-gradient(90deg, #14532d 0%, #166534 100%);"
+                    >
+                        <div class="flex items-center gap-3">
+                            <x-heroicon-o-scissors class="h-5 w-5 shrink-0 text-white" />
+
+                            <div>
+                                <h2 class="text-base font-bold uppercase tracking-wide text-white">
+                                    SPLIT QUANTITY
+                                </h2>
+
+                                <p class="mt-1 text-xs text-green-100">
+                                    Divide requested quantity into separate supplier assignment rows.
+                                </p>
+                            </div>
+                        </div>
+
+                        <button
+                            type="button"
+                            wire:click="closeSplitQtyModal"
+                            class="rounded-lg p-1.5 text-white transition hover:bg-white/15"
+                            title="Close"
+                        >
+                            <x-heroicon-o-x-mark class="h-5 w-5" />
+                        </button>
+                    </div>
+
+                    {{-- BODY --}}
+                    <div class="min-h-0 space-y-5 overflow-y-auto p-5 sm:p-6">
+
+                        {{-- ITEM INFORMATION --}}
+                        <section>
+                            <div class="mb-4 flex items-center gap-2">
+                                <div class="h-5 w-1 rounded-full bg-green-600"></div>
+
+                                <h3 class="text-sm font-bold uppercase tracking-wide text-gray-800">
+                                    Item Information
+                                </h3>
+                            </div>
+
+                            <div class="grid grid-cols-1 gap-4 rounded-xl border border-gray-200 bg-gray-50 p-4 sm:grid-cols-3">
+
+                                <div>
+                                    <label class="text-xs font-medium text-gray-500">
+                                        Item Code
+                                    </label>
+
+                                    <div class="mt-1 text-sm font-bold text-gray-900">
+                                        {{ $selectedSplitItem?->item_code ?? '-' }}
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label class="text-xs font-medium text-gray-500">
+                                        Item Name
+                                    </label>
+
+                                    <div class="mt-1 text-sm font-bold text-gray-900">
+                                        {{ $selectedSplitItem?->item_name ?? '-' }}
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label class="text-xs font-medium text-gray-500">
+                                        Unit of Measurement
+                                    </label>
+
+                                    <div class="mt-1 text-sm font-bold text-gray-900">
+                                        {{ $uom ?: '-' }}
+                                    </div>
+                                </div>
+
+                            </div>
+                        </section>
+
+                        {{-- QUANTITY DISTRIBUTION --}}
+                        <section>
+                            <div class="mb-4 flex items-center gap-2">
+                                <div class="h-5 w-1 rounded-full bg-green-600"></div>
+
+                                <h3 class="text-sm font-bold uppercase tracking-wide text-gray-800">
+                                    Quantity Distribution
+                                </h3>
+                            </div>
+
+                            {{-- ORIGINAL QUANTITY --}}
+                            <div class="rounded-xl border border-gray-200 bg-gray-50 p-4">
+                                <label class="text-xs font-medium text-gray-500">
+                                    Original Requested Quantity
+                                </label>
+
+                                <div class="mt-2 flex items-baseline gap-2">
+                                    <span class="text-3xl font-extrabold tracking-tight text-gray-900">
+                                        {{ number_format($preview['requested'], 2, '.', ',') }}
+                                    </span>
+
+                                    <span class="text-sm font-semibold text-gray-500">
+                                        {{ $uom }}
+                                    </span>
+                                </div>
+                            </div>
+
+                            {{-- QUANTITY INPUT --}}
+                            <div class="mt-5">
+                                <label class="mb-2 block text-sm font-semibold text-gray-700">
+                                    Quantity to Split
+                                </label>
+
+                                <div class="flex items-center overflow-hidden rounded-xl border border-gray-300 bg-white shadow-sm transition focus-within:border-green-600 focus-within:ring-1 focus-within:ring-green-600">
+
+                                    <input
+                                        type="number"
+                                        min="0.01"
+                                        max="{{ max(0, $preview['requested'] - 0.01) }}"
+                                        step="0.01"
+                                        wire:model.live="splitQtyInput"
+                                        placeholder="0.00"
+                                        class="min-w-0 flex-1 border-0 bg-transparent px-4 py-3 text-lg font-bold text-green-800 shadow-none focus:border-0 focus:ring-0"
+                                    >
+
+                                    @if ($uom)
+                                        <span class="shrink-0 px-4 text-sm font-semibold text-gray-500">
+                                            {{ $uom }}
+                                        </span>
+                                    @endif
+
+                                </div>
+
+                                <p class="mt-2 text-xs text-gray-500">
+                                    Enter the quantity to move into the new assignment row.
+                                    Quantity must be greater than zero and less than the original quantity.
+                                </p>
+                            </div>
+
+                            {{-- SPLIT PREVIEW --}}
+                            <div class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+
+                                {{-- ORIGINAL ROW --}}
+                                <div class="rounded-xl border border-blue-200 bg-blue-50 p-4">
+                                    <div class="flex items-center gap-2">
+                                        <div class="rounded-lg bg-blue-100 p-1.5">
+                                            <x-heroicon-o-document-text class="h-4 w-4 text-blue-700" />
+                                        </div>
+
+                                        <span class="text-xs font-bold uppercase tracking-wide text-blue-800">
+                                            Original Row
+                                        </span>
+                                    </div>
+
+                                    <div class="mt-4 text-3xl font-extrabold tabular-nums text-blue-900">
+                                        {{ number_format($preview['valid'] ? $preview['remaining'] : $preview['requested'], 2, '.', ',') }}
+                                    </div>
+
+                                    <div class="mt-1 text-xs font-medium text-blue-700">
+                                        Remaining Quantity
+                                    </div>
+
+                                    <div class="mt-4 border-t border-blue-200 pt-3 text-xs text-blue-800">
+                                        Assigned Qty:
+
+                                        <span class="font-bold tabular-nums">
+                                            {{ number_format($preview['valid'] ? $preview['original_assigned'] : $preview['assigned'], 2, '.', ',') }}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                {{-- NEW SPLIT ROW --}}
+                                <div class="rounded-xl border border-green-200 bg-green-50 p-4">
+                                    <div class="flex items-center gap-2">
+                                        <div class="rounded-lg bg-green-100 p-1.5">
+                                            <x-heroicon-o-plus-circle class="h-4 w-4 text-green-700" />
+                                        </div>
+
+                                        <span class="text-xs font-bold uppercase tracking-wide text-green-800">
+                                            New Split Row
+                                        </span>
+                                    </div>
+
+                                    <div class="mt-4 text-3xl font-extrabold tabular-nums text-green-900">
+                                        {{ number_format($preview['valid'] ? $preview['split'] : 0, 2, '.', ',') }}
+                                    </div>
+
+                                    <div class="mt-1 text-xs font-medium text-green-700">
+                                        New Requested Quantity
+                                    </div>
+
+                                    <div class="mt-4 border-t border-green-200 pt-3 text-xs text-green-800">
+                                        Assigned Qty:
+
+                                        <span class="font-bold tabular-nums">
+                                            {{ number_format($preview['valid'] ? $preview['new_assigned'] : 0, 2, '.', ',') }}
+                                        </span>
+                                    </div>
+                                </div>
+
+                            </div>
+
+                            {{-- INFORMATION --}}
+                            <div class="mt-4 flex gap-3 rounded-xl border border-gray-200 bg-gray-50 p-4">
+                                <x-heroicon-o-information-circle class="h-5 w-5 shrink-0 text-gray-500" />
+
+                                <p class="text-xs leading-relaxed text-gray-600">
+                                    Total Requested Qty and Assigned Qty will remain unchanged.
+                                    Supplier and commercial information on the new row will be configured independently.
+                                </p>
+                            </div>
+
+                        </section>
+
+                    </div>
+
+                    {{-- ERP SUMMARY FOOTER --}}
+                    <div class="adm-items-summary">
+
+                        <div>
+                            <strong>Total Lines:</strong>
+                            {{ $this->totalItems }}
+                        </div>
+
+                        <div class="adm-items-summary-values">
+
+                            <div>
+                                <strong>Requested Qty:</strong>
+                                {{ number_format($this->totalRequestedQty, 2) }}
+                            </div>
+
+                            <div>
+                                <strong>Assigned Qty:</strong>
+                                {{ number_format($this->totalAssignedQty, 2) }}
+                            </div>
+
+                            <div>
+                                <strong>Total Amount:</strong>
+                                Rp {{ number_format($this->totalAmount, 2) }}
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+            </div>
+        @endif
+
+    </div>
 </div>

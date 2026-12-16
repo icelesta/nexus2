@@ -109,6 +109,7 @@ class AssignmentDirectMarketItem extends Model
 
         'status',
         'approval_status',
+        'is_split_item',
 
         'created_by',
         'updated_by',
@@ -159,6 +160,7 @@ class AssignmentDirectMarketItem extends Model
             'grand_total' => 'decimal:2',
 
             'is_selected_supplier' => 'boolean',
+            'is_split_item' => 'boolean',
 
             'created_by' => 'integer',
             'updated_by' => 'integer',

@@ -903,6 +903,28 @@ class ApprovalTransactionService
 
                 /*
                 |--------------------------------------------------------------------------
+                | Store Request Locking
+                |--------------------------------------------------------------------------
+                | Lock order: Store Request -> Approval Transaction -> Approval Steps.
+                | This is scoped exclusively to STORE_REQUEST.
+                */
+                if ($transaction->document_type === 'STORE_REQUEST') {
+                    \App\Models\StoreRequest::query()
+                        ->lockForUpdate()
+                        ->findOrFail((int) $transaction->document_id);
+
+                    $transaction = ApprovalTransaction::query()
+                        ->lockForUpdate()
+                        ->findOrFail((int) $transaction->getKey());
+
+                    $transaction->steps()
+                        ->orderBy('approval_level')
+                        ->lockForUpdate()
+                        ->get();
+                }
+
+                /*
+                |--------------------------------------------------------------------------
                 | Load Required Relations
                 |--------------------------------------------------------------------------
                 */
@@ -1404,6 +1426,14 @@ class ApprovalTransactionService
                         );
                     }
 
+                    $assignmentItems = \App\Models\AssignmentDirectMarketItem::query()
+                        ->where(
+                            'assignment_direct_market_id',
+                            $assignment->getKey()
+                        )
+                        ->lockForUpdate()
+                        ->get();                    
+
                     $assignment->update([
                         'status' =>
                             \App\Models\AssignmentDirectMarket::STATUS_APPROVED,
@@ -1411,6 +1441,19 @@ class ApprovalTransactionService
                         'updated_by' =>
                             $approver->getKey(),
                     ]);
+
+                    foreach ($assignmentItems as $assignmentItem) {
+                        $assignmentItem->update([
+                            'status' =>
+                                \App\Models\AssignmentDirectMarketItem::STATUS_APPROVED,
+
+                            'approval_status' =>
+                                \App\Models\AssignmentDirectMarketItem::APPROVAL_APPROVED,
+
+                            'updated_by' =>
+                                $approver->getKey(),
+                        ]);
+                    }
 
                     $transaction->update([
                         'status' =>
@@ -1493,6 +1536,27 @@ class ApprovalTransactionService
                         );
                 }
 
+                /*
+                |--------------------------------------------------------------------------
+                | Store Request Integration
+                |--------------------------------------------------------------------------
+                |
+                | Reserve stock only after the final approval level.
+                |
+                */
+
+                if (
+                    $transaction->document_type
+                    === 'STORE_REQUEST'
+                ) {
+
+                    app(
+                        \App\Services\Inventory\StoreRequestReservationService::class
+                    )->reserve(
+                        (int) $transaction->document_id,
+                        (int) $approver->getKey()
+                    );
+                }
 
                     /*
                     |--------------------------------------------------------------------------
@@ -1656,6 +1720,28 @@ class ApprovalTransactionService
                 $approver,
                 $remarks
             ): ApprovalTransaction {
+
+                /*
+                |--------------------------------------------------------------------------
+                | Store Request Locking
+                |--------------------------------------------------------------------------
+                | Lock order: Store Request -> Approval Transaction -> Approval Steps.
+                | This is scoped exclusively to STORE_REQUEST.
+                */
+                if ($transaction->document_type === 'STORE_REQUEST') {
+                    \App\Models\StoreRequest::query()
+                        ->lockForUpdate()
+                        ->findOrFail((int) $transaction->document_id);
+
+                    $transaction = ApprovalTransaction::query()
+                        ->lockForUpdate()
+                        ->findOrFail((int) $transaction->getKey());
+
+                    $transaction->steps()
+                        ->orderBy('approval_level')
+                        ->lockForUpdate()
+                        ->get();
+                }
 
                 /*
                 |--------------------------------------------------------------------------
@@ -1870,6 +1956,76 @@ class ApprovalTransactionService
 
                     return $transaction;
                 }
+
+
+                /*
+                |--------------------------------------------------------------------------
+                | Store Request Integration
+                |--------------------------------------------------------------------------
+                */
+
+                if (
+                    $transaction->document_type === 'STORE_REQUEST'
+                ) {
+                    $storeRequest =
+                        \App\Models\StoreRequest::query()
+                            ->lockForUpdate()
+                            ->find(
+                                (int) $transaction->document_id
+                            );
+
+                    if (! $storeRequest) {
+                        throw new RuntimeException(
+                            "Store Request [{$transaction->document_id}] not found."
+                        );
+                    }
+
+                    if (
+                        $storeRequest->status
+                        !== \App\Models\StoreRequest::STATUS_WAITING_APPROVAL
+                    ) {
+                        throw new RuntimeException(
+                            "Store Request [{$storeRequest->sr_no}] is not in a valid state for rejection."
+                        );
+                    }
+
+                    $storeRequest->update([
+                        'status' =>
+                            \App\Models\StoreRequest::STATUS_REJECTED,
+
+                        'updated_by' =>
+                            $approver->getKey(),
+                    ]);
+
+                    app(
+                        \App\Services\Inventory\StoreRequestAuditService::class
+                    )->record(
+                        storeRequest: $storeRequest,
+                        eventType: 'REJECTED',
+                        reason: $remarks,
+                        metadata: [
+                            'approval_transaction_id' => $transaction->id,
+                            'approval_level' => $step->approval_level,
+                        ],
+                    );
+
+                    app(
+                        \App\Services\Notifications\NotificationService::class
+                    )->notifyRejected(
+                        $transaction->fresh([
+                            'approvalMaster',
+                            'steps',
+                        ]),
+                        $approver,
+                        $remarks,
+                    );
+
+                    return $transaction->fresh([
+                        'approvalMaster',
+                        'steps',
+                    ]);
+                }
+
 
                 /*
                 |--------------------------------------------------------------------------
@@ -2255,6 +2411,127 @@ class ApprovalTransactionService
                 "User [{$approver->name}] is not authorized to approve level [{$step->approval_level}]. Required role: [{$step->role_name}]."
             );
         }
+
+        if (! $this->isStoreRequestExplicitApprover($step, $approver)) {
+            throw new RuntimeException(
+                "User [{$approver->name}] is not assigned as an approver for Store Request approval level [{$step->approval_level}]."
+            );
+        }
+    }
+
+
+    /**
+     * Check explicit user assignment for Store Request approvals only.
+     *
+     * Empty assigned-user list keeps the existing role-based fallback.
+     */
+    protected function isStoreRequestExplicitApprover(
+        ApprovalTransactionStep $step,
+        User $approver
+    ): bool {
+        $isStoreRequest = $step->transaction()
+            ->where('document_type', 'STORE_REQUEST')
+            ->exists();
+
+        if (! $isStoreRequest) {
+            return true;
+        }
+
+        $masterStep = $step->approvalMasterStep;
+
+        if (! $masterStep) {
+            return false;
+        }
+
+        if (! $masterStep->hasExplicitUsers()) {
+            return true;
+        }
+
+        return $masterStep->users()
+            ->whereKey($approver->getKey())
+            ->exists();
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Cancel Store Request Approval
+    |--------------------------------------------------------------------------
+    | Cancel a pending approval transaction for Store Request only.
+    */
+    public function cancelStoreRequestApproval(
+        int $storeRequestId,
+        int $cancelledBy,
+        string $reason
+    ): ApprovalTransaction {
+
+        return DB::transaction(function () use (
+            $storeRequestId,
+            $cancelledBy,
+            $reason
+        ): ApprovalTransaction {
+
+            $storeRequest = \App\Models\StoreRequest::query()
+                ->lockForUpdate()
+                ->findOrFail($storeRequestId);
+
+            if (
+                $storeRequest->status
+                !== \App\Models\StoreRequest::STATUS_WAITING_APPROVAL
+            ) {
+                throw new RuntimeException(
+                    'Store Request is not waiting for approval.'
+                );
+            }
+
+            $transaction = ApprovalTransaction::query()
+                ->where('document_type', 'STORE_REQUEST')
+                ->where('document_id', $storeRequestId)
+                ->where('status', 'PENDING')
+                ->orderByDesc('id')
+                ->lockForUpdate()
+                ->first();
+
+            if (! $transaction) {
+                throw new RuntimeException(
+                    "Pending approval transaction for Store Request [{$storeRequest->sr_no}] was not found."
+                );
+            }
+
+            $steps = $transaction->steps()
+                ->orderBy('approval_level')
+                ->lockForUpdate()
+                ->get();
+
+            $pendingSteps = $steps->where('status', 'PENDING');
+
+            if ($pendingSteps->isEmpty()) {
+                throw new RuntimeException(
+                    'No pending approval step is available for cancellation.'
+                );
+            }
+
+            $cancelledAt = now();
+
+            foreach ($pendingSteps as $step) {
+                $step->update([
+                    'status' => 'CANCELLED',
+                    'action' => 'CANCEL',
+                    'acted_at' => $cancelledAt,
+                    'remarks' => $reason,
+                ]);
+            }
+
+            $transaction->update([
+                'status' => 'CANCELLED',
+                'completed_at' => $cancelledAt,
+                'updated_by' => $cancelledBy,
+            ]);
+
+            return $transaction->fresh([
+                'approvalMaster',
+                'steps',
+            ]);
+        });
     }
 
     /*
@@ -2292,7 +2569,7 @@ class ApprovalTransactionService
             return false;
         }
 
-        return $user
+        $hasRole = $user
             ->roles()
             ->where(
                 'roles.id',
@@ -2307,5 +2584,14 @@ class ApprovalTransactionService
                 true
             )
             ->exists();
+
+        if (! $hasRole) {
+            return false;
+        }
+
+        return $this->isStoreRequestExplicitApprover(
+            $step,
+            $user
+        );
     }
 }

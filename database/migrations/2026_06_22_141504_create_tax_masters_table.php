@@ -6,70 +6,39 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
+        if (Schema::hasTable('tax_masters')) {
+            return;
+        }
+
         Schema::create('tax_masters', function (Blueprint $table) {
 
-            /*
-            |--------------------------------------------------------------------------
-            | PRIMARY KEY
-            |--------------------------------------------------------------------------
-            */
-
+            // PRIMARY KEY
             $table->id();
-
             $table->uuid('uuid')->unique();
 
-            /*
-            |--------------------------------------------------------------------------
-            | COMPANY
-            |--------------------------------------------------------------------------
-            */
-
+            // COMPANY
             $table->foreignId('company_id')
                 ->constrained('companies')
                 ->cascadeOnDelete();
 
-            /*
-            |--------------------------------------------------------------------------
-            | GENERAL INFORMATION
-            |--------------------------------------------------------------------------
-            */
-
+            // GENERAL INFORMATION
             $table->string('tax_code', 30)->unique();
-
             $table->string('tax_name', 150);
+            $table->text('description')->nullable();
 
-            $table->text('description')
-                ->nullable();
-
-            /*
-            |--------------------------------------------------------------------------
-            | TAX CONFIGURATION
-            |--------------------------------------------------------------------------
-            */
-
+            // TAX CONFIGURATION
             $table->enum('tax_type', [
                 'VAT',
                 'WHT',
                 'OTHER',
             ]);
 
-            $table->decimal('tax_rate', 8, 4)
-                ->default(0);
+            $table->decimal('tax_rate', 8, 4)->default(0);
+            $table->date('effective_date')->nullable();
 
-            $table->date('effective_date')
-                ->nullable();
-
-            /*
-            |--------------------------------------------------------------------------
-            | ACCOUNTING
-            |--------------------------------------------------------------------------
-            */
-
+            // ACCOUNTING
             $table->foreignId('coa_input_tax_id')
                 ->nullable()
                 ->constrained('chart_of_accounts')
@@ -80,33 +49,14 @@ return new class extends Migration
                 ->constrained('chart_of_accounts')
                 ->nullOnDelete();
 
-            /*
-            |--------------------------------------------------------------------------
-            | BUSINESS RULES
-            |--------------------------------------------------------------------------
-            */
+            // BUSINESS RULES
+            $table->boolean('is_inclusive')->default(false);
 
-            $table->boolean('is_inclusive')
-                ->default(false);
+            // STATUS
+            $table->boolean('is_active')->default(true);
+            $table->unsignedInteger('sort_order')->default(0);
 
-            /*
-            |--------------------------------------------------------------------------
-            | STATUS
-            |--------------------------------------------------------------------------
-            */
-
-            $table->boolean('is_active')
-                ->default(true);
-
-            $table->unsignedInteger('sort_order')
-                ->default(0);
-
-            /*
-            |--------------------------------------------------------------------------
-            | AUDIT
-            |--------------------------------------------------------------------------
-            */
-
+            // AUDIT
             $table->foreignId('created_by')
                 ->nullable()
                 ->constrained('users')
@@ -117,22 +67,11 @@ return new class extends Migration
                 ->constrained('users')
                 ->nullOnDelete();
 
-            /*
-            |--------------------------------------------------------------------------
-            | TIMESTAMP
-            |--------------------------------------------------------------------------
-            */
-
+            // TIMESTAMP
             $table->timestamps();
-
             $table->softDeletes();
 
-            /*
-            |--------------------------------------------------------------------------
-            | INDEX
-            |--------------------------------------------------------------------------
-            */
-
+            // INDEX
             $table->index('company_id');
             $table->index('tax_code');
             $table->index('tax_name');
@@ -143,11 +82,8 @@ return new class extends Migration
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
-        Schema::dropIfExists('tax_masters');
+        // Intentionally empty to protect existing database tables.
     }
 };

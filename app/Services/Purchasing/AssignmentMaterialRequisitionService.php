@@ -13,6 +13,8 @@ use App\Models\AssignmentMaterialRequisitionItem;
 use App\Models\PurchaseRequisition;
 use App\Models\TransactionNumbering;
 use App\Models\PurchaseRequisitionItem;
+use App\Models\ApprovalTransaction;
+use App\Models\ApprovalTransactionStep;
 
 use App\Services\Numbering\NumberingService;
 
@@ -1733,14 +1735,328 @@ class AssignmentMaterialRequisitionService
     }
 
     /**
-     * Split selected items into a new Assignment Material Requisition.
+     * Split the requested quantity of one AMR item into a new row
+     * within the same Assignment Material Requisition.
      *
-     * Existing item IDs are preserved.
-     * Source assignment workflow remains unchanged.
+     * Requested, approved and remaining quantities are partitioned.
+     * Assigned quantity follows Option B.
      */
-    public function splitItems(
+    public function splitQuantity(
         int $assignmentId,
-        array $itemIds,
+        int $itemId,
+        float $quantityToSplit,
+    ): AssignmentMaterialRequisitionItem {
+
+        return $this->db->transaction(function () use (
+            $assignmentId,
+            $itemId,
+            $quantityToSplit,
+        ): AssignmentMaterialRequisitionItem {
+
+            // Lock AMR header.
+            $assignment = $this->model
+                ->newQuery()
+                ->lockForUpdate()
+                ->findOrFail($assignmentId);
+
+            Gate::authorize('update', $assignment);
+
+            $actorId = auth()->id();
+
+            if ($actorId === null) {
+                throw new RuntimeException(
+                    'Authenticated user is required to split AMR quantity.'
+                );
+            }
+
+            if (! in_array(
+                $assignment->status,
+                [
+                    AssignmentMaterialRequisition::STATUS_DRAFT,
+                    AssignmentMaterialRequisition::STATUS_UPDATED,
+                ],
+                true
+            )) {
+                throw ValidationException::withMessages([
+                    'splitQty' => 'Split QTY is only available when AMR is Draft or Updated.',
+                ]);
+            }
+
+            // Lock selected AMR item.
+            $item = AssignmentMaterialRequisitionItem::query()
+                ->where('assignment_material_requisition_id', $assignment->id)
+                ->lockForUpdate()
+                ->findOrFail($itemId);
+
+            $requestedQty = round((float) $item->requested_qty, 4);
+            $approvedQty = round((float) $item->approved_qty, 4);
+            $remainingQty = round((float) $item->remaining_qty, 4);
+            $assignedQty = round((float) $item->assigned_qty, 4);
+
+            if (! is_finite($quantityToSplit)) {
+                throw ValidationException::withMessages([
+                    'splitQty' => 'Invalid split quantity.',
+                ]);
+            }
+
+            $splitQty = round($quantityToSplit, 4);
+
+            if ($splitQty <= 0) {
+                throw ValidationException::withMessages([
+                    'splitQty' => 'Quantity to split must be greater than zero.',
+                ]);
+            }
+
+            if ($requestedQty <= 0 || $splitQty >= $requestedQty) {
+                throw ValidationException::withMessages([
+                    'splitQty' => 'Split quantity must be less than the original requested quantity.',
+                ]);
+            }
+
+            if (
+                $approvedQty < 0
+                || $approvedQty > $requestedQty
+                || $remainingQty < 0
+                || $remainingQty > $requestedQty
+                || $assignedQty < 0
+                || $assignedQty > $requestedQty
+            ) {
+                throw ValidationException::withMessages([
+                    'splitQty' => 'Existing quantity values are invalid. Please review this AMR item first.',
+                ]);
+            }
+
+            // Block items already referenced by PO,
+            // including soft-deleted PO items.
+            $hasPurchaseOrderReference = $this->db
+                ->table('purchase_order_items')
+                ->where('assignment_material_requisition_item_id', $item->id)
+                ->exists();
+
+            if ($hasPurchaseOrderReference) {
+                throw ValidationException::withMessages([
+                    'splitQty' => 'This item cannot be split because it has been referenced by a Purchase Order.',
+                ]);
+            }
+
+            /*
+             * Quantity allocation — Option B.
+             *
+             * Requested 10, Assigned 6, Split 5:
+             * Original: Requested 5, Assigned 5
+             * New:      Requested 5, Assigned 1
+             */
+
+            $originalRequestedQty = round(
+                $requestedQty - $splitQty,
+                4
+            );
+
+            $newApprovedQty = round(
+                min($approvedQty, $splitQty),
+                4
+            );
+
+            $originalApprovedQty = round(
+                $approvedQty - $newApprovedQty,
+                4
+            );
+
+            $newRemainingQty = round(
+                min($remainingQty, $splitQty),
+                4
+            );
+
+            $originalRemainingQty = round(
+                $remainingQty - $newRemainingQty,
+                4
+            );
+
+            $originalAssignedQty = round(
+                min($assignedQty, $originalRequestedQty),
+                4
+            );
+
+            $newAssignedQty = round(
+                $assignedQty - $originalAssignedQty,
+                4
+            );
+
+            /*
+             * Recalculate original row commercial values.
+             * Preserve discount proportionally to assigned quantity.
+             */
+
+            $unitPrice = (float) $item->unit_price;
+            $oldDiscountAmount = (float) $item->discount_amount;
+            $taxPercent = (float) $item->tax_percent;
+
+            $discountRatio = $assignedQty > 0
+                ? $originalAssignedQty / $assignedQty
+                : 0;
+
+            $grossAmount = round(
+                $originalAssignedQty * $unitPrice,
+                2
+            );
+
+            $discountAmount = round(
+                min(
+                    $grossAmount,
+                    max(0, $oldDiscountAmount * $discountRatio)
+                ),
+                2
+            );
+
+            $discountPercent = $grossAmount > 0
+                ? round(($discountAmount / $grossAmount) * 100, 2)
+                : 0;
+
+            $subTotal = round(
+                max(0, $grossAmount - $discountAmount),
+                2
+            );
+
+            $netAmount = $subTotal;
+
+            $taxAmount = round(
+                $subTotal * ($taxPercent / 100),
+                2
+            );
+
+            $tax = $item->tax_id
+                ? \App\Models\TaxMaster::query()->find($item->tax_id)
+                : null;
+
+            $grandTotal = $subTotal;
+
+            if ($tax) {
+                if ($tax->is_withholding) {
+                    $grandTotal -= $taxAmount;
+                } else {
+                    $grandTotal += $taxAmount;
+                }
+            }
+
+            $grandTotal = round($grandTotal, 2);
+
+            // Update original AMR item; preserve its ID.
+            $item->forceFill([
+                'requested_qty' => $originalRequestedQty,
+                'approved_qty' => $originalApprovedQty,
+                'remaining_qty' => $originalRemainingQty,
+                'assigned_qty' => $originalAssignedQty,
+
+                'gross_amount' => $grossAmount,
+                'net_amount' => $netAmount,
+                'discount_percent' => $discountPercent,
+                'discount_amount' => $discountAmount,
+                'tax_amount' => $taxAmount,
+                'line_total' => $subTotal,
+                'grand_total' => $grandTotal,
+                'updated_by' => $actorId,
+            ])->save();
+
+            // Create new AMR item with independent commercial data.
+            $newItem = new AssignmentMaterialRequisitionItem();
+
+            $newItem->forceFill([
+                'assignment_material_requisition_id' => $assignment->id,
+
+                // Preserve source MR item reference.
+                'purchase_requisition_item_id' => $item->purchase_requisition_item_id,
+                'direct_market_item_id' => $item->direct_market_item_id,
+
+                // Item snapshot.
+                'item_id' => $item->item_id,
+                'item_code' => $item->item_code,
+                'item_name' => $item->item_name,
+                'item_description' => $item->item_description,
+                'specification' => $item->specification,
+
+                // UOM snapshot.
+                'uom_id' => $item->uom_id,
+                'uom_code' => $item->uom_code,
+                'uom_name' => $item->uom_name,
+
+                // Warehouse snapshot.
+                'warehouse_id' => $item->warehouse_id,
+                'warehouse_code' => $item->warehouse_code,
+                'warehouse_name' => $item->warehouse_name,
+
+                // Quantity.
+                'requested_qty' => $splitQty,
+                'approved_qty' => $newApprovedQty,
+                'remaining_qty' => $newRemainingQty,
+                'assigned_qty' => $newAssignedQty,
+
+                // Requirement snapshot.
+                'required_date' => $item->required_date,
+                'delivery_location' => $item->delivery_location,
+
+                // Independent supplier and commercial data.
+                'supplier_id' => null,
+                'unit_price' => 0,
+                'quotation_number' => null,
+                'quotation_date' => null,
+                'lead_time_days' => null,
+                'delivery_date' => null,
+
+                'gross_amount' => 0,
+                'net_amount' => 0,
+
+                'discount_percent' => 0,
+                'discount_amount' => 0,
+
+                'tax_id' => null,
+                'tax_name' => null,
+                'tax_percent' => 0,
+                'tax_amount' => 0,
+
+                'line_total' => 0,
+                'grand_total' => 0,
+
+                // Preserve descriptive information.
+                'buyer_notes' => $item->buyer_notes,
+                'remarks' => $item->remarks,
+
+                'is_selected_supplier' => false,
+
+                // New row workflow.
+                'status' => AssignmentMaterialRequisitionItem::STATUS_DRAFT,
+                'approval_status' => AssignmentMaterialRequisitionItem::APPROVAL_PENDING,
+                'is_split_item' => true,
+
+                // Audit.
+                'created_by' => $actorId,
+                'updated_by' => null,
+            ]);
+
+            $newItem->save();
+
+            // Match existing AMR update behavior: Draft -> Updated.
+            if (
+                $assignment->status === AssignmentMaterialRequisition::STATUS_DRAFT
+            ) {
+                $assignment->update([
+                    'status' => AssignmentMaterialRequisition::STATUS_UPDATED,
+                    'updated_by' => $actorId,
+                ]);
+            }
+
+            return $newItem->fresh();
+        });
+    }
+
+    /**
+    * Split selected items into a new Assignment Material Requisition.
+    *
+    * Existing item IDs are preserved.
+    * Source assignment workflow remains unchanged.
+    */
+    public function splitItems(
+    int $assignmentId,
+    array $itemIds,
     ): AssignmentMaterialRequisition {
 
         return $this->db->transaction(function () use (
@@ -1866,6 +2182,64 @@ class AssignmentMaterialRequisitionService
                 ]);
             }
 
+            /*
+             |--------------------------------------------------------------------------
+             | Validate Source MR Level 1 Approval Evidence
+             |--------------------------------------------------------------------------
+             |
+             | MR Level 1 is already approved before AMR is created.
+             | The overall MR approval transaction remains PENDING until
+             | the new AMR is submitted and activates the next level.
+             |
+             */
+
+            $sourcePurchaseRequisition = PurchaseRequisition::query()
+                ->lockForUpdate()
+                ->findOrFail((int) $assignment->purchase_requisition_id);
+
+            if (
+                $sourcePurchaseRequisition->status
+                !== PurchaseRequisition::STATUS_APPROVED
+            ) {
+                throw ValidationException::withMessages([
+                    'items' => 'Source Material Requisition must be Approved before splitting.',
+                ]);
+            }
+
+            $sourceApproval = ApprovalTransaction::query()
+                ->where('document_type', 'MATERIAL_REQUISITION')
+                ->where('document_id', $sourcePurchaseRequisition->id)
+                ->where('status', 'PENDING')
+                ->where('current_level', 1)
+                ->lockForUpdate()
+                ->latest('id')
+                ->first();
+
+            if (
+                ! $sourceApproval
+                || ! $sourceApproval->submitted_at
+            ) {
+                throw ValidationException::withMessages([
+                    'items' => 'Pending Material Requisition approval history at Level 1 could not be found.',
+                ]);
+            }
+
+            $sourceApprovalStep = ApprovalTransactionStep::query()
+                ->where('approval_transaction_id', $sourceApproval->id)
+                ->where('approval_level', 1)
+                ->where('status', 'APPROVED')
+                ->lockForUpdate()
+                ->first();
+
+            if (
+                ! $sourceApprovalStep
+                || ! $sourceApprovalStep->acted_at
+            ) {
+                throw ValidationException::withMessages([
+                    'items' => 'Approved Material Requisition Level 1 snapshot is incomplete and cannot be inherited.',
+                ]);
+            }
+
             // Generate new MR Header and Number.
             // PurchaseRequisitionObserver will generate the new PR Number.
             $newPurchaseRequisition = new PurchaseRequisition();
@@ -1890,11 +2264,50 @@ class AssignmentMaterialRequisitionService
                 'required_date' => $assignment->required_date,
                 'priority' => $assignment->priority,
                 'requester_id' => $assignment->requester_id,
-                'status' => PurchaseRequisition::STATUS_DRAFT,
+                // Level 1 is inherited as approved; MR remains eligible
+                // for AMR submission and subsequent approval levels.
+                'status' => PurchaseRequisition::STATUS_APPROVED,
                 'created_by' => $actorId,
             ]);
 
             $newPurchaseRequisition->save();
+
+            /*
+             |--------------------------------------------------------------------------
+             | Inherit MR Approval Level 1 Snapshot
+             |--------------------------------------------------------------------------
+             |
+             | Keep the new transaction PENDING at Level 1. AMR Submit will
+             | activate Level 2 using the existing approval service.
+             |
+             */
+
+            $newApproval = ApprovalTransaction::query()->create([
+                'approval_master_id' => $sourceApproval->approval_master_id,
+                'document_type' => 'MATERIAL_REQUISITION',
+                'document_id' => $newPurchaseRequisition->id,
+                'document_no' => $newPurchaseRequisition->pr_no,
+                'current_level' => 1,
+                'status' => 'PENDING',
+                'submitted_at' => $sourceApproval->submitted_at,
+                'completed_at' => null,
+                'created_by' => $actorId,
+                'updated_by' => $actorId,
+            ]);
+
+            ApprovalTransactionStep::query()->create([
+                'approval_transaction_id' => $newApproval->id,
+                'approval_master_step_id' => $sourceApprovalStep->approval_master_step_id,
+                'approval_level' => 1,
+                'role_id' => $sourceApprovalStep->role_id,
+                'role_code' => $sourceApprovalStep->role_code,
+                'role_name' => $sourceApprovalStep->role_name,
+                'approved_by' => $sourceApprovalStep->approved_by,
+                'status' => 'APPROVED',
+                'action' => $sourceApprovalStep->action,
+                'acted_at' => $sourceApprovalStep->acted_at,
+                'remarks' => $sourceApprovalStep->remarks,
+            ]);
 
             // Create new MR Items and relink selected AMR Items.
             $oldPurchaseRequisitionItems = [];
@@ -1939,7 +2352,8 @@ class AssignmentMaterialRequisitionService
                     'estimated_unit_price' => $oldPurchaseRequisitionItem->estimated_unit_price,
                     'required_date' => $oldPurchaseRequisitionItem->required_date,
                     'remarks' => $oldPurchaseRequisitionItem->remarks,
-                    'status' => PurchaseRequisitionItem::STATUS_DRAFT,
+                    // Preserve the approved business state of the source MR item.
+                    'status' => $oldPurchaseRequisitionItem->status,
                     'created_by' => $actorId,
                 ]);
 
@@ -2001,8 +2415,31 @@ class AssignmentMaterialRequisitionService
 
             // Soft-delete original MR Items after all AMR references have moved.
             foreach ($oldPurchaseRequisitionItems as $oldItem) {
+                $oldItem->updated_by = $actorId;
+                $oldItem->deleted_by = $actorId;
+                $oldItem->save();
                 $oldItem->delete();
             }
+
+            /*
+             |--------------------------------------------------------------------------
+             | Reset Both AMR Headers to Draft
+             |--------------------------------------------------------------------------
+             |
+             | The split creates two independently editable AMRs. The
+             | inherited MR Level 1 approval remains in each MR transaction.
+             |
+             */
+
+            $assignment->update([
+                'status' => AssignmentMaterialRequisition::STATUS_DRAFT,
+                'updated_by' => $actorId,
+            ]);
+
+            $newAssignment->update([
+                'status' => AssignmentMaterialRequisition::STATUS_DRAFT,
+                'updated_by' => $actorId,
+            ]);
 
             return $newAssignment->fresh(['items', 'purchaseRequisition']);
 
@@ -2052,5 +2489,3 @@ class AssignmentMaterialRequisitionService
     }
 
 }
-
-    

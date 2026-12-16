@@ -60,6 +60,7 @@ class ApprovalMasterForm
                                 'DIRECT_MARKET'        => 'Direct Market',
                                 'PURCHASE_ORDER'       => 'Purchase Order',
                                 'GOODS_RECEIPT'        => 'Goods Receipt',
+                                'STORE_REQUEST'        => 'Store Request',
                             ])
                             ->searchable()
                             ->native(false)

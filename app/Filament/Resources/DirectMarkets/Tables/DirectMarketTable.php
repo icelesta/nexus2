@@ -519,7 +519,7 @@ class DirectMarketTable
                 */
 
                 TextColumn::make(
-                    'department.display_name'
+                    'department.department_name'
                 )
                     ->label('Department')
                     ->searchable()

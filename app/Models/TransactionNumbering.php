@@ -336,6 +336,8 @@ class TransactionNumbering extends Model
 
     public const DOC_GOODS_ISSUE = 'GOODS_ISSUE';
 
+    public const DOC_STORE_REQUEST = 'STORE_REQUEST';
+
     public const DOC_STOCK_TRANSFER = 'STOCK_TRANSFER';
 
     public const DOC_INVENTORY_ADJUSTMENT = 'INVENTORY_ADJUSTMENT';

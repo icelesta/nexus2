@@ -41,6 +41,26 @@ class Calendar extends Page
 
     public bool $showEventModal = false;
 
+    public bool $showEventDetailModal = false;
+
+    public ?int $selectedEventId = null;
+
+    public bool $canEditSelectedEvent = false;
+
+    public string $detailTitle = '';
+
+    public string $detailType = 'MEETING';
+
+    public string $detailDate = '';
+
+    public string $detailStartTime = '09:00';
+
+    public string $detailEndTime = '10:00';
+
+    public string $detailLocation = '';
+
+    public string $detailDescription = '';
+
     public bool $showTaskModal = false;
 
     public string $eventTitle = '';
@@ -169,14 +189,15 @@ class Calendar extends Page
             ])
             ->where('status', '!=', 'CANCELLED');
 
+
         if ($this->calendarScope === 'my') {
             $query->where(function ($query) use ($userId): void {
                 $query
-                    ->where(function ($query) use ($userId): void {
-                        $query
-                            ->where('created_by', $userId)
-                            ->where('visibility', 'PERSONAL');
-                    })
+                    // Creator can always see every event they created,
+                    // regardless of its visibility.
+                    ->where('created_by', $userId)
+
+                    // Participants can see events shared specifically with them.
                     ->orWhere(function ($query) use ($userId): void {
                         $query
                             ->where('visibility', 'USERS')
@@ -188,6 +209,7 @@ class Calendar extends Page
                     });
             });
         }
+
 
         if ($this->calendarScope === 'shared') {
             $query->whereHas(
@@ -352,6 +374,58 @@ class Calendar extends Page
 
         $this->dispatch('calendar-invitation-responded');
     }
+
+    public function openEventDetail(int $eventId): void
+    {
+        $userId = auth()->id();
+
+        $event = CalendarEvent::query()
+            ->with('participants')
+            ->whereKey($eventId)
+            ->where('status', '!=', 'CANCELLED')
+            ->where(function ($query) use ($userId): void {
+                $query
+                    ->where('created_by', $userId)
+                    ->orWhere('visibility', 'COMPANY')
+                    ->orWhere(function ($query) use ($userId): void {
+                        $query
+                            ->where('visibility', 'USERS')
+                            ->whereHas(
+                                'participants',
+                                fn ($participantQuery) =>
+                                    $participantQuery->where('user_id', $userId)
+                            );
+                    });
+            })
+            ->first();
+
+        if (! $event) {
+            $this->addError(
+                'calendarEvent',
+                'Event not found or you are not authorized to view it.'
+            );
+
+            return;
+        }
+
+        $this->selectedEventId = $event->id;
+
+        $this->canEditSelectedEvent =
+            (int) $event->created_by === (int) $userId;
+
+        $this->detailTitle = $event->title;
+        $this->detailType = $event->event_type;
+        $this->detailDate = $event->start_at->format('Y-m-d');
+        $this->detailStartTime = $event->start_at->format('H:i');
+        $this->detailEndTime = $event->end_at
+            ? $event->end_at->format('H:i')
+            : $event->start_at->copy()->addHour()->format('H:i');
+        $this->detailLocation = $event->location ?? '';
+        $this->detailDescription = $event->description ?? '';
+
+        $this->showEventDetailModal = true;
+    }
+
 
     public function createEvent(): void
     {
@@ -621,10 +695,51 @@ class Calendar extends Page
                 ]);
         });
 
-        $this->currentDate = $startAt->format('Y-m-d');
+            $this->currentDate = $startAt->format('Y-m-d');
 
-        $this->dispatch('calendar-event-updated');
+            $this->dispatch('calendar-event-updated');
+
+            $this->showEventDetailModal = false;
     }
+
+    public function saveSelectedEvent(): void
+    {
+        if (! $this->selectedEventId || ! $this->canEditSelectedEvent) {
+            $this->addError(
+                'calendarEvent',
+                'You are not authorized to edit this event.'
+            );
+
+            return;
+        }
+
+        $event = CalendarEvent::query()
+            ->whereKey($this->selectedEventId)
+            ->where('created_by', auth()->id())
+            ->first();
+
+        if (! $event) {
+            $this->addError(
+                'calendarEvent',
+                'Event not found or you are not authorized to edit it.'
+            );
+
+            return;
+        }
+
+        $this->updateEvent(
+            $event->id,
+            $this->detailTitle,
+            $this->detailType,
+            $event->visibility,
+            $this->detailDate,
+            $this->detailStartTime,
+            $this->detailEndTime,
+            $this->detailLocation,
+            $this->detailDescription
+        );
+    }
+
 
     public function moveEvent(
         int $eventId,

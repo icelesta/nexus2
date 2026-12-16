@@ -1,18 +1,83 @@
-<div>
-<x-filament::section>
+<div class="amr-assignment-grid">
+<style>
+    .amr-assignment-grid .amr-table-scroll {
+        scrollbar-width: auto;
+        scrollbar-color: #94A3B8 #E5E7EB;
+    }
 
-    <x-slot name="heading">
-        Assignment Items
-    </x-slot>
+    .amr-assignment-grid .amr-table-scroll::-webkit-scrollbar {
+        height: 13px;
+        width: 8px;
+    }
 
-    @if ($this->canEdit)
+    .amr-assignment-grid .amr-table-scroll::-webkit-scrollbar-track {
+        background: #E5E7EB;
+        border-radius: 8px;
+    }
 
-    <x-slot name="description">
-        Assign supplier, quantity and pricing for each material.
-    </x-slot>
+    .amr-assignment-grid .amr-table-scroll::-webkit-scrollbar-thumb {
+        background: #94A3B8;
+        border-radius: 8px;
+        border: 2px solid #E5E7EB;
+    }
 
-    @endif
+    .amr-assignment-grid .amr-table-scroll::-webkit-scrollbar-thumb:hover {
+        background: #64748B;
+    }
+</style>
 
+    <div class="overflow-hidden rounded-xl border border-[#DCE3ED] bg-white shadow-sm">
+
+        {{-- ASSIGNMENT ITEMS HEADER --}}
+        <div style="
+            display:flex;
+            align-items:center;
+            gap:12px;
+            padding:10px 18px;
+            min-height:58px;
+            background:linear-gradient(105deg,#102B55 0%,#173F7C 55%,#302F91 100%);
+        ">
+            <div style="
+                display:flex;
+                align-items:center;
+                justify-content:center;
+                width:38px;
+                height:38px;
+                flex-shrink:0;
+                border:1px solid rgba(255,255,255,.25);
+                border-radius:9px;
+                background:rgba(255,255,255,.10);
+            ">
+                <x-heroicon-o-clipboard-document-list
+                    style="width:25px;height:25px;color:#FFFFFF;"
+                />
+            </div>
+
+            <div>
+                <div style="font-size:15px;font-weight:800;color:#FFFFFF;line-height:1.4;">
+                    Assignment Items
+                </div>
+
+                <div style="font-size:11px;color:#DBEAFE;line-height:1.4;">
+                    @if ($this->canEdit)
+                        Assign supplier, quantity and pricing for each material.
+                    @else
+                        Material items and their assigned quantities, suppliers and pricing.
+                    @endif
+                </div>
+            </div>
+        </div>
+
+        <div class="p-4">
+
+        @if ($this->canEdit)
+            @php
+                $selectedCount = collect($selectedSplitItems)
+                    ->filter(fn ($selected) => (bool) $selected)
+                    ->count();
+            @endphp
+
+        @endif
 
         {{-- ========================================================= --}}
         {{-- ERP Grid --}}
@@ -20,7 +85,7 @@
 
         <div
             class="
-                mt-5
+                mt-3
                 rounded-xl
                 border
                 border-gray-200
@@ -36,33 +101,44 @@
         {{-- ===================================================== --}}
 
         <div
-            class="
-                overflow-y-auto
-                overflow-x-auto
-                max-h-[500px]
+            class="amr-table-scroll"
+            style="
+                display:block;
+                width:100%;
+                max-width:100%;
+                overflow-x:auto;
+                overflow-y:auto;
+                max-height:500px;
+                -webkit-overflow-scrolling:touch;
             "
         >
 
             <table
-                class="
-                    w-full
-                    table-fixed
-                    border-collapse
-                    text-[12px]
+                class="min-w-full"
+                style="
+                    width:max-content;
+                    min-width:100%;
+                    table-layout:auto;
+                    border-collapse:collapse;
                 "
             >
-                <colgroup>
                 <thead
                     class="
                         sticky
                         top-0
                         z-30
-                        bg-gray-100
+                        bg-[#17366B]
                         shadow-sm
                     "
                 >
 
-                    <tr class="border-b text-[11px] font-semibold uppercase tracking-wide text-gray-700">
+                    <tr class="border-b text-[11px] font-semibold uppercase tracking-wide text-white">
+
+                        @if ($this->canEdit)
+                            <th class="border-b bg-gray-100 px-2 py-2 text-center font-semibold uppercase tracking-wide text-gray-700">
+                                Split
+                            </th>
+                        @endif
 
                         <th class="
                                     border-b
@@ -181,7 +257,7 @@
                                     font-semibold
                                     uppercase
                                     tracking-wide
-                                    text-gray-7003
+                                    text-gray-700
                                     ">
                             Supplier
                         </th>
@@ -340,6 +416,31 @@
                                 class="transition-colors hover:bg-gray-50"
                             >
 
+                                @if ($this->canEdit)
+                                    <td class="border px-2 py-1 text-center">
+                                        @if (isset($splitBlockedItems[$item->id]))
+                                            <input
+                                                type="checkbox"
+                                                disabled
+                                                title="{{ $splitBlockedItems[$item->id] }}"
+                                                class="rounded border-gray-300 text-gray-400"
+                                            >
+
+                                            <div class="mt-1 text-[9px] leading-tight text-red-600">
+                                                Referenced by PO
+                                            </div>
+                                        @else
+                                            <input
+                                                type="checkbox"
+                                                wire:model.live="selectedSplitItems.{{ $item->id }}"
+                                                value="1"
+                                                class="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+                                                title="Select item for Split MR"
+                                            >
+                                        @endif
+                                    </td>
+                                @endif
+
                                 <td class="border px-2 py-1 text-center">
                                     {{ $loop->iteration }}
                                 </td>
@@ -365,7 +466,7 @@
                                 </td>                                
 
                                 <td class="border px-2 py-1.5 text-center">
-                                    {{ number_format($item->purchaseRequisitionItem?->quantity ?? 0, 2) }}
+                                    {{ number_format((float) $item->requested_qty, 2) }}
                                 </td>
 
                                 <td class="border px-2 py-1.5 text-center">
@@ -397,28 +498,233 @@
 
                                 </td>
 
-                                <td class="border px-2 py-1.5 truncate">
+                                <td class="border px-2 py-1.5">
 
                                     @if ($this->canEdit && $editingRow === $item->id)
 
-                                        <select
-                                            wire:model="selectedSupplier.{{ $item->id }}"
-                                            class="w-full rounded-md border-gray-300 text-xs"
+
+                                    <div
+                                        class="relative w-full min-w-0"
+                                        x-data="{
+                                            open: false,
+                                            search: '',
+                                            selectedId: @js((string) ($selectedSupplier[$item->id] ?? '')),
+
+                                            suppliers: @js(
+                                                $suppliers->map(fn ($supplier) => [
+                                                    'id' => (string) $supplier->id,
+                                                    'name' => $supplier->supplier_name,
+                                                ])->values()
+                                            ),
+
+                                            get filteredSuppliers() {
+                                                const term = this.search.toLowerCase().trim();
+
+                                                return this.suppliers.filter(supplier =>
+                                                    supplier.name.toLowerCase().includes(term)
+                                                );
+                                            },
+
+                                            get selectedName() {
+                                                return this.suppliers.find(
+                                                    supplier => supplier.id === this.selectedId
+                                                )?.name ?? '';
+                                            },
+
+                                            openDropdown() {
+                                                this.open = true;
+                                                this.search = '';
+
+                                                this.$nextTick(() => {
+                                                    const trigger = this.$refs.trigger;
+                                                    const panel = this.$refs.panel;
+
+                                                    if (!trigger || !panel) return;
+
+                                                    const rect = trigger.getBoundingClientRect();
+                                                    const width = Math.min(320, window.innerWidth - 24);
+
+                                                    panel.style.width = `${width}px`;
+                                                    panel.style.left = `${Math.max(
+                                                        12,
+                                                        Math.min(rect.left, window.innerWidth - width - 12)
+                                                    )}px`;
+
+                                                    const panelHeight = panel.offsetHeight;
+                                                    let top = rect.bottom + 6;
+
+                                                    if (top + panelHeight > window.innerHeight - 12) {
+                                                        top = rect.top - panelHeight - 6;
+                                                    }
+
+                                                    panel.style.top = `${Math.max(
+                                                        12,
+                                                        Math.min(top, window.innerHeight - panelHeight - 12)
+                                                    )}px`;
+
+                                                    this.$nextTick(() => {
+                                                        this.$refs.supplierSearch?.focus();
+                                                    });
+                                                });
+                                            },
+
+                                            closeDropdown() {
+                                                this.open = false;
+                                                this.search = '';
+                                            },
+
+                                            selectSupplier(supplier) {
+                                                this.selectedId = supplier.id;
+
+                                                $wire.set(
+                                                    'selectedSupplier.{{ $item->id }}',
+                                                    supplier.id
+                                                );
+
+                                                this.closeDropdown();
+                                            }
+                                        }"
+                                        @click.window="
+                                            if (
+                                                open
+                                                && !$refs.trigger?.contains($event.target)
+                                                && !$refs.panel?.contains($event.target)
+                                            ) closeDropdown()
+                                        "
+                                        @scroll.window="if (open) closeDropdown()"
+                                        @resize.window="if (open) closeDropdown()"
+                                    >
+                                        {{-- Supplier Trigger --}}
+                                        <button
+                                            x-ref="trigger"
+                                            type="button"
+                                            @click="open ? closeDropdown() : openDropdown()"
+                                            class="flex w-full min-w-0 items-center justify-between gap-2 rounded-md border border-gray-300 bg-white px-2 py-2 text-xs shadow-sm transition hover:border-green-500 focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-500/20"
                                         >
+                                            <span
+                                                class="min-w-0 truncate text-left"
+                                                :class="selectedName ? 'text-gray-800' : 'text-gray-400'"
+                                                x-text="selectedName || '-- Select Supplier --'"
+                                            ></span>
 
-                                            <option value="">
-                                                -- Select Supplier --
-                                            </option>
+                                            <svg
+                                                class="h-4 w-4 shrink-0 text-gray-500 transition-transform"
+                                                :class="open ? 'rotate-180' : ''"
+                                                xmlns="http://www.w3.org/2000/svg"
+                                                fill="none"
+                                                viewBox="0 0 24 24"
+                                                stroke="currentColor"
+                                            >
+                                                <path
+                                                    stroke-linecap="round"
+                                                    stroke-linejoin="round"
+                                                    stroke-width="2"
+                                                    d="m19 9-7 7-7-7"
+                                                />
+                                            </svg>
+                                        </button>
 
-                                            @foreach ($suppliers as $supplier)
+                                        {{-- Search Panel: rendered outside the table --}}
+                                        <template x-teleport="body">
+                                            <div
+                                                x-ref="panel"
+                                                x-cloak
+                                                x-show="open"
+                                                x-transition
+                                                style="display: none;"
+                                                class="fixed z-[10000] flex flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-2xl"
+                                                style="max-height: calc(100vh - 24px);"
+                                            >
+                                                <div class="border-b border-gray-100 bg-gray-50 p-3">
+                                                    <div class="relative">
+                                                        <svg
+                                                            class="absolute left-3 top-2.5 h-4 w-4 text-gray-400"
+                                                            xmlns="http://www.w3.org/2000/svg"
+                                                            fill="none"
+                                                            viewBox="0 0 24 24"
+                                                            stroke="currentColor"
+                                                        >
+                                                            <circle cx="11" cy="11" r="7" stroke-width="2"/>
+                                                            <path d="m20 20-4-4" stroke-width="2"/>
+                                                        </svg>
 
-                                                <option value="{{ $supplier->id }}">
-                                                    {{ $supplier->supplier_name }}
-                                                </option>
+                                                        <input
+                                                            x-ref="supplierSearch"
+                                                            type="text"
+                                                            x-model="search"
+                                                            @click.stop
+                                                            placeholder="Search supplier..."
+                                                            class="w-full rounded-lg border border-gray-200 bg-white py-2.5 pl-9 pr-3 text-xs focus:border-green-500 focus:ring-green-500"
+                                                        >
+                                                    </div>
+                                                </div>
 
-                                            @endforeach
+                                                <div
+                                                    class="min-h-0 overflow-y-auto overscroll-contain p-2"
+                                                    style="max-height: 396px; overflow-y: auto; scrollbar-gutter: stable;"
+                                                >
+                                                    <button
+                                                        type="button"
+                                                        @click="
+                                                            selectedId = '';
+                                                            $wire.set('selectedSupplier.{{ $item->id }}', '');
+                                                            closeDropdown();
+                                                        "
+                                                        class="flex h-9 min-h-[36px] w-full shrink-0 items-center justify-between gap-3 rounded-lg px-3 text-left text-xs transition hover:bg-green-50"
+                                                    >
+                                                        -- Select Supplier --
+                                                    </button>
 
-                                        </select>
+                                                    <template
+                                                        x-for="supplier in filteredSuppliers"
+                                                        :key="supplier.id"
+                                                    >
+                                                        <button
+                                                            type="button"
+                                                            @click="selectSupplier(supplier)"
+                                                            class="flex h-9 min-h-[36px] w-full shrink-0 items-center justify-between gap-3 rounded-lg px-3 text-left text-xs transition hover:bg-green-50"
+                                                            :class="selectedId === supplier.id
+                                                                ? 'bg-green-50 font-semibold text-green-700'
+                                                                : 'text-gray-700'"
+                                                        >
+                                                            <span class="min-w-0 truncate" x-text="supplier.name"></span>
+
+                                                            <svg
+                                                                x-show="selectedId === supplier.id"
+                                                                class="h-4 w-4 shrink-0 text-green-600"
+                                                                xmlns="http://www.w3.org/2000/svg"
+                                                                fill="none"
+                                                                viewBox="0 0 24 24"
+                                                                stroke="currentColor"
+                                                            >
+                                                                <path
+                                                                    stroke-linecap="round"
+                                                                    stroke-linejoin="round"
+                                                                    stroke-width="2"
+                                                                    d="m5 12 4 4L19 6"
+                                                                />
+                                                            </svg>
+                                                        </button>
+                                                    </template>
+
+                                                    <div
+                                                        x-show="filteredSuppliers.length === 0"
+                                                        class="px-3 py-6 text-center text-xs text-gray-400"
+                                                    >
+                                                        No supplier found.
+                                                    </div>
+                                                </div>
+
+                                                <div class="border-t border-gray-100 bg-gray-50 px-3 py-2">
+                                                    <p class="text-[10px] text-gray-500">
+                                                        <span x-text="filteredSuppliers.length"></span>
+                                                        supplier(s) found
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        </template>
+                                    </div>
+
 
                                     @else
 
@@ -626,7 +932,7 @@
                             <tr>
 
                                 <td
-                                    colspan="{{ $this->canEdit ? 16 : 15 }}"
+                                    colspan="{{ $this->canEdit ? 18 : 16 }}"
                                     class="
                                         border
                                         py-20
@@ -703,22 +1009,6 @@
 
                  </tbody>
 
-                <tfoot>
-
-                    <tr>
-
-                        <td
-                            colspan="{{ $this->canEdit ? 11 : 10 }}"
-                            class="h-14 border-0 bg-transparent"
-                        >
-                        </td>
-
-                    </tr>
-
-                </tfoot>
-                
-                </colgroup>
-
                 </table>
 
                 </div>
@@ -735,23 +1025,13 @@
                         bg-gray-50
                     "
                 >
-                    <div
-                        class="
-                            flex
-                            items-center
-                            justify-between
-                            px-5
-                            py-3
-                            text-xs
-                        "
-                    >
+                    <div class="amr-items-summary">
 
                         {{-- Left Summary --}}
 
-                        <div class="flex items-center gap-8">
+                        <div class="flex items-center gap-6">
 
                             <div>
-
                                 <span class="text-gray-500">
                                     Total Lines :
                                 </span>
@@ -759,22 +1039,13 @@
                                 <span style="color:#1d4ed8;font-weight:bold;">
                                     {{ $this->totalItems }}
                                 </span>
-
                             </div>
 
                         </div>
 
                         {{-- Right Summary --}}
 
-                        <div
-                            class="
-                                flex
-                                items-center
-                                gap-8
-                                pr-8
-                                mr-12
-                            "
-                        >
+                        <div class="amr-items-summary-values">
 
                             <div>
 
@@ -820,7 +1091,243 @@
                 {{-- Close ERP Grid Container --}}
                 </div>
 
-                
+                @if ($showSplitQtyModal && $splitQtyItemId)
+                    @php
+                        $splitItem = $items->firstWhere('id', $splitQtyItemId);
+                        $preview = $this->splitQtyPreview;
+                    @endphp
 
-</x-filament::section>
+                    @if ($splitItem)
+                        {{-- MODAL OVERLAY --}}
+                        <div
+                            class="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-gray-950/60 px-4 py-6 backdrop-blur-sm"
+                            wire:keydown.escape="closeSplitQtyModal"
+                            wire:click.self="closeSplitQtyModal"
+                        >
+                            {{-- MODAL CONTAINER --}}
+                            <div
+                                class="my-auto flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl"
+                                style="width: min(780px, calc(100vw - 32px)); max-height: calc(100vh - 48px);"
+                                wire:key="amr-split-qty-modal"
+                                wire:click.stop
+                            >
+                                {{-- Header --}}
+                                <div
+                                    class="flex w-full shrink-0 items-center justify-between px-5 py-4 text-white"
+                                    style="background: linear-gradient(90deg, #14532d 0%, #166534 100%);"
+                                >
+                                    <div class="flex items-center gap-3">
+                                        <x-heroicon-o-scissors class="h-6 w-6" />
+
+                                        <div>
+                                            <h3 class="text-base font-bold">
+                                                Split Quantity
+                                            </h3>
+
+                                            <p class="mt-0.5 text-xs text-green-100">
+                                                Divide the requested quantity into two AMR item rows.
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <button
+                                        type="button"
+                                        wire:click="closeSplitQtyModal"
+                                        class="rounded-lg p-1 text-white transition hover:bg-green-600"
+                                    >
+                                        <x-heroicon-o-x-mark class="h-5 w-5" />
+                                    </button>
+                                </div>
+
+                                {{-- Body --}}
+                                <div class="min-h-0 flex-1 space-y-5 overflow-y-auto p-5 sm:p-6">
+
+                                    {{-- Item Information --}}
+                                    <div class="rounded-lg border border-gray-200 bg-gray-50 p-4">
+                                        <h4 class="mb-3 text-xs font-bold uppercase tracking-wide text-gray-600">
+                                            Item Information
+                                        </h4>
+
+                                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                            <div>
+                                                <p class="text-[10px] uppercase text-gray-500">Item Code</p>
+                                                <p class="text-sm font-semibold text-gray-900">
+                                                    {{ $splitItem->item_code ?? $splitItem->purchaseRequisitionItem?->item?->item_code ?? '-' }}
+                                                </p>
+                                            </div>
+
+                                            <div>
+                                                <p class="text-[10px] uppercase text-gray-500">Item Name</p>
+                                                <p class="text-sm font-semibold text-gray-900">
+                                                    {{ $splitItem->item_name ?? $splitItem->purchaseRequisitionItem?->item?->item_name ?? '-' }}
+                                                </p>
+                                            </div>
+
+                                            <div>
+                                                <p class="text-[10px] uppercase text-gray-500">Original Requested Qty</p>
+                                                <p class="text-sm font-semibold text-gray-900">
+                                                    {{ number_format((float) $splitItem->requested_qty, 2) }}
+                                                    {{ $splitItem->uom_name ?? $splitItem->purchaseRequisitionItem?->uom?->uom_name ?? '' }}
+                                                </p>
+                                            </div>
+
+                                            <div>
+                                                <p class="text-[10px] uppercase text-gray-500">Current Assigned Qty</p>
+                                                <p class="text-sm font-semibold text-gray-900">
+                                                    {{ number_format((float) $splitItem->assigned_qty, 2) }}
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {{-- Quantity Input --}}
+                                    <div>
+                                        <label class="mb-2 block text-xs font-semibold text-gray-700">
+                                            Quantity to Split
+                                        </label>
+
+                                        <div class="flex items-center gap-3">
+                                            <input
+                                                type="number"
+                                                min="0.0001"
+                                                max="{{ $splitItem->requested_qty }}"
+                                                step="0.0001"
+                                                inputmode="decimal"
+                                                wire:model.live.debounce.300ms="splitQtyInput"
+                                                onkeydown="return !['e', 'E', '+', '-'].includes(event.key)"
+                                                class="w-full rounded-lg border-gray-300 text-sm focus:border-green-600 focus:ring-green-600"
+                                                placeholder="Enter quantity to split"
+                                            />
+
+                                            <span class="text-xs font-semibold text-gray-500">
+                                                {{ $splitItem->uom_name ?? $splitItem->purchaseRequisitionItem?->uom?->uom_name ?? 'PCS' }}
+                                            </span>
+                                        </div>
+
+                                        <p class="mt-1 text-[10px] text-gray-500">
+                                            Enter a quantity greater than zero and less than the original requested quantity.
+                                            Maximum 4 decimal places.
+                                        </p>
+                                    </div>
+
+                                    {{-- Preview --}}
+                                    <div class="space-y-3">
+                                        <h4 class="text-xs font-bold uppercase tracking-wide text-gray-600">
+                                            Split Preview
+                                        </h4>
+
+                                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+
+                                            {{-- Original Row --}}
+                                            <div class="rounded-lg border border-blue-200 bg-blue-50 p-4">
+                                                <div class="mb-3 flex items-center justify-between">
+                                                    <span class="text-xs font-bold text-blue-800">
+                                                        Original Row
+                                                    </span>
+                                                    <span class="rounded-full bg-blue-100 px-2 py-1 text-[9px] font-semibold text-blue-700">
+                                                        Existing Item
+                                                    </span>
+                                                </div>
+
+                                                <div class="space-y-2 text-xs">
+                                                    <div class="flex justify-between">
+                                                        <span class="text-gray-600">Requested Qty</span>
+                                                        <strong>
+                                                            {{ number_format($preview['original_requested'] ?? (float) $splitItem->requested_qty, 2) }}
+                                                        </strong>
+                                                    </div>
+
+                                                    <div class="flex justify-between">
+                                                        <span class="text-gray-600">Assigned Qty</span>
+                                                        <strong>
+                                                            {{ number_format($preview['original_assigned'] ?? (float) $splitItem->assigned_qty, 2) }}
+                                                        </strong>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            {{-- New Split Row --}}
+                                            <div class="rounded-lg border border-green-200 bg-green-50 p-4">
+                                                <div class="mb-3 flex items-center justify-between">
+                                                    <span class="text-xs font-bold text-green-800">
+                                                        New Split Row
+                                                    </span>
+                                                    <span class="rounded-full bg-green-100 px-2 py-1 text-[9px] font-semibold text-green-700">
+                                                        New Item
+                                                    </span>
+                                                </div>
+
+                                                <div class="space-y-2 text-xs">
+                                                    <div class="flex justify-between">
+                                                        <span class="text-gray-600">Requested Qty</span>
+                                                        <strong>
+                                                            {{ number_format($preview['new_requested'] ?? 0, 2) }}
+                                                        </strong>
+                                                    </div>
+
+                                                    <div class="flex justify-between">
+                                                        <span class="text-gray-600">Assigned Qty</span>
+                                                        <strong>
+                                                            {{ number_format($preview['new_assigned'] ?? 0, 2) }}
+                                                        </strong>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                        </div>
+
+                                        @if ($splitQtyInput !== '' && !($preview['valid'] ?? false))
+                                            <p class="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">
+                                                Invalid quantity. Split quantity must be greater than zero and less than the original requested quantity.
+                                            </p>
+                                        @endif
+
+                                        @if ($preview['valid'] ?? false)
+                                            <div class="rounded-lg border border-gray-200 bg-gray-50 px-4 py-3">
+                                                <div class="flex items-center justify-between text-xs">
+                                                    <span class="text-gray-600">Total Requested After Split</span>
+                                                    <strong>
+                                                        {{ number_format($preview['original_requested'] + $preview['new_requested'], 2) }}
+                                                    </strong>
+                                                </div>
+
+                                                <div class="mt-2 flex items-center justify-between text-xs">
+                                                    <span class="text-gray-600">Total Assigned After Split</span>
+                                                    <strong>
+                                                        {{ number_format($preview['original_assigned'] + $preview['new_assigned'], 2) }}
+                                                    </strong>
+                                                </div>
+                                            </div>
+                                        @endif
+                                    </div>
+                                </div>
+
+                                {{-- Footer --}}
+                                <div class="flex shrink-0 justify-end gap-3 border-t border-gray-200 bg-gray-50 px-6 py-4">
+                                    <x-filament::button
+                                        type="button"
+                                        color="gray"
+                                        outlined
+                                        wire:click="closeSplitQtyModal"
+                                    >
+                                        Cancel
+                                    </x-filament::button>
+
+                                    <x-filament::button
+                                        type="button"
+                                        color="success"
+                                        icon="heroicon-o-check"
+                                        wire:click="confirmSplitQty"
+                                        wire:loading.attr="disabled"
+                                        :disabled="!($preview['valid'] ?? false)"
+                                    >
+                                        Continue
+                                    </x-filament::button>
+                                </div>
+                            </div>
+                        </div>
+                    @endif
+                @endif
+        </div>
+    </div>
 </div>

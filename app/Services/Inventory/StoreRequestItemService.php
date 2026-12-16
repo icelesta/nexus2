@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Services\Inventory;
 
+use App\Models\ChartOfAccount;
+use App\Models\InventoryStockMovement;
 use App\Models\Item;
 use App\Models\ItemStock;
 use App\Models\StoreRequest;
 use App\Models\StoreRequestItem;
+
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -41,6 +44,8 @@ class StoreRequestItemService
                 (int) $storeRequest->warehouse_id,
             ),
             'request_qty' => 0,
+            'allocation_journal_coa_id' => $storeRequest->allocation_journal_coa_id,
+            'allocation_journal_is_default' => true,
             'remarks' => null,
         ];
     }
@@ -80,6 +85,61 @@ class StoreRequestItemService
         return (float) ($stock?->qty_available ?? 0);
     }
 
+
+    /**
+     * Resolve the selected Average Price movement.
+     *
+     * The movement ID is captured when the user selects an item.
+     * Never replace it with the latest movement during Save.
+     */
+    protected function resolveSelectedAveragePrice(
+        int $itemId,
+        int $warehouseId,
+        mixed $movementId,
+    ): ?string {
+        if (
+            ! is_numeric($movementId)
+            || (int) $movementId <= 0
+        ) {
+            return null;
+        }
+
+        $movement = InventoryStockMovement::query()
+            ->whereKey((int) $movementId)
+            ->where('item_id', $itemId)
+            ->where('warehouse_id', $warehouseId)
+            ->where('movement_type', 'RECEIPT')
+            ->whereNotNull('avg_cost_after')
+            ->first();
+
+        return $movement !== null
+            ? (string) $movement->avg_cost_after
+            : null;
+    }
+
+    /**
+     * Calculate Total Amount using BCMath.
+     *
+     * Quantity and price use 4 decimal places.
+     * The final amount is rounded to 4 decimal places.
+     */
+    public function calculateTotalAmount(
+        string|int|float $requestQty,
+        string|int|float $averagePrice,
+    ): string {
+        $amount = bcmul(
+            (string) $requestQty,
+            (string) $averagePrice,
+            8,
+        );
+
+        return bcadd(
+            $amount,
+            '0.00005',
+            4,
+        );
+    }
+
     /**
      * Create an SR item.
      *
@@ -106,12 +166,34 @@ class StoreRequestItemService
                 $data,
             );
 
+            $averagePrice = $this->resolveSelectedAveragePrice(
+                (int) $payload['item_id'],
+                (int) $lockedRequest->warehouse_id,
+                $data['average_price_movement_id'] ?? null,
+            );
+
+            if ($averagePrice === null) {
+                throw ValidationException::withMessages([
+                    'item_id' => 'Average Price belum tersedia untuk item pada Warehouse yang dipilih. Item tidak dapat disimpan.',
+                ]);
+            }
+
+            $totalAmount = $this->calculateTotalAmount(
+                $payload['request_qty'],
+                $averagePrice,
+            );
+
             $item = $lockedRequest->items()->create([
                 'item_id' => $payload['item_id'],
                 'uom_id' => $payload['uom_id'],
                 'request_qty' => $payload['request_qty'],
+                'average_price_snapshot' => $averagePrice,
+                'total_amount' => $totalAmount,
                 'available_qty_snapshot' => $payload['available_qty'],
+                'qty_on_hand_snapshot' => $payload['qty_on_hand_snapshot'],
                 'issued_qty' => 0,
+                'allocation_journal_coa_id' => $payload['allocation_journal_coa_id'],
+                'allocation_journal_is_default' => $payload['allocation_journal_is_default'],
                 'remarks' => $payload['remarks'],
                 'created_by' => auth()->id(),
             ]);
@@ -158,11 +240,52 @@ class StoreRequestItemService
                 (int) $lockedItem->id,
             );
 
+            $isReselected = filter_var(
+                $data['average_price_reselected'] ?? false,
+                FILTER_VALIDATE_BOOLEAN,
+            );
+
+            $itemIdChanged = (int) $payload['item_id']
+                !== (int) $lockedItem->item_id;
+
+            if ($itemIdChanged && ! $isReselected) {
+                throw ValidationException::withMessages([
+                    'item_id' => 'Item harus dipilih ulang melalui pemilihan Inventory Item.',
+                ]);
+            }
+
+            if ($isReselected) {
+                $averagePrice = $this->resolveSelectedAveragePrice(
+                    (int) $payload['item_id'],
+                    (int) $lockedRequest->warehouse_id,
+                    $data['average_price_movement_id'] ?? null,
+                );
+            } else {
+                $averagePrice = $lockedItem->average_price_snapshot !== null
+                    ? (string) $lockedItem->average_price_snapshot
+                    : null;
+            }
+
+            if ($averagePrice === null) {
+                throw ValidationException::withMessages([
+                    'item_id' => 'Snapshot Average Price belum tersedia. Silakan pilih ulang item untuk mengambil harga terbaru.',
+                ]);
+            }
+
+            $totalAmount = $this->calculateTotalAmount(
+                $payload['request_qty'],
+                $averagePrice,
+            );
+
             $lockedItem->update([
                 'item_id' => $payload['item_id'],
                 'uom_id' => $payload['uom_id'],
                 'request_qty' => $payload['request_qty'],
+                'average_price_snapshot' => $averagePrice,
+                'total_amount' => $totalAmount,
                 'available_qty_snapshot' => $payload['available_qty'],
+                'allocation_journal_coa_id' => $payload['allocation_journal_coa_id'],
+                'allocation_journal_is_default' => $payload['allocation_journal_is_default'],
                 'remarks' => $payload['remarks'],
                 'updated_by' => auth()->id(),
             ]);
@@ -185,7 +308,8 @@ class StoreRequestItemService
      * Reduce Request Qty by the authorized Department Head
      * before Level 1 approval is completed.
      *
-     * Only request_qty and updated_by may be changed.
+     * Only request_qty, total_amount, and updated_by may be changed.
+     * The average_price_snapshot must remain unchanged.
      */
     public function reduceRequestQtyByDepartmentHead(
         StoreRequestItem $item,
@@ -304,22 +428,39 @@ class StoreRequestItemService
                 );
             }
 
-            $oldQty = (float) $lockedItem->request_qty;
-            $newQtyValue = (float) $newQty;
 
-            if ($newQtyValue >= $oldQty) {
+            $oldQty = (string) $lockedItem->request_qty;
+            $newQtyValue = (string) $newQty;
+
+            if (bccomp($newQtyValue, $oldQty, 4) >= 0) {
                 throw ValidationException::withMessages([
                     'request_qty' => 'New Request Qty must be lower than the original quantity.',
                 ]);
             }
 
+            $averagePrice = $lockedItem->average_price_snapshot;
+
+            if ($averagePrice === null) {
+                throw ValidationException::withMessages([
+                    'request_qty' => 'Snapshot Average Price belum tersedia. Total Amount tidak dapat dihitung.',
+                ]);
+            }
+
             $oldValue = [
                 'request_qty' => $lockedItem->request_qty,
+                'average_price_snapshot' => $lockedItem->average_price_snapshot,
+                'total_amount' => $lockedItem->total_amount,
             ];
 
-            // Only these two database fields are updated.
+            $totalAmount = $this->calculateTotalAmount(
+                $newQtyValue,
+                (string) $averagePrice,
+            );
+
+            // Preserve the price snapshot and recalculate the amount.
             $lockedItem->update([
                 'request_qty' => $newQtyValue,
+                'total_amount' => $totalAmount,
                 'updated_by' => $user->getKey(),
             ]);
 
@@ -332,6 +473,8 @@ class StoreRequestItemService
                 oldValue: $oldValue,
                 newValue: [
                     'request_qty' => $lockedItem->request_qty,
+                    'average_price_snapshot' => $lockedItem->average_price_snapshot,
+                    'total_amount' => $lockedItem->total_amount,
                 ],
                 fieldName: 'request_qty',
                 metadata: [
@@ -437,6 +580,10 @@ class StoreRequestItemService
                 'gt:0',
                 'decimal:0,4',
             ],
+            'allocation_journal_coa_id' => [
+                'nullable',
+                'integer',
+            ],
             'remarks' => [
                 'nullable',
                 'string',
@@ -447,6 +594,58 @@ class StoreRequestItemService
             ->findOrFail((int) $data['item_id']);
 
         $this->validateActiveInventoryItem($item);
+
+        // Resolve Header COA.
+        $headerCoaId = $storeRequest->allocation_journal_coa_id !== null
+            ? (int) $storeRequest->allocation_journal_coa_id
+            : null;
+
+        // Determine whether this item follows the Header default.
+        $followsHeader = array_key_exists(
+            'allocation_journal_is_default',
+            $data
+        )
+            ? filter_var(
+                $data['allocation_journal_is_default'],
+                FILTER_VALIDATE_BOOLEAN,
+            )
+            : null;
+
+        if ($followsHeader === true) {
+            // Always use the latest Header COA for default items.
+            $allocationCoaId = $headerCoaId;
+        } else {
+            // Preserve manual COA selection.
+            $allocationCoaId = array_key_exists(
+                'allocation_journal_coa_id',
+                $data
+            )
+                ? $data['allocation_journal_coa_id']
+                : $headerCoaId;
+        }
+
+        if ($allocationCoaId !== null && $allocationCoaId !== '') {
+            $allocationCoaId = (int) $allocationCoaId;
+
+            $validCoa = ChartOfAccount::query()
+                ->whereKey($allocationCoaId)
+                ->where('company_id', $storeRequest->company_id)
+                ->where('account_type', 'Expense')
+                ->where('is_active', true)
+                ->exists();
+
+            if (! $validCoa) {
+                throw ValidationException::withMessages([
+                    'allocation_journal_coa_id' =>
+                        'Allocation Journal harus menggunakan COA Expense yang aktif dan berasal dari Company Store Request.',
+                ]);
+            }
+        } else {
+            $allocationCoaId = null;
+        }
+
+        // Server determines the final default marker.
+        $allocationCoaIsDefault = $allocationCoaId === $headerCoaId;
 
         $duplicate = $storeRequest->items()
             ->where('item_id', $item->id)
@@ -468,10 +667,15 @@ class StoreRequestItemService
 
         $this->validateWarehouse($storeRequest);
 
-        $availableStock = $this->getAvailableStock(
-            (int) $item->id,
-            (int) $storeRequest->warehouse_id,
-        );
+        $stock = ItemStock::query()
+            ->item((int) $item->id)
+            ->warehouse((int) $storeRequest->warehouse_id)
+            ->first();
+
+        $availableStock = (float) ($stock?->qty_available ?? 0);
+        $qtyOnHandSnapshot = $stock !== null
+            ? (float) $stock->qty_on_hand
+            : 0;
 
         $requestQty = (float) $data['request_qty'];
 
@@ -496,6 +700,9 @@ class StoreRequestItemService
             'uom_id' => (int) $item->base_uom_id,
             'request_qty' => $requestQty,
             'available_qty' => $availableStock,
+            'qty_on_hand_snapshot' => $qtyOnHandSnapshot,
+            'allocation_journal_coa_id' => $allocationCoaId,
+            'allocation_journal_is_default' => $allocationCoaIsDefault,
             'remarks' => $data['remarks'] ?? null,
         ];
     }
@@ -568,8 +775,13 @@ class StoreRequestItemService
             'item_id' => $item->item_id,
             'uom_id' => $item->uom_id,
             'request_qty' => $item->request_qty,
+            'average_price_snapshot' => $item->average_price_snapshot,
+            'total_amount' => $item->total_amount,
             'available_qty_snapshot' => $item->available_qty_snapshot,
+            'qty_on_hand_snapshot' => $item->qty_on_hand_snapshot,
             'issued_qty' => $item->issued_qty,
+            'allocation_journal_coa_id' => $item->allocation_journal_coa_id,
+            'allocation_journal_is_default' => $item->allocation_journal_is_default,
             'remarks' => $item->remarks,
         ];
     }

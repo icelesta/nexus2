@@ -69,7 +69,7 @@ class PurchaseRequisitionForm
                             ->relationship('company', 'company_name')
                             ->getOptionLabelFromRecordUsing(
                                 fn (\App\Models\Company $record): string =>
-                                    "{$record->company_code} - {$record->company_name}"
+                                    $record->company_name
                             )
                             ->searchable()
                             ->preload()
@@ -81,7 +81,7 @@ class PurchaseRequisitionForm
                             ->relationship('branch', 'branch_name')
                             ->getOptionLabelFromRecordUsing(
                                 fn (\App\Models\Branch $record): string =>
-                                    "{$record->branch_code} - {$record->branch_name}"
+                                    $record->branch_name
                             )
                             ->searchable()
                             ->preload()
@@ -92,7 +92,7 @@ class PurchaseRequisitionForm
                             ->relationship('businessUnit', 'business_unit_name')
                             ->getOptionLabelFromRecordUsing(
                                 fn (\App\Models\BusinessUnit $record): string =>
-                                    "{$record->business_unit_code} - {$record->business_unit_name}"
+                                    $record->business_unit_name
                             )
                             ->searchable()
                             ->preload()
@@ -132,17 +132,18 @@ class PurchaseRequisitionForm
                                 $materialType = $get('material_type');
                                 $warehouseId = $get('warehouse_id');
 
-                                $accountType = null;
+                                $accountType = match (true) {
+                                    $materialType === 'PRODUCT' && filled($warehouseId)
+                                        => 'Inventory',
 
-                                if ($materialType === 'PRODUCT') {
-                                    $accountType = filled($warehouseId)
-                                        ? 'Inventory'
-                                        : 'Expense';
-                                }
+                                    $materialType === 'PRODUCT' && blank($warehouseId)
+                                        => 'Expense',
 
-                                if ($materialType === 'SERVICES' && blank($warehouseId)) {
-                                    $accountType = 'Expense';
-                                }
+                                    $materialType === 'SERVICES' && blank($warehouseId)
+                                        => 'Expense',
+
+                                    default => null,
+                                };
 
                                 if ($accountType === null) {
                                     return [];
@@ -153,14 +154,18 @@ class PurchaseRequisitionForm
                                     ->where('account_type', $accountType)
                                     ->orderBy('account_code')
                                     ->get()
-                                    ->mapWithKeys(fn (\App\Models\ChartOfAccount $coa): array => [
-                                        $coa->id => "{$coa->account_code} - {$coa->account_name}",
-                                    ])
+                                    ->mapWithKeys(
+                                        fn (\App\Models\ChartOfAccount $coa): array => [
+                                            $coa->id => $coa->account_code
+                                                . ' - '
+                                                . $coa->account_name,
+                                        ]
+                                    )
                                     ->all();
                             })
                             ->searchable()
                             ->preload()
-                            ->live(),                        
+                            ->live(),
 
                         Select::make('currency_id')
                             ->label('Currency')
@@ -171,7 +176,7 @@ class PurchaseRequisitionForm
                             )
                             ->getOptionLabelFromRecordUsing(
                                 fn (\App\Models\Currency $record): string =>
-                                    $record->display_name
+                                    $record->currency_name
                             )
                             ->searchable(['currency_code', 'currency_name'])
                             ->preload()

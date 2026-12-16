@@ -198,24 +198,27 @@ class ApprovalNotification extends Notification
     | URL
     |--------------------------------------------------------------------------
     */
-
     protected function getUrl(): string
     {
-        if (
-            $this->documentType
-            === 'MATERIAL_REQUISITION'
-        ) {
-            return PurchaseRequisitionResource::getUrl(
-                'view',
-                [
-                    'record' => $this->documentId,
-                ],
-            );
-        }
+        return match ($this->documentType) {
+            'MATERIAL_REQUISITION' => route(
+                'filament.admin.resources.purchase-requisitions.view',
+                ['record' => $this->documentId],
+            ),
 
-        return '#';
+            'PURCHASE_ORDER' => route(
+                'filament.admin.resources.purchase-order-resource.purchase-orders.view',
+                ['record' => $this->documentId],
+            ),
+
+            'STORE_REQUEST' => route(
+                'filament.admin.resources.store-requests.view',
+                ['record' => $this->documentId],
+            ),
+
+            default => '#',
+        };
     }
-
     /*
     |--------------------------------------------------------------------------
     | Icon

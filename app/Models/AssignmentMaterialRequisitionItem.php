@@ -117,6 +117,7 @@ class AssignmentMaterialRequisitionItem extends Model
         'is_selected_supplier',
 
         'status',
+        'is_split_item',
         'approval_status',
 
         'remarks',
@@ -148,6 +149,7 @@ class AssignmentMaterialRequisitionItem extends Model
             'delivery_date'        => 'date',
 
             'is_selected_supplier' => 'boolean',
+            'is_split_item'        => 'boolean',
 
             'requested_qty' => 'decimal:4',
             'approved_qty' => 'decimal:4',

@@ -117,9 +117,9 @@ class AssignmentMaterialRequisitionSplitTest extends TestCase
             $result->document_no
         );
 
-        // Both new documents remain Draft.
+        // Split MR inherits the source MR Level 1 business approval.
         $this->assertSame(
-            PurchaseRequisition::STATUS_DRAFT,
+            PurchaseRequisition::STATUS_APPROVED,
             $result->purchaseRequisition->status
         );
 
@@ -163,7 +163,7 @@ class AssignmentMaterialRequisitionSplitTest extends TestCase
         );
 
         $this->assertSame(
-            PurchaseRequisitionItem::STATUS_DRAFT,
+            PurchaseRequisition::STATUS_APPROVED,
             $newMrItem->status
         );
 
@@ -448,7 +448,7 @@ class AssignmentMaterialRequisitionSplitTest extends TestCase
         );
     }
 
-    public function test_split_mr_can_be_submitted_with_its_own_approval_transaction(): void
+    public function test_split_mr_inherits_level_one_approval_and_keeps_own_pending_transaction(): void
     {
         $source = $this->createSourceAssignment();
 
@@ -460,6 +460,11 @@ class AssignmentMaterialRequisitionSplitTest extends TestCase
         $sourceMrId = (int) $source->purchase_requisition_id;
         $sourceMrNumber = $source->purchaseRequisition->pr_no;
 
+        $sourceTransaction = ApprovalTransaction::query()
+            ->where('document_type', 'MATERIAL_REQUISITION')
+            ->where('document_id', $sourceMrId)
+            ->firstOrFail();
+
         $newAssignment = $this->makeService()->splitItems(
             (int) $source->id,
             [(int) $selectedItem->id],
@@ -469,76 +474,52 @@ class AssignmentMaterialRequisitionSplitTest extends TestCase
 
         $this->assertNotSame($sourceMrId, (int) $newMr->id);
         $this->assertNotSame($sourceMrNumber, $newMr->pr_no);
+        $this->assertSame(PurchaseRequisition::STATUS_APPROVED, $newMr->status);
+
+        // The source MR remains Approved and keeps its original approval transaction.
         $this->assertSame(
-            PurchaseRequisition::STATUS_DRAFT,
-            $newMr->status
+            PurchaseRequisition::STATUS_APPROVED,
+            PurchaseRequisition::query()->findOrFail($sourceMrId)->status
         );
+        $this->assertDatabaseHas('approval_transactions', [
+            'id' => $sourceTransaction->id,
+            'document_type' => 'MATERIAL_REQUISITION',
+            'document_id' => $sourceMrId,
+            'status' => 'PENDING',
+            'current_level' => 1,
+        ]);
 
-        $this->createApprovalMaster();
-
-        $notificationMock = Mockery::mock(NotificationService::class);
-
-        $notificationMock
-            ->shouldReceive('notifyApprovalRequired')
-            ->twice()
-            ->with(Mockery::type(ApprovalTransaction::class));
-
-        app()->instance(
-            NotificationService::class,
-            $notificationMock
-        );
-
-        $purchaseRequisitionService = app(
-            PurchaseRequisitionService::class
-        );
-
-        $submittedMr = $purchaseRequisitionService->submit(
-            (int) $newMr->id
-        );
-
-        $this->assertSame(
-            PurchaseRequisition::STATUS_WAITING_APPROVAL,
-            $submittedMr->status
-        );
-
-        // Source MR must remain unchanged.
-        $this->assertSame(
-            PurchaseRequisition::STATUS_DRAFT,
-            PurchaseRequisition::query()
-                ->findOrFail($sourceMrId)
-                ->status
-        );
-
-        $this->assertSame(
-            $sourceMrNumber,
-            PurchaseRequisition::query()
-                ->findOrFail($sourceMrId)
-                ->pr_no
-        );
-
-        // The approval transaction must belong to the new MR.
+        // The split MR receives its own pending transaction with inherited approved Level 1.
         $transaction = ApprovalTransaction::query()
             ->where('document_type', 'MATERIAL_REQUISITION')
             ->where('document_id', $newMr->id)
             ->firstOrFail();
 
+        $this->assertNotSame((int) $sourceTransaction->id, (int) $transaction->id);
         $this->assertSame($newMr->pr_no, $transaction->document_no);
         $this->assertSame(1, (int) $transaction->current_level);
         $this->assertSame('PENDING', $transaction->status);
+        $this->assertNotNull($transaction->submitted_at);
+        $this->assertNull($transaction->completed_at);
 
-        $this->assertDatabaseMissing('approval_transactions', [
-            'document_type' => 'MATERIAL_REQUISITION',
-            'document_id' => $sourceMrId,
-        ]);
-
-        // MR special rule: only the first configured level is snapshotted.
         $steps = ApprovalTransactionStep::query()
             ->where('approval_transaction_id', $transaction->id)
             ->get();
 
         $this->assertCount(1, $steps);
         $this->assertSame(1, (int) $steps->first()->approval_level);
-        $this->assertSame('PENDING', $steps->first()->status);
+        $this->assertSame('APPROVED', $steps->first()->status);
+        $this->assertNotNull($steps->first()->acted_at);
+
+        // Both AMR documents remain Draft after Split.
+        $this->assertSame(
+            AssignmentMaterialRequisition::STATUS_DRAFT,
+            $source->fresh()->status
+        );
+        $this->assertSame(
+            AssignmentMaterialRequisition::STATUS_DRAFT,
+            $newAssignment->fresh()->status
+        );
     }
 
     private function makeService(): AssignmentMaterialRequisitionService
@@ -632,6 +613,8 @@ class AssignmentMaterialRequisitionSplitTest extends TestCase
 
     private function createSourceAssignment(): AssignmentMaterialRequisition
     {
+        $this->createApprovalMaster();
+
         $now = now();
 
         $purchaseRequisitionId = DB::table('purchase_requisitions')
@@ -647,11 +630,57 @@ class AssignmentMaterialRequisitionSplitTest extends TestCase
                 'requirement_type' => 'MATERIAL',
                 'material_type' => 'PRODUCT',
                 'priority' => 'medium',
-                'status' => PurchaseRequisition::STATUS_DRAFT,
+                'status' => PurchaseRequisition::STATUS_APPROVED,
                 'created_by' => self::ACTOR_ID,
                 'created_at' => $now,
                 'updated_at' => $now,
             ]);
+
+        $approvalMaster = ApprovalMaster::query()
+            ->where('module', 'MATERIAL_REQUISITION')
+            ->firstOrFail();
+
+        $levelOneMasterStep = ApprovalMasterStep::query()
+            ->where('approval_master_id', $approvalMaster->id)
+            ->where('approval_level', 1)
+            ->firstOrFail();
+
+        $levelOneRole = DB::table('roles')->where('id', $levelOneMasterStep->role_id)->first();
+        $levelOneApproverId = DB::table('model_has_roles')
+            ->where('role_id', $levelOneMasterStep->role_id)
+            ->where('model_type', User::class)
+            ->value('model_id');
+
+        $sourceApprovalTransactionId = DB::table('approval_transactions')->insertGetId([
+            'approval_master_id' => $approvalMaster->id,
+            'document_type' => 'MATERIAL_REQUISITION',
+            'document_id' => $purchaseRequisitionId,
+            'document_no' => 'MR/SOURCE/001',
+            'current_level' => 1,
+            'status' => 'PENDING',
+            'submitted_at' => $now,
+            'completed_at' => null,
+            'created_by' => self::ACTOR_ID,
+            'updated_by' => self::ACTOR_ID,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        DB::table('approval_transaction_steps')->insert([
+            'approval_transaction_id' => $sourceApprovalTransactionId,
+            'approval_master_step_id' => $levelOneMasterStep->id,
+            'approval_level' => 1,
+            'role_id' => $levelOneMasterStep->role_id,
+            'role_code' => $levelOneRole->role_code,
+            'role_name' => $levelOneRole->name,
+            'approved_by' => $levelOneApproverId,
+            'status' => 'APPROVED',
+            'action' => 'APPROVE',
+            'acted_at' => $now,
+            'remarks' => 'Inherited Level 1 approval for Split test fixture.',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
 
         $assignmentId = DB::table('assignment_material_requisitions')
             ->insertGetId([
@@ -684,7 +713,7 @@ class AssignmentMaterialRequisitionSplitTest extends TestCase
                     'uom_id' => 1,
                     'quantity' => 10 * $index,
                     'estimated_unit_price' => 100,
-                    'status' => PurchaseRequisitionItem::STATUS_DRAFT,
+                    'status' => PurchaseRequisition::STATUS_APPROVED,
                     'created_by' => self::ACTOR_ID,
                     'created_at' => $now,
                     'updated_at' => $now,

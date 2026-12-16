@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
 use App\Filament\Resources\DirectMarkets\Pages\PrintDirectMarket;
+use App\Filament\Resources\StoreRequests\Pages\PrintStoreRequest;
 
 use App\Http\Controllers\NotificationController;
 
@@ -13,6 +14,10 @@ use App\Http\Controllers\PurchaseRequisitionPdfController;
 use App\Models\AssignmentMaterialRequisitionDocument;
 use Illuminate\Support\Facades\Storage;
 use Filament\Http\Middleware\Authenticate;
+
+use App\Http\Controllers\Inventory\GoodsIssueQrController;
+use App\Http\Controllers\Inventory\StoreRequestPrintController;
+use App\Http\Controllers\StoreRequestVerificationController;
 
 
 /*
@@ -110,6 +115,69 @@ Route::middleware([
 
     });
 
+/*
+|--------------------------------------------------------------------------
+| Goods Issue QR Recipient Confirmation
+|--------------------------------------------------------------------------
+*/
+
+// Public recipient access: no login required.
+Route::prefix('goods-issue')
+    ->name('goods-issues.')
+    ->middleware('throttle:60,1')
+    ->group(function () {
+        Route::get(
+            '/receive/{token}',
+            [GoodsIssueQrController::class, 'receive'],
+        )
+            ->where('token', '[A-Za-z0-9]{64}')
+            ->name('receive');
+
+        Route::post(
+            '/receive/{token}',
+            [GoodsIssueQrController::class, 'confirm'],
+        )
+            ->where('token', '[A-Za-z0-9]{64}')
+            ->middleware('throttle:10,1')
+            ->name('receive.confirm');
+
+        Route::get(
+            '/receive/{token}/signature',
+            [GoodsIssueQrController::class, 'signature'],
+        )
+            ->where('token', '[A-Za-z0-9]{64}')
+            ->name('receive.signature');
+    });
+
+        // Internal Warehouse access: login required.
+        Route::get(
+            '/admin/goods-issues/{goodsIssue}/qr',
+            [GoodsIssueQrController::class, 'showQr'],
+        )
+            ->middleware('auth')
+            ->name('admin.goods-issues.qr');
+
+        // Internal Store Request print signature access.
+        Route::get(
+            '/admin/store-requests/{storeRequest}/goods-issues/{goodsIssue}/signature',
+            [StoreRequestPrintController::class, 'signature'],
+        )
+            ->middleware(['web', 'auth'])
+            ->name('admin.store-requests.goods-issues.signature');
+
+/*
+|--------------------------------------------------------------------------
+| Public Store Request Document Verification
+|--------------------------------------------------------------------------
+*/
+
+Route::get(
+    '/store-request/verify/{uuid}',
+    [StoreRequestVerificationController::class, 'show']
+)
+    ->whereUuid('uuid')
+    ->middleware(['signed', 'throttle:60,1'])
+    ->name('store-requests.verify');
 
 /*
 |--------------------------------------------------------------------------
@@ -206,4 +274,24 @@ Route::middleware('auth')
         }
     )
         ->name('direct-markets.print.pdf')
-        ->middleware(['web', 'auth']);     
+        ->middleware(['web', 'auth']);
+
+    /*
+    |--------------------------------------------------------------------------
+    | Store Request PDF
+    |--------------------------------------------------------------------------
+    */
+
+    Route::get(
+        '/admin/store-requests/{record}/print/pdf',
+        function (int|string $record) {
+
+            $page = app(PrintStoreRequest::class);
+
+            $page->mount($record);
+
+            return $page->exportPdf();
+        }
+    )
+        ->middleware(['web', 'auth'])
+        ->name('admin.store-requests.print.pdf');

@@ -7,6 +7,10 @@ namespace App\Filament\Resources\DirectMarkets\Schemas;
 use App\Models\DirectMarket;
 use App\Models\Item;
 use App\Models\Uom;
+use App\Models\ItemStock;
+
+use Filament\Actions\Action;
+use Filament\Schemas\Components\Actions;
 
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Repeater;
@@ -406,61 +410,195 @@ class DirectMarketForm
                             |--------------------------------------------------------------------------
                             */
 
-                            Select::make(
-                                'item_id'
-                            )
-                                ->label(
-                                    'Item'
-                                )
-                                ->options(
-                                    fn (): array =>
-                                        Item::query()
-                                            ->orderBy(
-                                                'item_name'
+                            Hidden::make('item_id')
+                                ->required(),
+
+                            TextInput::make('item_display')
+                                ->label('Item')
+                                ->formatStateUsing(function ($state, $get): string {
+                                    $item = Item::query()->find($get('item_id'));
+
+                                    return $item
+                                        ? "{$item->item_code} - {$item->item_name}"
+                                        : 'Select item using the Items button';
+                                })
+                                ->disabled()
+                                ->dehydrated(false)
+                                ->columnSpan(3),
+
+                            Actions::make([
+                                Action::make('selectItem')
+                                    ->label('Items')
+                                    ->icon('heroicon-o-queue-list')
+                                    ->color('warning')
+                                    ->modalHeading('Select Direct Market Item')
+                                    ->modalDescription('Select an item from Item Master.')
+                                    ->modalWidth('4xl')
+                                    ->modalSubmitActionLabel('Select Item')
+                                    ->disabled(fn ($livewire): bool =>
+                                        method_exists($livewire, 'isLevelOneApprovalEdit')
+                                        && $livewire->isLevelOneApprovalEdit()
+                                    )
+                                    ->fillForm(function ($livewire): array {
+                                        return [
+                                            'required_date' => $livewire->data['required_date'] ?? null,
+                                            'warehouse_id' => $livewire->data['warehouse_id'] ?? null,
+                                            'allocation_journal_id' =>
+                                                $livewire->data['allocation_journal_id'] ?? null,
+                                        ];
+                                    })
+                                    ->schema([
+                                        Select::make('item_id')
+                                            ->label('Item')
+                                            ->options(
+                                                Item::query()
+                                                    ->orderBy('item_code')
+                                                    ->get()
+                                                    ->mapWithKeys(
+                                                        fn (Item $item): array => [
+                                                            $item->id =>
+                                                                "{$item->item_code} - {$item->item_name}",
+                                                        ]
+                                                    )
+                                                    ->all()
                                             )
-                                            ->pluck(
-                                                'item_name',
-                                                'id'
+                                            ->searchable()
+                                            ->preload()
+                                            ->live()
+                                            ->required()
+                                            ->afterStateUpdated(function ($state, $set, $get): void {
+                                                if (blank($state)) {
+                                                    $set('description', null);
+                                                    $set('uom_id', null);
+                                                    $set('qty_on_hand', '0');
+
+                                                    return;
+                                                }
+
+                                                $item = Item::query()->find($state);
+
+                                                $set('description', $item?->description);
+                                                $set('uom_id', $item?->base_uom_id);
+
+                                                $qtyOnHand = ItemStock::query()
+                                                    ->where('item_id', $state)
+                                                    ->where('warehouse_id', $get('warehouse_id'))
+                                                    ->value('qty_on_hand');
+
+                                                $set(
+                                                    'qty_on_hand',
+                                                    rtrim(
+                                                        rtrim(
+                                                            number_format((float) ($qtyOnHand ?? 0), 4, '.', ''),
+                                                            '0'
+                                                        ),
+                                                        '.'
+                                                    )
+                                                );
+                                            }),
+
+                                        Select::make('allocation_journal_id')
+                                            ->label('Allocation Journal (COA)')
+                                            ->options(
+                                                \App\Models\ChartOfAccount::query()
+                                                    ->where('is_active', true)
+                                                    ->orderBy('account_code')
+                                                    ->get()
+                                                    ->mapWithKeys(
+                                                        fn (\App\Models\ChartOfAccount $coa): array => [
+                                                            $coa->id =>
+                                                                "{$coa->account_code} - {$coa->account_name}",
+                                                        ]
+                                                    )
+                                                    ->all()
                                             )
-                                            ->all()
-                                )
-                                ->searchable()
-                                ->preload()
-                                ->required()
-                                ->live()
-                                ->afterStateUpdated(
-                                    function (
-                                        $state,
-                                        $set
+                                            ->searchable()
+                                            ->preload()
+                                            ->required(),
+
+                                        Grid::make(2)
+                                            ->schema([
+                                                TextInput::make('qty')
+                                                    ->label('Quantity')
+                                                    ->numeric()
+                                                    ->minValue(0.0001)
+                                                    ->step(0.0001)
+                                                    ->required(),
+
+                                                TextInput::make('qty_on_hand')
+                                                    ->label('Qty On Hand')
+                                                    ->disabled()
+                                                    ->dehydrated(false),
+
+                                                Select::make('uom_id')
+                                                    ->label('Unit of Measure')
+                                                    ->options(function ($get): array {
+                                                        $item = Item::query()->find($get('item_id'));
+
+                                                        if (! $item?->base_uom_id) {
+                                                            return [];
+                                                        }
+
+                                                        return Uom::query()
+                                                            ->where('id', $item->base_uom_id)
+                                                            ->pluck('uom_name', 'id')
+                                                            ->all();
+                                                    })
+                                                    ->disabled()
+                                                    ->dehydrated()
+                                                    ->required(),
+
+                                                DatePicker::make('required_date')
+                                                    ->label('Required Date')
+                                                    ->native(false)
+                                                    ->disabled()
+                                                    ->dehydrated()
+                                                    ->required(),
+                                            ]),
+
+                                        Select::make('warehouse_id')
+                                            ->label('Warehouse')
+                                            ->options(
+                                                \App\Models\Warehouse::query()
+                                                    ->orderBy('warehouse_name')
+                                                    ->pluck('warehouse_name', 'id')
+                                                    ->all()
+                                            )
+                                            ->disabled()
+                                            ->dehydrated(),
+                                    ])
+                                    ->action(function (
+                                        array $data,
+                                        $livewire,
+                                        $schemaSet,
                                     ): void {
+                                        $itemId = (int) ($data['item_id'] ?? 0);
 
-                                        if (
-                                            blank($state)
-                                        ) {
-                                            $set(
-                                                'uom_id',
-                                                null
-                                            );
+                                        $item = Item::query()->findOrFail($itemId);
 
-                                            return;
-                                        }
-
-                                        $item =
-                                            Item::query()
-                                                ->find($state);
-
-                                        $set(
-                                            'uom_id',
-                                            $item?->base_uom_id
+                                        $schemaSet('item_id', $item->id);
+                                        $schemaSet(
+                                            'item_display',
+                                            "{$item->item_code} - {$item->item_name}"
                                         );
-                                    }
-                                )
-                                ->disabled(fn ($livewire): bool =>
-                                    method_exists($livewire, 'isLevelOneApprovalEdit')
-                                    && $livewire->isLevelOneApprovalEdit()
-                                )
+                                        $schemaSet('uom_id', $item->base_uom_id);
+                                        $schemaSet('qty', $data['qty']);
 
-                                ->columnSpan(4),
+                                        $schemaSet(
+                                            'required_date',
+                                            $livewire->data['required_date'] ?? null
+                                        );
+
+                                        $schemaSet(
+                                            'allocation_journal_id',
+                                            $data['allocation_journal_id']
+                                        );
+                                    }),
+                            ])
+                                ->verticallyAlignEnd()
+                                ->alignment(\Filament\Support\Enums\Alignment::Center)
+                                ->columnSpan(1),
+
 
                             /*
                             |--------------------------------------------------------------------------

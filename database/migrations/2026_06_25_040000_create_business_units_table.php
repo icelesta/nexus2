@@ -6,28 +6,15 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
+        if (Schema::hasTable('business_units')) {
+            return;
+        }
+
         Schema::create('business_units', function (Blueprint $table) {
-
-            /*
-            |--------------------------------------------------------------------------
-            | PRIMARY KEY
-            |--------------------------------------------------------------------------
-            */
-
             $table->id();
-
             $table->uuid('uuid')->unique();
-
-            /*
-            |--------------------------------------------------------------------------
-            | ORGANIZATION
-            |--------------------------------------------------------------------------
-            */
 
             $table->foreignId('company_id')
                 ->constrained('companies')
@@ -38,74 +25,24 @@ return new class extends Migration
                 ->constrained('branches')
                 ->nullOnDelete();
 
-            /*
-            |--------------------------------------------------------------------------
-            | GENERAL INFORMATION
-            |--------------------------------------------------------------------------
-            */
-
             $table->string('business_unit_code', 30);
-
             $table->string('business_unit_name', 150);
-
-            $table->string('short_name', 50)
-                ->nullable();
-
-            /*
-            |--------------------------------------------------------------------------
-            | RESPONSIBILITY
-            |--------------------------------------------------------------------------
-            */
+            $table->string('short_name', 50)->nullable();
 
             $table->foreignId('manager_id')
                 ->nullable()
                 ->constrained('users')
                 ->nullOnDelete();
 
-            /*
-            |--------------------------------------------------------------------------
-            | CONTACT
-            |--------------------------------------------------------------------------
-            */
+            $table->string('email', 150)->nullable();
+            $table->string('phone', 50)->nullable();
+            $table->text('address')->nullable();
 
-            $table->string('email', 150)
-                ->nullable();
+            $table->boolean('is_active')->default(true);
+            $table->boolean('is_default')->default(false);
+            $table->unsignedInteger('sort_order')->default(0);
 
-            $table->string('phone', 50)
-                ->nullable();
-
-            $table->text('address')
-                ->nullable();
-
-            /*
-            |--------------------------------------------------------------------------
-            | STATUS
-            |--------------------------------------------------------------------------
-            */
-
-            $table->boolean('is_active')
-                ->default(true);
-
-            $table->boolean('is_default')
-                ->default(false);
-
-            $table->unsignedInteger('sort_order')
-                ->default(0);
-
-            /*
-            |--------------------------------------------------------------------------
-            | DESCRIPTION
-            |--------------------------------------------------------------------------
-            */
-
-            $table->text('remarks')
-                ->nullable();
-
-            /*
-            |--------------------------------------------------------------------------
-            | AUDIT TRAIL
-            |--------------------------------------------------------------------------
-            */
+            $table->text('remarks')->nullable();
 
             $table->foreignId('created_by')
                 ->nullable()
@@ -117,21 +54,8 @@ return new class extends Migration
                 ->constrained('users')
                 ->nullOnDelete();
 
-            /*
-            |--------------------------------------------------------------------------
-            | TIMESTAMP
-            |--------------------------------------------------------------------------
-            */
-
             $table->timestamps();
-
             $table->softDeletes();
-
-            /*
-            |--------------------------------------------------------------------------
-            | INDEX
-            |--------------------------------------------------------------------------
-            */
 
             $table->unique([
                 'company_id',
@@ -147,11 +71,8 @@ return new class extends Migration
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
-        Schema::dropIfExists('business_units');
+        // Intentionally empty to protect existing database tables.
     }
 };

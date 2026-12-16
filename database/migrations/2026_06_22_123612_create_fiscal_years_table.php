@@ -6,79 +6,39 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
+        if (Schema::hasTable('fiscal_years')) {
+            return;
+        }
+
         Schema::create('fiscal_years', function (Blueprint $table) {
 
-            /*
-            |--------------------------------------------------------------------------
-            | PRIMARY KEY
-            |--------------------------------------------------------------------------
-            */
-
+            // PRIMARY KEY
             $table->id();
-
             $table->uuid('uuid')->unique();
 
-            /*
-            |--------------------------------------------------------------------------
-            | COMPANY
-            |--------------------------------------------------------------------------
-            */
-
+            // COMPANY
             $table->foreignId('company_id')
                 ->constrained('companies')
                 ->cascadeOnDelete();
 
-            /*
-            |--------------------------------------------------------------------------
-            | GENERAL INFORMATION
-            |--------------------------------------------------------------------------
-            */
-
-            $table->string('fiscal_code',20)->unique();
-
-            $table->string('fiscal_name',100);
-
+            // GENERAL INFORMATION
+            $table->string('fiscal_code', 20)->unique();
+            $table->string('fiscal_name', 100);
             $table->date('start_date');
-
             $table->date('end_date');
 
-            /*
-            |--------------------------------------------------------------------------
-            | STATUS
-            |--------------------------------------------------------------------------
-            */
+            // STATUS
+            $table->boolean('is_current')->default(false);
+            $table->boolean('is_closed')->default(false);
+            $table->boolean('is_active')->default(true);
+            $table->unsignedInteger('sort_order')->default(0);
 
-            $table->boolean('is_current')
-                ->default(false);
-
-            $table->boolean('is_closed')
-                ->default(false);
-
-            $table->boolean('is_active')
-                ->default(true);
-
-            $table->unsignedInteger('sort_order')
-                ->default(0);
-
-            /*
-            |--------------------------------------------------------------------------
-            | DESCRIPTION
-            |--------------------------------------------------------------------------
-            */
-
+            // DESCRIPTION
             $table->text('remarks')->nullable();
 
-            /*
-            |--------------------------------------------------------------------------
-            | AUDIT
-            |--------------------------------------------------------------------------
-            */
-
+            // AUDIT
             $table->foreignId('created_by')
                 ->nullable()
                 ->constrained('users')
@@ -89,22 +49,11 @@ return new class extends Migration
                 ->constrained('users')
                 ->nullOnDelete();
 
-            /*
-            |--------------------------------------------------------------------------
-            | TIMESTAMP
-            |--------------------------------------------------------------------------
-            */
-
+            // TIMESTAMP
             $table->timestamps();
-
             $table->softDeletes();
 
-            /*
-            |--------------------------------------------------------------------------
-            | INDEX
-            |--------------------------------------------------------------------------
-            */
-
+            // INDEX
             $table->index('company_id');
             $table->index('fiscal_code');
             $table->index('fiscal_name');
@@ -116,11 +65,8 @@ return new class extends Migration
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
-        Schema::dropIfExists('fiscal_years');
+        // Intentionally empty to protect existing database tables.
     }
 };

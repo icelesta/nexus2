@@ -37,4 +37,12 @@ class ListGeneratePurchaseOrders extends ListRecords
     {
         return 'Generate PO';
     }
+
+    public function getExtraBodyAttributes(): array
+    {
+        return [
+            'class' => 'nexus-generate-po-page',
+        ];
+    }
+
 }

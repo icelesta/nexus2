@@ -17,6 +17,7 @@ use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Livewire;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
+use Livewire\Attributes\On;
 
 use Illuminate\Database\Eloquent\Model;
 
@@ -24,6 +25,8 @@ use Illuminate\Database\Eloquent\Model;
 class EditAssignmentMaterialRequisition extends EditRecord
 {
     protected static string $resource = AssignmentMaterialRequisitionResource::class;
+
+    public int $splitSelectedCount = 0;
 
 
     /*
@@ -122,6 +125,51 @@ class EditAssignmentMaterialRequisition extends EditRecord
                         $this->record->canEdit()
                 ),
 
+            Action::make('splitItems')
+                ->label(fn (): string =>
+                    'Split MR (Items) — Selected: ' . $this->splitSelectedCount
+                )
+                ->icon('heroicon-o-arrows-right-left')
+                ->color('info')
+                ->requiresConfirmation()
+                ->modalHeading('Split Assignment Material Requisition')
+                ->modalDescription('Selected items will be moved into a new Assignment Material Requisition. The original document must retain at least one item.')
+                ->disabled(
+                    fn (): bool =>
+                        ! $this->record->canEdit()
+                        || $this->splitSelectedCount < 1
+                )
+                ->visible(
+                    fn (): bool =>
+                        $this->record->canEdit()
+                )
+                ->action(function (): void {
+                    $this->dispatch(
+                        'assignment-items-split-requested'
+                    )->to(AssignmentItemsGrid::class);
+                }),
+
+            Action::make('splitQty')
+                ->label(fn (): string =>
+                    'Split QTY — ' . $this->splitSelectedCount
+                )
+                ->icon('heroicon-o-scissors')
+                ->color('success')
+                ->disabled(
+                    fn (): bool =>
+                        ! $this->record->canEdit()
+                        || $this->splitSelectedCount !== 1
+                )
+                ->visible(
+                    fn (): bool =>
+                        $this->record->canEdit()
+                )
+                ->action(function (): void {
+                    $this->dispatch(
+                        'assignment-items-split-qty-requested'
+                    )->to(AssignmentItemsGrid::class);
+                }),
+
         ];
     }
 
@@ -199,6 +247,11 @@ class EditAssignmentMaterialRequisition extends EditRecord
             ]);
     }
 
+    #[On('assignment-items-split-selection-updated')]
+    public function updateSplitSelectedCount(int $count): void
+    {
+        $this->splitSelectedCount = max(0, $count);
+    }
 
     /*
     |--------------------------------------------------------------------------

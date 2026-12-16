@@ -620,7 +620,9 @@
                                             @endphp
 
                                             <div
-                                                class="absolute left-2 right-2 z-10 overflow-hidden rounded-lg border px-3 py-2 text-xs shadow-sm {{ $eventClass }}"
+                                                wire:click="openEventDetail({{ $event->id }})"
+                                                role="button"
+                                                class="absolute left-2 right-2 z-10 cursor-pointer overflow-hidden rounded-lg border px-3 py-2 text-xs shadow-sm transition hover:brightness-95 {{ $eventClass }}"
                                                 style="
                                                     top: {{ $top }}px;
                                                     min-height: {{ $height }}px;
@@ -780,7 +782,9 @@
                                                 @endphp
 
                                                 <div
-                                                    class="absolute left-1 right-1 z-10 overflow-hidden rounded-md border px-2 py-1.5 text-[11px] shadow-sm {{ $eventClass }}"
+                                                    wire:click="openEventDetail({{ $event->id }})"
+                                                    role="button"
+                                                    class="absolute left-1 right-1 z-10 cursor-pointer overflow-hidden rounded-md border px-2 py-1.5 text-[11px] shadow-sm transition hover:brightness-95 {{ $eventClass }}"
                                                     style="top: {{ $top }}px; min-height: {{ $height }}px;"
                                                 >
 
@@ -823,7 +827,11 @@
 
                             @forelse($events as $event)
 
-                                <div class="flex items-center gap-4 px-5 py-4">
+                                <div
+                                    wire:click="openEventDetail({{ $event->id }})"
+                                    role="button"
+                                    class="flex cursor-pointer items-center gap-4 px-5 py-4 transition hover:bg-gray-50 dark:hover:bg-gray-800"
+                                >
 
                                     <div class="w-16 text-center">
                                         <div class="text-xs uppercase text-gray-400">
@@ -1337,6 +1345,184 @@
                     >
                         Create Event
                     </button>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    @endif
+
+    {{-- =============================================================
+        EVENT DETAIL MODAL
+    ============================================================== --}}
+    @if($showEventDetailModal)
+
+        <div class="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 px-4 py-6">
+
+            <div class="w-full max-w-2xl overflow-hidden rounded-2xl bg-white shadow-2xl dark:bg-gray-900">
+
+                {{-- Header --}}
+                <div class="flex items-center justify-between border-b border-gray-200 px-6 py-4 dark:border-gray-700">
+
+                    <div>
+                        <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
+                            Event Details
+                        </h2>
+
+                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                            {{ $canEditSelectedEvent ? 'Created by you · Editable' : 'Read Only · View Event Details' }}
+                        </p>
+                    </div>
+
+                    <button
+                        type="button"
+                        wire:click="$set('showEventDetailModal', false)"
+                        class="rounded-lg p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-gray-800"
+                    >
+                        <x-heroicon-o-x-mark class="h-5 w-5" />
+                    </button>
+
+                </div>
+
+                {{-- Content --}}
+                <div class="space-y-4 px-6 py-5">
+
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-gray-600 dark:text-gray-300">
+                            Event Title
+                        </label>
+
+                        <input
+                            type="text"
+                            wire:model.defer="detailTitle"
+                            @disabled(! $canEditSelectedEvent)
+                            class="w-full rounded-lg border-gray-300 text-sm shadow-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                        >
+
+                        @error('calendarEvent')
+                            <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-gray-600 dark:text-gray-300">
+                            Event Type
+                        </label>
+
+                        <select
+                            wire:model.defer="detailType"
+                            @disabled(! $canEditSelectedEvent)
+                            class="w-full rounded-lg border-gray-300 text-sm shadow-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                        >
+                            <option value="MEETING">Meeting</option>
+                            <option value="REMINDER">Reminder</option>
+                            <option value="EVENT">Event</option>
+                            <option value="DEADLINE">Deadline</option>
+                        </select>
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+
+                        <div>
+                            <label class="mb-1 block text-xs font-semibold text-gray-600 dark:text-gray-300">
+                                Date
+                            </label>
+
+                            <input
+                                type="date"
+                                wire:model.defer="detailDate"
+                                @disabled(! $canEditSelectedEvent)
+                                class="w-full rounded-lg border-gray-300 text-sm shadow-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                            >
+                        </div>
+
+                        <div>
+                            <label class="mb-1 block text-xs font-semibold text-gray-600 dark:text-gray-300">
+                                Start Time
+                            </label>
+
+                            <input
+                                type="time"
+                                wire:model.defer="detailStartTime"
+                                @disabled(! $canEditSelectedEvent)
+                                class="w-full rounded-lg border-gray-300 text-sm shadow-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                            >
+                        </div>
+
+                        <div>
+                            <label class="mb-1 block text-xs font-semibold text-gray-600 dark:text-gray-300">
+                                End Time
+                            </label>
+
+                            <input
+                                type="time"
+                                wire:model.defer="detailEndTime"
+                                @disabled(! $canEditSelectedEvent)
+                                class="w-full rounded-lg border-gray-300 text-sm shadow-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                            >
+                        </div>
+
+                    </div>
+
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-gray-600 dark:text-gray-300">
+                            Location
+                        </label>
+
+                        <input
+                            type="text"
+                            wire:model.defer="detailLocation"
+                            @disabled(! $canEditSelectedEvent)
+                            class="w-full rounded-lg border-gray-300 text-sm shadow-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                        >
+                    </div>
+
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-gray-600 dark:text-gray-300">
+                            Description
+                        </label>
+
+                        <textarea
+                            wire:model.defer="detailDescription"
+                            rows="4"
+                            @disabled(! $canEditSelectedEvent)
+                            class="w-full rounded-lg border-gray-300 text-sm shadow-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                        ></textarea>
+                    </div>
+
+                </div>
+
+                {{-- Footer --}}
+                <div class="flex items-center justify-end gap-3 border-t border-gray-200 bg-gray-50 px-6 py-4 dark:border-gray-700 dark:bg-gray-800/50">
+
+                    <button
+                        type="button"
+                        wire:click="$set('showEventDetailModal', false)"
+                        class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700"
+                    >
+                        Close
+                    </button>
+
+                    @if($canEditSelectedEvent)
+
+                        <button
+                            type="button"
+                            wire:click="saveSelectedEvent"
+                            wire:loading.attr="disabled"
+                            class="rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700 disabled:opacity-50"
+                        >
+                            <span wire:loading.remove wire:target="saveSelectedEvent">
+                                Save Changes
+                            </span>
+
+                            <span wire:loading wire:target="saveSelectedEvent">
+                                Saving...
+                            </span>
+                        </button>
+
+                    @endif
 
                 </div>
 

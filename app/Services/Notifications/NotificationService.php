@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Notifications;
 
 use App\Models\ApprovalTransaction;
-
+use App\Models\StoreRequest;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseRequisition;
 use App\Models\User;
@@ -304,7 +304,7 @@ class NotificationService
 
     protected function findDocument(
         ApprovalTransaction $transaction,
-    ): PurchaseRequisition|PurchaseOrder|null {
+    ): PurchaseRequisition|PurchaseOrder|StoreRequest|null {
 
         return match (
             $transaction->document_type
@@ -322,6 +322,12 @@ class NotificationService
                         $transaction->document_id
                     ),
 
+            'STORE_REQUEST' =>
+                StoreRequest::query()
+                    ->find(
+                        $transaction->document_id
+                    ),
+
             default =>
                 null,
         };
@@ -334,7 +340,7 @@ class NotificationService
     */
 
     protected function documentRequester(
-        PurchaseRequisition|PurchaseOrder $document,
+        PurchaseRequisition|PurchaseOrder|StoreRequest $document,
     ): ?User {
 
         return User::query()

@@ -8,6 +8,10 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (Schema::hasTable('item_images')) {
+            return;
+        }
+
         Schema::create('item_images', function (Blueprint $table) {
             $table->id();
 
@@ -21,9 +25,11 @@ return new class extends Migration
             $table->text('remarks')->nullable();
 
             $table->timestamp('created_at')->nullable()->useCurrent();
+
             $table->timestamp('updated_at')->nullable()
                 ->useCurrent()
                 ->useCurrentOnUpdate();
+
             $table->timestamp('deleted_at')->nullable();
 
             $table->index('item_id');
@@ -32,6 +38,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('item_images');
+        // Intentionally empty to protect existing database tables.
     }
 };

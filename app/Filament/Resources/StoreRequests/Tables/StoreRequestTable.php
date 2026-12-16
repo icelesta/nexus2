@@ -24,6 +24,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 
 class StoreRequestTable
 {
@@ -105,8 +106,8 @@ class StoreRequestTable
                     }
 
                     if (filled($livewire->globalStatusFilter)) {
-                        $query->where(
-                            'store_requests.status',
+                        $query = self::applyDisplayStatusFilter(
+                            $query,
                             $livewire->globalStatusFilter
                         );
                     }
@@ -253,6 +254,10 @@ class StoreRequestTable
                         StoreRequest::STATUS_WAITING_APPROVAL =>
                             StoreRequest::STATUS_WAITING_APPROVAL,
 
+                        'APPROVAL 1/2' => 'APPROVAL 1/2',
+
+                        'APPROVAL 2/2' => 'APPROVAL 2/2',
+
                         StoreRequest::STATUS_APPROVED =>
                             StoreRequest::STATUS_APPROVED,
 
@@ -267,7 +272,19 @@ class StoreRequestTable
 
                         StoreRequest::STATUS_CANCELLED =>
                             StoreRequest::STATUS_CANCELLED,
-                    ]),
+                    ])
+                    ->query(
+                        function (Builder $query, array $data): Builder {
+                            if (! filled($data['value'] ?? null)) {
+                                return $query;
+                            }
+
+                            return self::applyDisplayStatusFilter(
+                                $query,
+                                $data['value']
+                            );
+                        }
+                    ),
 
                 Filter::make('sr_date')
                     ->label('SR Date')
@@ -414,4 +431,112 @@ class StoreRequestTable
 
             ->toolbarActions([]);
     }
+
+    private static function applyDisplayStatusFilter(
+        Builder $query,
+        string $status
+    ): Builder {
+        $terminalStatuses = [
+            StoreRequest::STATUS_DRAFT,
+            StoreRequest::STATUS_REJECTED,
+            StoreRequest::STATUS_CANCELLED,
+            StoreRequest::STATUS_PARTIALLY_ISSUED,
+            StoreRequest::STATUS_COMPLETED,
+        ];
+
+        if ($status === 'APPROVAL 2/2') {
+            $query->whereNotIn(
+                'store_requests.status',
+                $terminalStatuses
+            );
+
+            return self::whereApprovalLevelApproved($query, 2);
+        }
+
+        if ($status === 'APPROVAL 1/2') {
+            $query->whereNotIn(
+                'store_requests.status',
+                $terminalStatuses
+            );
+
+            $query = self::whereApprovalLevelApproved($query, 1);
+
+            return self::whereApprovalLevelNotApproved($query, 2);
+        }
+
+        $query->where('store_requests.status', $status);
+
+        if (in_array($status, [
+            StoreRequest::STATUS_WAITING_APPROVAL,
+            StoreRequest::STATUS_APPROVED,
+        ], true)) {
+            $query = self::whereApprovalLevelNotApproved($query, 1);
+
+            $query = self::whereApprovalLevelNotApproved($query, 2);
+        }
+
+        return $query;
+    }
+
+    private static function whereApprovalLevel(
+        Builder $query,
+        int $level,
+        bool $not = false
+    ): Builder {
+        $callback = function (QueryBuilder $subQuery) use ($level): void {
+            $subQuery
+                ->selectRaw('1')
+                ->from('approval_transactions as sr_at')
+                ->join(
+                    'approval_transaction_steps as sr_ats',
+                    'sr_ats.approval_transaction_id',
+                    '=',
+                    'sr_at.id'
+                )
+                ->whereColumn(
+                    'sr_at.document_id',
+                    'store_requests.id'
+                )
+                ->where(
+                    'sr_at.document_type',
+                    'STORE_REQUEST'
+                )
+                ->whereRaw(
+                    'sr_at.id = (
+                        SELECT MAX(sr_latest.id)
+                        FROM approval_transactions AS sr_latest
+                        WHERE sr_latest.document_type = ?
+                        AND sr_latest.document_id = store_requests.id
+                    )',
+                    ['STORE_REQUEST']
+                )
+                ->where(
+                    'sr_ats.approval_level',
+                    $level
+                )
+                ->where(
+                    'sr_ats.status',
+                    'APPROVED'
+                );
+        };
+
+        return $not
+            ? $query->whereNotExists($callback)
+            : $query->whereExists($callback);
+    }
+
+    private static function whereApprovalLevelApproved(
+        Builder $query,
+        int $level
+    ): Builder {
+        return self::whereApprovalLevel($query, $level);
+    }
+
+    private static function whereApprovalLevelNotApproved(
+        Builder $query,
+        int $level
+    ): Builder {
+        return self::whereApprovalLevel($query, $level, true);
+    }
+
 }

@@ -14,6 +14,9 @@ use Filament\Notifications\Notification;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
 use Livewire\Component;
+use Livewire\Attributes\On;
+use App\Filament\Resources\AssignmentDirectMarketResource\AssignmentDirectMarketResource;
+use Illuminate\Validation\ValidationException;
 
 class AssignmentDirectMarketItemsGrid extends Component
 {
@@ -96,6 +99,18 @@ class AssignmentDirectMarketItemsGrid extends Component
      * Lead Time in Days.
      */
     public array $leadTimes = [];
+
+    /**
+     * Selected Assignment Direct Market Item IDs for Split.
+     */
+    public array $splitSelectedItems = [];
+
+    /**
+     * Split QTY modal state.
+     */
+    public bool $showSplitQtyModal = false;
+
+    public string $splitQtyInput = '';
 
     /**
      * Mount Component.
@@ -196,6 +211,185 @@ class AssignmentDirectMarketItemsGrid extends Component
             $this->assignment->fresh();
 
         $this->loadItems();
+    }
+
+    /**
+     * Notify parent page when Split selection changes.
+     */
+    public function updatedSplitSelectedItems(): void
+    {
+        if (! $this->canEdit || $this->editingRow !== null) {
+            $this->splitSelectedItems = [];
+        }
+
+        $validIds = $this->items
+            ->pluck('id')
+            ->map(fn ($id): int => (int) $id)
+            ->all();
+
+        $this->splitSelectedItems = array_values(
+            array_unique(
+                array_filter(
+                    array_map('intval', $this->splitSelectedItems),
+                    fn (int $id): bool => in_array($id, $validIds, true)
+                )
+            )
+        );
+
+        $this->dispatch(
+            'assignment-direct-market-split-selection-updated',
+            count: count($this->splitSelectedItems),
+        );
+    }
+
+    /**
+     * Open Split QTY modal.
+     */
+    public function openSplitQtyModal(): void
+    {
+        if (! $this->canEdit) {
+            return;
+        }
+
+        if ($this->editingRow !== null) {
+            Notification::make()
+                ->title('Finish editing the current item first')
+                ->warning()
+                ->send();
+
+            return;
+        }
+
+        if (count($this->splitSelectedItems) !== 1) {
+            Notification::make()
+                ->title('Select exactly one item')
+                ->body('Split QTY requires one selected Assignment Item.')
+                ->warning()
+                ->send();
+
+            return;
+        }
+
+        $this->splitQtyInput = '';
+        $this->showSplitQtyModal = true;
+    }
+
+    /**
+     * Preview Split QTY calculation.
+     */
+    public function getSplitQtyPreviewProperty(): array
+    {
+        $itemId = (int) ($this->splitSelectedItems[0] ?? 0);
+
+        $item = $this->items->firstWhere('id', $itemId);
+
+        if (! $item) {
+            return [
+                'requested' => 0,
+                'assigned' => 0,
+                'split' => 0,
+                'remaining' => 0,
+                'original_assigned' => 0,
+                'new_assigned' => 0,
+                'valid' => false,
+            ];
+        }
+
+        $requested = (float) $item->requested_qty;
+        $assigned = (float) $item->assigned_qty;
+        $split = is_numeric($this->splitQtyInput)
+            ? (float) $this->splitQtyInput
+            : 0;
+
+        $remaining = round($requested - $split, 4);
+
+        $originalAssigned = min($assigned, max(0, $remaining));
+        $newAssigned = max(0, $assigned - $originalAssigned);
+
+        return [
+            'requested' => $requested,
+            'assigned' => $assigned,
+            'split' => $split,
+            'remaining' => $remaining,
+            'original_assigned' => $originalAssigned,
+            'new_assigned' => $newAssigned,
+            'valid' => $split > 0
+                && $split < $requested
+                && $assigned >= 0
+                && $assigned <= $requested,
+        ];
+    }
+
+    /**
+     * Close and reset Split QTY modal.
+     */
+    public function closeSplitQtyModal(): void
+    {
+        $this->showSplitQtyModal = false;
+        $this->splitQtyInput = '';
+
+        // Keep shared selection so it can still be used by Split DM.
+    }
+
+    /**
+     * Execute Split QTY.
+     */
+    public function confirmSplitQty(): void
+    {
+        if (! $this->canEdit || $this->editingRow !== null) {
+            return;
+        }
+
+        if (count($this->splitSelectedItems) !== 1) {
+            Notification::make()
+                ->title('Select exactly one item')
+                ->warning()
+                ->send();
+
+            return;
+        }
+
+        $itemId = (int) $this->splitSelectedItems[0];
+        $quantity = (float) $this->splitQtyInput;
+
+        try {
+            app(AssignmentDirectMarketService::class)->splitQuantity(
+                assignmentId: (int) $this->assignment->id,
+                itemId: $itemId,
+                quantityToSplit: $quantity,
+            );
+
+            $this->closeSplitQtyModal();
+
+            $this->splitSelectedItems = [];
+
+            $this->dispatch(
+                'assignment-direct-market-split-selection-updated',
+                count: 0,
+            );
+            
+            $this->refreshGrid();
+
+            Notification::make()
+                ->title('Split QTY completed successfully')
+                ->body('A new Assignment Item has been created in the same ADM.')
+                ->success()
+                ->send();
+
+        } catch (ValidationException $exception) {
+            Notification::make()
+                ->title('Split QTY could not be completed')
+                ->body(collect($exception->errors())->flatten()->implode(' '))
+                ->danger()
+                ->send();
+
+        } catch (\RuntimeException $exception) {
+            Notification::make()
+                ->title('Split QTY could not be completed')
+                ->body($exception->getMessage())
+                ->danger()
+                ->send();
+        }
     }
 
     /**
@@ -977,6 +1171,72 @@ class AssignmentDirectMarketItemsGrid extends Component
             : null;
     }
 
+    /**
+     * Handle Split DM request from the parent Edit page.
+     */
+    #[On('assignment-direct-market-items-split-requested')]
+    public function handleSplitItems(): void
+    {
+        if (! $this->canEdit) {
+            Notification::make()
+                ->title('Split DM is not available')
+                ->body('This Assignment Direct Market cannot be edited.')
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        if ($this->editingRow !== null) {
+            Notification::make()
+                ->title('Finish editing the current item first')
+                ->warning()
+                ->send();
+
+            return;
+        }
+
+        $selectedIds = array_values(
+            array_unique(
+                array_map('intval', $this->splitSelectedItems)
+            )
+        );
+
+        if (empty($selectedIds)) {
+            Notification::make()
+                ->title('No items selected')
+                ->warning()
+                ->send();
+
+            return;
+        }
+
+        try {
+            $newAssignment = app(AssignmentDirectMarketService::class)
+                ->splitItems(
+                    (int) $this->assignment->id,
+                    $selectedIds,
+                );
+
+            Notification::make()
+                ->title('Split DM completed successfully')
+                ->body('A new Direct Market and Assignment Direct Market have been created.')
+                ->success()
+                ->send();
+
+            $this->redirect(
+                AssignmentDirectMarketResource::getUrl('edit', [
+                    'record' => $newAssignment,
+                ])
+            );
+        } catch (ValidationException $exception) {
+            Notification::make()
+                ->title('Split DM could not be completed')
+                ->body(collect($exception->errors())->flatten()->implode(' '))
+                ->danger()
+                ->send();
+        }
+    }
 
     /**
      * Render Component.

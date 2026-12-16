@@ -11,6 +11,9 @@ use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Throwable;
 
+use App\Filament\Resources\PurchaseRequisitions\PurchaseRequisitionResource;
+use Livewire\Component;
+
 class ApprovePurchaseRequisition
 {
     public static function make(): Action
@@ -126,7 +129,8 @@ class ApprovePurchaseRequisition
 
             ->action(
                 function (
-                    PurchaseRequisition $record
+                    PurchaseRequisition $record,
+                    Component $livewire
                 ): void {
 
                     try {
@@ -291,7 +295,17 @@ class ApprovePurchaseRequisition
                                     "Material Requisition {$record->pr_no} is now waiting for Level {$nextLevel} — {$nextRole}."
                                 )
                                 ->send();
+
                         }
+
+                        // Redirect Head Department after Approval Level 1.
+                        if ($currentLevel === 1) {
+                            $livewire->redirect(
+                                PurchaseRequisitionResource::getUrl('index')
+                            );
+
+                            return;
+                        }                        
 
                     } catch (Throwable $exception) {
 

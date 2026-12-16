@@ -6,80 +6,42 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
+        if (Schema::hasTable('master_categories')) {
+            return;
+        }
+
         Schema::create('master_categories', function (Blueprint $table) {
 
-            /*
-            |--------------------------------------------------------------------------
-            | PRIMARY KEY
-            |--------------------------------------------------------------------------
-            */
-
+            // PRIMARY KEY
             $table->id();
-
             $table->uuid('uuid')->unique();
 
-            /*
-            |--------------------------------------------------------------------------
-            | COMPANY
-            |--------------------------------------------------------------------------
-            */
-
+            // COMPANY
             $table->foreignId('company_id')
                 ->constrained('companies')
                 ->cascadeOnDelete();
 
-            /*
-            |--------------------------------------------------------------------------
-            | HIERARCHY
-            |--------------------------------------------------------------------------
-            */
-
+            // HIERARCHY
             $table->foreignId('parent_id')
                 ->nullable()
                 ->constrained('master_categories')
                 ->nullOnDelete();
 
-            $table->unsignedTinyInteger('level')
-                ->default(1);
+            $table->unsignedTinyInteger('level')->default(1);
 
-            /*
-            |--------------------------------------------------------------------------
-            | GENERAL INFORMATION
-            |--------------------------------------------------------------------------
-            */
-
+            // GENERAL INFORMATION
             $table->string('category_code', 50);
-
             $table->string('category_name', 200);
-
             $table->string('module', 100);
+            $table->text('description')->nullable();
 
-            $table->text('description')
-                ->nullable();
+            // STATUS
+            $table->boolean('is_active')->default(true);
+            $table->unsignedInteger('sort_order')->default(0);
 
-            /*
-            |--------------------------------------------------------------------------
-            | STATUS
-            |--------------------------------------------------------------------------
-            */
-
-            $table->boolean('is_active')
-                ->default(true);
-
-            $table->unsignedInteger('sort_order')
-                ->default(0);
-
-            /*
-            |--------------------------------------------------------------------------
-            | AUDIT
-            |--------------------------------------------------------------------------
-            */
-
+            // AUDIT
             $table->foreignId('created_by')
                 ->nullable()
                 ->constrained('users')
@@ -90,28 +52,18 @@ return new class extends Migration
                 ->constrained('users')
                 ->nullOnDelete();
 
-            /*
-            |--------------------------------------------------------------------------
-            | TIMESTAMP
-            |--------------------------------------------------------------------------
-            */
-
+            // TIMESTAMP
             $table->timestamps();
-
             $table->softDeletes();
 
-            /*
-            |--------------------------------------------------------------------------
-            | INDEX
-            |--------------------------------------------------------------------------
-            */
-
+            // CONSTRAINTS
             $table->unique([
                 'company_id',
                 'module',
                 'category_code',
             ]);
 
+            // INDEX
             $table->index('company_id');
             $table->index('parent_id');
             $table->index('module');
@@ -122,11 +74,8 @@ return new class extends Migration
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
-        Schema::dropIfExists('master_categories');
+        // Intentionally empty to protect existing database tables.
     }
 };

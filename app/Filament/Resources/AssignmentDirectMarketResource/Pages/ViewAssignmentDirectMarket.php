@@ -16,6 +16,7 @@ use Filament\Schemas\Schema;
 
 use App\Filament\Resources\AssignmentDirectMarketResource\Actions\ApproveAssignmentDirectMarket;
 use App\Filament\Resources\AssignmentDirectMarketResource\Actions\RejectAssignmentDirectMarket;
+use App\Services\Purchasing\DocumentTimelineService;
 
 class ViewAssignmentDirectMarket extends ViewRecord
 {
@@ -122,6 +123,19 @@ class ViewAssignmentDirectMarket extends ViewRecord
                     )
                         ->viewData([
                             'record' => $this->record,
+                        ])
+                        ->columnSpanFull(),
+
+                    /*
+                    |--------------------------------------------------------------------------
+                    | DOCUMENT TIMELINE
+                    |--------------------------------------------------------------------------
+                    */
+
+                    View::make('components.purchasing.document-timeline')
+                        ->viewData([
+                            'timeline' => app(DocumentTimelineService::class)
+                                ->forAssignmentDirectMarket($this->record),
                         ])
                         ->columnSpanFull(),
 

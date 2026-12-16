@@ -433,7 +433,7 @@
                                 max(
                                     0,
                                     (float) (
-                                        $this->receiveQty[$item->getKey()]
+                                        $this->receiveQty[$this->receivingItemKey($item)]
                                         ?? 0
                                     )
                                 );
@@ -450,7 +450,10 @@
                                 : $remainingBeforeInput - $currentReceiveQty;
                         @endphp
 
-                        <tr class="bg-white transition-colors hover:bg-blue-50/30">
+                        <tr
+                                wire:key="goods-receipt-item-{{ $this->receivingItemKey($item) }}"
+                                class="bg-white transition-colors hover:bg-blue-50/30"
+                            >
 
                             {{-- NO --}}
 
@@ -545,7 +548,7 @@
                                     max="{{ $remainingBeforeInput }}"
                                     step="0.0001"
                                     inputmode="decimal"
-                                    wire:model.live.debounce.150ms="receiveQty.{{ $item->getKey() }}"
+                                    wire:model.live.debounce.150ms="receiveQty.{{ $this->receivingItemKey($item) }}"
                                     class="w-24 rounded-lg border-blue-200 bg-blue-50/50 px-2 py-1.5 text-center text-sm font-semibold text-blue-700 shadow-sm focus:border-blue-500 focus:ring-blue-500"
                                     style="-moz-appearance: textfield;"
                                 >

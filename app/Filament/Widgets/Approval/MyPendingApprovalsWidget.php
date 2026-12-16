@@ -65,6 +65,8 @@ class MyPendingApprovalsWidget extends Widget
                 url('/admin/purchase-orders/' . $transaction->document_id),
             'MATERIAL_REQUISITION' =>
                 url('/admin/purchase-requisitions/' . $transaction->document_id),
+            'STORE_REQUEST' =>
+                url('/admin/store-requests/' . $transaction->document_id),
             default => '#',
         };
     }

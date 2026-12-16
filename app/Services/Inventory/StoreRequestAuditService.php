@@ -26,21 +26,25 @@ class StoreRequestAuditService
         ?string $fieldName = null,
         ?string $reason = null,
         ?array $metadata = null,
+        ?int $actorId = null
     ): StoreRequestAudit {
         return StoreRequestAudit::create([
             'store_request_id' => $storeRequest->id,
             'store_request_item_id' => $item?->id,
             'event_type' => $eventType,
             'field_name' => $fieldName,
+
             'old_value' => $oldValue !== null
                 ? json_encode($oldValue, JSON_THROW_ON_ERROR)
                 : null,
+
             'new_value' => $newValue !== null
                 ? json_encode($newValue, JSON_THROW_ON_ERROR)
                 : null,
+
             'reason' => $reason,
             'metadata' => $metadata,
-            'user_id' => auth()->id(),
+            'user_id' => $actorId ?? auth()->id(),
         ]);
     }
 }

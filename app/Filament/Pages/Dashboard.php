@@ -7,6 +7,7 @@ namespace App\Filament\Pages;
 use App\Filament\Widgets\Approval\ApprovalKpiWidget;
 use App\Filament\Widgets\ItemStatsWidget;
 use App\Filament\Widgets\WelcomeWidget;
+use App\Filament\Widgets\UpcomingEventsMeetingsWidget;
 use Filament\Pages\Dashboard as BaseDashboard;
 
 class Dashboard extends BaseDashboard
@@ -47,42 +48,24 @@ class Dashboard extends BaseDashboard
     |--------------------------------------------------------------------------
     */
 
+
     public function getWidgets(): array
     {
         return [
 
-            /*
-            |--------------------------------------------------------------------------
-            | HERO / WELCOME
-            |--------------------------------------------------------------------------
-            |
-            | Greeting + BMS Global Hero Banner
-            |
-            */
-
             WelcomeWidget::class,
 
-
-            /*
-            |--------------------------------------------------------------------------
-            | APPROVAL CENTER
-            |--------------------------------------------------------------------------
-            */
+            UpcomingEventsMeetingsWidget::class,
 
             ApprovalKpiWidget::class,
 
             ItemStatsWidget::class,
 
-            /*
-            |--------------------------------------------------------------------------
-            | INVENTORY
-            |--------------------------------------------------------------------------
-            */
-
             // LowStockWidget::class,
 
         ];
     }
+
 
 
     /*

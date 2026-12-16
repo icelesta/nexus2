@@ -19,8 +19,13 @@ class InventoryStockMovement extends Model
         return [
             'item_id' => 'integer',
             'warehouse_id' => 'integer',
+
             'goods_receipt_id' => 'integer',
             'goods_receipt_item_id' => 'integer',
+
+            'goods_issue_id' => 'integer',
+            'goods_issue_item_id' => 'integer',
+
             'reference_id' => 'integer',
             'created_by' => 'integer',
 
@@ -48,6 +53,12 @@ class InventoryStockMovement extends Model
         });
     }
 
+    /*
+    |--------------------------------------------------------------------------
+    | Relationships
+    |--------------------------------------------------------------------------
+    */
+
     public function item(): BelongsTo
     {
         return $this->belongsTo(Item::class);
@@ -58,6 +69,7 @@ class InventoryStockMovement extends Model
         return $this->belongsTo(Warehouse::class);
     }
 
+    // Goods Receipt
     public function goodsReceipt(): BelongsTo
     {
         return $this->belongsTo(GoodsReceipt::class);
@@ -66,6 +78,17 @@ class InventoryStockMovement extends Model
     public function goodsReceiptItem(): BelongsTo
     {
         return $this->belongsTo(GoodsReceiptItem::class);
+    }
+
+    // Goods Issue
+    public function goodsIssue(): BelongsTo
+    {
+        return $this->belongsTo(GoodsIssue::class);
+    }
+
+    public function goodsIssueItem(): BelongsTo
+    {
+        return $this->belongsTo(GoodsIssueItem::class);
     }
 
     public function creator(): BelongsTo

@@ -8,44 +8,27 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (Schema::hasTable('customers')) {
+            return;
+        }
+
         Schema::create('customers', function (Blueprint $table) {
-
-            /*
-            |--------------------------------------------------------------------------
-            | PRIMARY KEY
-            |--------------------------------------------------------------------------
-            */
-
             $table->id();
-
             $table->uuid('uuid')->unique();
-
-            /*
-            |--------------------------------------------------------------------------
-            | COMPANY
-            |--------------------------------------------------------------------------
-            */
 
             $table->foreignId('company_id')
                 ->constrained('companies')
                 ->cascadeOnDelete();
 
-            /*
-            |--------------------------------------------------------------------------
-            | GENERAL INFORMATION
-            |--------------------------------------------------------------------------
-            */
-
-            $table->string('customer_code',50);
-
-            $table->string('customer_name',200);
+            $table->string('customer_code', 50);
+            $table->string('customer_name', 200);
 
             $table->foreignId('category_id')
                 ->nullable()
                 ->constrained('master_categories')
                 ->nullOnDelete();
 
-            $table->enum('customer_type',[
+            $table->enum('customer_type', [
                 'Company',
                 'Individual',
                 'Government',
@@ -53,64 +36,25 @@ return new class extends Migration
                 'Dealer',
             ])->default('Company');
 
-            $table->string('tax_number',100)
-                ->nullable();
+            $table->string('tax_number', 100)->nullable();
 
             $table->foreignId('tax_id')
                 ->nullable()
                 ->constrained('tax_masters')
                 ->nullOnDelete();
 
-            /*
-            |--------------------------------------------------------------------------
-            | CONTACT
-            |--------------------------------------------------------------------------
-            */
+            $table->string('email')->nullable();
+            $table->string('phone', 50)->nullable();
+            $table->string('mobile', 50)->nullable();
+            $table->string('website')->nullable();
+            $table->string('contact_person', 150)->nullable();
+            $table->string('contact_position', 100)->nullable();
 
-            $table->string('email')
-                ->nullable();
-
-            $table->string('phone',50)
-                ->nullable();
-
-            $table->string('mobile',50)
-                ->nullable();
-
-            $table->string('website')
-                ->nullable();
-
-            $table->string('contact_person',150)
-                ->nullable();
-
-            $table->string('contact_position',100)
-                ->nullable();
-
-            /*
-            |--------------------------------------------------------------------------
-            | ADDRESS
-            |--------------------------------------------------------------------------
-            */
-
-            $table->text('address')
-                ->nullable();
-
-            $table->string('city',100)
-                ->nullable();
-
-            $table->string('province',100)
-                ->nullable();
-
-            $table->string('country',100)
-                ->default('Indonesia');
-
-            $table->string('postal_code',20)
-                ->nullable();
-
-            /*
-            |--------------------------------------------------------------------------
-            | FINANCE
-            |--------------------------------------------------------------------------
-            */
+            $table->text('address')->nullable();
+            $table->string('city', 100)->nullable();
+            $table->string('province', 100)->nullable();
+            $table->string('country', 100)->default('Indonesia');
+            $table->string('postal_code', 20)->nullable();
 
             $table->foreignId('currency_id')
                 ->nullable()
@@ -127,50 +71,17 @@ return new class extends Migration
                 ->constrained('payment_terms')
                 ->nullOnDelete();
 
-            $table->decimal('credit_limit',18,2)
-                ->default(0);
+            $table->decimal('credit_limit', 18, 2)->default(0);
+            $table->decimal('opening_balance', 18, 2)->default(0);
+            $table->unsignedInteger('credit_days')->default(0);
 
-            $table->decimal('opening_balance',18,2)
-                ->default(0);
+            $table->boolean('is_preferred')->default(false);
+            $table->boolean('is_blacklisted')->default(false);
+            $table->date('blacklist_date')->nullable();
+            $table->boolean('is_active')->default(true);
+            $table->unsignedInteger('sort_order')->default(0);
 
-            $table->unsignedInteger('credit_days')
-                ->default(0);
-
-            /*
-            |--------------------------------------------------------------------------
-            | STATUS
-            |--------------------------------------------------------------------------
-            */
-
-            $table->boolean('is_preferred')
-                ->default(false);
-
-            $table->boolean('is_blacklisted')
-                ->default(false);
-
-            $table->date('blacklist_date')
-                ->nullable();
-
-            $table->boolean('is_active')
-                ->default(true);
-
-            $table->unsignedInteger('sort_order')
-                ->default(0);
-
-            /*
-            |--------------------------------------------------------------------------
-            | DESCRIPTION
-            |--------------------------------------------------------------------------
-            */
-
-            $table->text('remarks')
-                ->nullable();
-
-            /*
-            |--------------------------------------------------------------------------
-            | AUDIT
-            |--------------------------------------------------------------------------
-            */
+            $table->text('remarks')->nullable();
 
             $table->foreignId('created_by')
                 ->nullable()
@@ -182,21 +93,8 @@ return new class extends Migration
                 ->constrained('users')
                 ->nullOnDelete();
 
-            /*
-            |--------------------------------------------------------------------------
-            | TIMESTAMP
-            |--------------------------------------------------------------------------
-            */
-
             $table->timestamps();
-
             $table->softDeletes();
-
-            /*
-            |--------------------------------------------------------------------------
-            | INDEX
-            |--------------------------------------------------------------------------
-            */
 
             $table->unique([
                 'company_id',
@@ -217,6 +115,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('customers');
+        // Intentionally empty to protect existing database tables.
     }
 };

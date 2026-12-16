@@ -38,9 +38,16 @@ class GeneratePurchaseOrderForm
                     ->description(
                         'Review the Assignment Material Requisition, approval workflow, supplier assignment, and eligibility before generating the Purchase Order.'
                     )
+                    ->extraAttributes([
+                        'class' => 'nexus-po-generation-section',
+                    ])                    
                     ->schema([
 
-                        Grid::make(5)
+                        Grid::make([
+                            'default' => 1,
+                            'md' => 2,
+                            '2xl' => 5,
+                        ])
                             ->schema([
 
                                 Placeholder::make('amr_number')
@@ -115,114 +122,50 @@ class GeneratePurchaseOrderForm
                 |--------------------------------------------------------------------------
                 */
 
-                Section::make(
-                    'Approval Workflow'
-                )
-                    ->description(
-                        'Approval levels are read directly from the Approval Transaction snapshot. Level 2 and subsequent levels are activated by the AMR submission workflow.'
-                    )
-                    ->schema([
-
-                        Placeholder::make(
-                            'approval_timeline'
-                        )
-                            ->label('')
-                            ->content(
-                                fn (
-                                    ?AssignmentMaterialRequisition $record
-                                ): HtmlString =>
-
-                                    self::renderApprovalTimeline(
-                                        $record
-                                    )
-                            ),
-
-                    ]),
+                Placeholder::make('approval_timeline')
+                    ->hiddenLabel()
+                    ->content(
+                        fn (
+                            ?AssignmentMaterialRequisition $record
+                        ): HtmlString =>
+                            self::renderApprovalTimeline(
+                                $record
+                            )
+                    ),
 
 
                 /*
                 |--------------------------------------------------------------------------
-                | ASSIGNMENT ITEMS
+                | SUPPORTING DOCUMENT
                 |--------------------------------------------------------------------------
                 */
 
-                Section::make(
-                    'Assignment Items'
-                )
-                    ->description(
-                        'Read-only snapshot from the Assignment Material Requisition.'
-                    )
-                    ->schema([
-
-                        Placeholder::make(
-                            'assignment_items'
+                Placeholder::make('supporting_documents')
+                    ->hiddenLabel()
+                    ->content(
+                        fn (
+                            ?AssignmentMaterialRequisition $record
+                        ): HtmlString => self::renderSupportingDocuments(
+                            $record
                         )
-                            ->label('')
-                            ->content(
-                                fn (
-                                    ?AssignmentMaterialRequisition $record
-                                ): HtmlString =>
-                                    self::renderItems(
-                                        $record
-                                    )
-                            ),
-
-                    ]),
-
+                    ),
 
                 /*
                 |--------------------------------------------------------------------------
-                | SUPPORTING DOCUMENTS
+                | ASSIGMENT ITEMS
                 |--------------------------------------------------------------------------
                 */
 
-                Section::make('Supporting Documents')
-                    ->description(
-                        'Supplier quotations and other supporting documents for this Assignment Material Requisition.'
-                    )
-                    ->schema([
 
-                        Placeholder::make('supporting_documents')
-                            ->label('Documents')
-                            ->content(
-                                fn (
-                                    ?AssignmentMaterialRequisition $record
-                                ): HtmlString => self::renderSupportingDocuments(
-                                    $record
-                                )
-                            ),
-
-                    ])
-                    ->collapsible(),
-
-                /*
-                |--------------------------------------------------------------------------
-                | ELIGIBILITY
-                |--------------------------------------------------------------------------
-                */
-
-                Section::make(
-                    'Generate PO Eligibility'
-                )
-                    ->description(
-                        'Purchase Order generation is controlled by the server-side eligibility gate.'
-                    )
-                    ->schema([
-
-                        Placeholder::make(
-                            'eligibility'
+                Placeholder::make('assignment_items')
+                    ->hiddenLabel()
+                    ->content(
+                        fn (
+                            ?AssignmentMaterialRequisition $record
+                        ): HtmlString => self::renderItems(
+                            $record
                         )
-                            ->label('')
-                            ->content(
-                                fn (
-                                    ?AssignmentMaterialRequisition $record
-                                ): HtmlString =>
-                                    self::renderEligibility(
-                                        $record
-                                    )
-                            ),
-
-                    ]),
+                    ),
 
             ]);
     }
@@ -267,147 +210,66 @@ class GeneratePurchaseOrderForm
     protected static function renderApprovalTimeline(
         ?AssignmentMaterialRequisition $record
     ): HtmlString {
-
-        $transaction =
-            self::getApprovalTransaction(
-                $record
-            );
+        $transaction = self::getApprovalTransaction($record);
 
         if (! $transaction) {
-
             return new HtmlString(
-                '<div class="text-sm text-gray-500">
-                    No approval transaction found.
-                </div>'
+                '<div class="rounded-lg border border-dashed border-gray-300 px-4 py-6 text-center text-sm text-gray-500">No approval transaction found.</div>'
             );
         }
 
-        $masterSteps = $transaction
-            ->approvalMaster
-            ?->steps
-            ?->sortBy('approval_level')
-            ?? collect();
-
-        $transactionSteps = $transaction
-            ->steps
-            ->keyBy('approval_level');
-
+        $masterSteps = $transaction->approvalMaster?->steps?->sortBy('approval_level') ?? collect();
+        $transactionSteps = $transaction->steps->keyBy('approval_level');
         $rows = '';
 
         foreach ($masterSteps as $masterStep) {
-
             $level = (int) $masterStep->approval_level;
-
             $step = $transactionSteps->get($level);
 
             if ($step) {
-
-                $status = strtoupper(
-                    (string) $step->status
-                );
-
-                $roleName =
-                    $step->role_name
-                    ?? $masterStep->role?->name
-                    ?? 'Unknown';
-
-                $statusClass =
-                    self::approvalStatusClass(
-                        $status
-                    );
-
-                $actedAt =
-                    $step->acted_at
-                    ? \App\Support\Timezone\UserTimezone::format(
-                        $step->acted_at,
-                        'd M Y H:i'
-                    )
+                $status = strtoupper((string) $step->status);
+                $roleName = $step->role_name ?? $masterStep->role?->name ?? 'Unknown';
+                $statusClass = self::approvalStatusClass($status);
+                $actedAt = $step->acted_at
+                    ? \App\Support\Timezone\UserTimezone::format($step->acted_at, 'd M Y H:i')
                     : '-';
-
-                $approvedBy =
-                    $step->approved_by
-                    ? optional(
-                        \App\Models\User::find(
-                            $step->approved_by
-                        )
-                    )->name
+                $approvedBy = $step->approved_by
+                    ? optional(\App\Models\User::find($step->approved_by))->name
                     : '-';
 
                 $rows .= '
-                    <div class="flex items-start gap-4 py-3">
-                        <div class="mt-1 h-3 w-3 rounded-full '.$statusClass['dot'].'"></div>
-
-                        <div class="flex-1">
-                            <div class="flex items-center justify-between gap-4">
-                                <div>
-                                    <div class="text-sm font-semibold text-gray-900 dark:text-white">
-                                        Level '.$level.' — '.e($roleName).'
-                                    </div>
-
-                                    <div class="mt-1 text-xs text-gray-500">
-                                        '.e($status).'
-                                    </div>
-                                </div>
-
-                                <div class="rounded-full px-3 py-1 text-xs font-semibold '.$statusClass['badge'].'">
-                                    '.e($status).'
-                                </div>
+                    <div class="gpo-approval-step">
+                        <div class="gpo-approval-level">
+                            <span class="gpo-approval-dot '.$statusClass['dot'].'"></span>
+                            <span class="gpo-approval-level-text">Level '.$level.'</span>
+                        </div>
+                        <div class="gpo-approval-content">
+                            <div class="gpo-approval-top">
+                                <div class="gpo-approval-role">'.e($roleName).'</div>
+                                <span class="gpo-approval-badge '.$statusClass['badge'].'">'.e($status).'</span>
                             </div>
-
-                            <div class="mt-2 grid grid-cols-1 gap-1 text-xs text-gray-500 md:grid-cols-3">
-                                <div>
-                                    <span class="font-medium">Approved By:</span>
-                                    '.e($approvedBy).'
-                                </div>
-
-                                <div>
-                                    <span class="font-medium">Acted At:</span>
-                                    '.e($actedAt).'
-                                </div>
-
-                                <div>
-                                    <span class="font-medium">Remarks:</span>
-                                    '.e($step->remarks ?? '-').'
-                                </div>
+                            <div class="gpo-approval-meta">
+                                <div><span>Approved By</span><strong>'.e($approvedBy ?: '-').'</strong></div>
+                                <div><span>Acted At</span><strong>'.e($actedAt).'</strong></div>
+                                <div><span>Remarks</span><strong>'.e($step->remarks ?? '-').'</strong></div>
                             </div>
                         </div>
                     </div>
                 ';
-
             } else {
-
-                /*
-                |--------------------------------------------------------------------------
-                | NOT ACTIVATED
-                |--------------------------------------------------------------------------
-                */
-
-                $roleName =
-                    $masterStep->role?->name
-                    ?? 'Unknown';
-
+                $roleName = $masterStep->role?->name ?? 'Unknown';
                 $rows .= '
-                    <div class="flex items-start gap-4 py-3">
-                        <div class="mt-1 h-3 w-3 rounded-full bg-gray-300"></div>
-
-                        <div class="flex-1">
-                            <div class="flex items-center justify-between gap-4">
-                                <div>
-                                    <div class="text-sm font-semibold text-gray-700 dark:text-gray-300">
-                                        Level '.$level.' — '.e($roleName).'
-                                    </div>
-
-                                    <div class="mt-1 text-xs text-gray-500">
-                                        NOT ACTIVATED
-                                    </div>
-                                </div>
-
-                                <div class="rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-500 dark:bg-gray-800">
-                                    NOT ACTIVATED
-                                </div>
+                    <div class="gpo-approval-step gpo-approval-step-pending">
+                        <div class="gpo-approval-level">
+                            <span class="gpo-approval-dot bg-gray-300"></span>
+                            <span class="gpo-approval-level-text">Level '.$level.'</span>
+                        </div>
+                        <div class="gpo-approval-content">
+                            <div class="gpo-approval-top">
+                                <div class="gpo-approval-role">'.e($roleName).'</div>
+                                <span class="gpo-approval-badge bg-gray-100 text-gray-600">NOT ACTIVATED</span>
                             </div>
-
-                            <div class="mt-2 text-xs text-gray-500">
+                            <div class="gpo-approval-meta gpo-approval-note">
                                 This approval level will be activated by the AMR submission workflow.
                             </div>
                         </div>
@@ -416,49 +278,46 @@ class GeneratePurchaseOrderForm
             }
         }
 
-        $transactionStatus =
-            strtoupper(
-                (string) $transaction->status
-            );
+        $transactionStatus = strtoupper((string) $transaction->status);
 
         return new HtmlString(
             '
-            <div class="rounded-lg border border-gray-200 dark:border-gray-700">
-
-                <div class="border-b border-gray-200 bg-gray-50 px-4 py-3 dark:border-gray-700 dark:bg-gray-800">
-                    <div class="flex items-center justify-between gap-4">
-
-                        <div>
-                            <div class="text-xs font-medium uppercase tracking-wide text-gray-500">
-                                Approval Transaction
-                            </div>
-
-                            <div class="mt-1 text-sm font-semibold text-gray-900 dark:text-white">
-                                '.e($transaction->document_no ?? '-').'
-                            </div>
-                        </div>
-
-                        <div class="rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-700 dark:bg-gray-700 dark:text-gray-200">
-                            '.e($transactionStatus).'
-                        </div>
-
+            <style>
+                .gpo-approval-card{border:1px solid #DCE3ED;border-radius:12px;overflow:hidden;background:#fff}
+                .gpo-approval-titlebar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 16px;background:linear-gradient(105deg,#102B55 0%,#173F7C 58%,#302F91 100%);color:#fff}
+                .gpo-approval-title{font-size:13px;font-weight:800;letter-spacing:.02em}
+                .gpo-approval-docno{font-size:11px;color:#DBEAFE;margin-top:3px}
+                .gpo-approval-transaction-status{border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);border-radius:999px;padding:5px 10px;font-size:10px;font-weight:800;white-space:nowrap}
+                .gpo-approval-body{padding:4px 16px}
+                .gpo-approval-step{display:flex;gap:14px;padding:14px 0;border-bottom:1px solid #E8EDF4}
+                .gpo-approval-step:last-child{border-bottom:0}
+                .gpo-approval-level{width:94px;flex:0 0 94px;display:flex;align-items:flex-start;gap:8px;padding-top:3px}
+                .gpo-approval-dot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-top:3px;flex:0 0 9px}
+                .gpo-approval-level-text{font-size:11px;font-weight:800;color:#17366F;white-space:nowrap}
+                .gpo-approval-content{flex:1;min-width:0}
+                .gpo-approval-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+                .gpo-approval-role{font-size:12px;font-weight:700;color:#263449}
+                .gpo-approval-badge{border-radius:999px;padding:4px 9px;font-size:9px;font-weight:800;white-space:nowrap}
+                .gpo-approval-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 18px;margin-top:9px}
+                .gpo-approval-meta div{min-width:0}
+                .gpo-approval-meta span{display:block;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#8491A3;margin-bottom:3px}
+                .gpo-approval-meta strong{display:block;font-size:11px;font-weight:600;color:#455468;overflow-wrap:anywhere}
+                .gpo-approval-note{font-size:11px;color:#7B8798}
+                @media(max-width:700px){.gpo-approval-step{gap:9px}.gpo-approval-level{width:76px;flex-basis:76px}.gpo-approval-meta{grid-template-columns:1fr}.gpo-approval-top{align-items:flex-start;flex-wrap:wrap}}
+            </style>
+            <div class="gpo-approval-card">
+                <div class="gpo-approval-titlebar">
+                    <div>
+                        <div class="gpo-approval-title">APPROVAL TRANSACTION</div>
+                        <div class="gpo-approval-docno">'.e($transaction->document_no ?? '-').'</div>
                     </div>
+                    <span class="gpo-approval-transaction-status">'.e($transactionStatus).'</span>
                 </div>
-
-                <div class="divide-y divide-gray-100 px-4 dark:divide-gray-800">
-                    '.$rows.'
-                </div>
-
+                <div class="gpo-approval-body">'.$rows.'</div>
             </div>
             '
         );
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Supplier
-    |--------------------------------------------------------------------------
-    */
 
     protected static function resolveSupplierName(
         ?AssignmentMaterialRequisition $record
@@ -633,9 +492,8 @@ class GeneratePurchaseOrderForm
                         '.($index + 1).'
                     </td>
 
-                    <td class="border border-gray-300 px-2 py-2
-                        text-center text-xs dark:border-gray-700">
-                        '.e($itemCode).'
+                    <td class="border border-gray-200 px-2 py-2 text-center text-xs">
+                        <span class="gpo-item-code">'.e($itemCode).'</span>
                     </td>
 
                     <td class="border border-gray-300 px-2 py-2
@@ -720,180 +578,74 @@ class GeneratePurchaseOrderForm
         */
 
         return new HtmlString(
-
             '
-            <div class="overflow-x-auto rounded-lg
-                border border-gray-200 dark:border-gray-700">
-
-                <table class="w-full min-w-[1650px]
-                    border-collapse">
-
-                    <thead>
-                        <tr class="bg-gray-100 dark:bg-gray-800">
-
-                            <th class="border border-gray-300 px-2 py-2
-                                text-center text-xs font-semibold
-                                uppercase dark:border-gray-700">
-                                #
-                            </th>
-
-                            <th class="border border-gray-300 px-2 py-2
-                                text-center text-xs font-semibold
-                                uppercase dark:border-gray-700">
-                                Item Code
-                            </th>
-
-                            <th class="border border-gray-300 px-2 py-2
-                                text-left text-xs font-semibold
-                                uppercase dark:border-gray-700">
-                                Item Name
-                            </th>
-
-                            <th class="border border-gray-300 px-2 py-2
-                                text-left text-xs font-semibold
-                                uppercase dark:border-gray-700">
-                                Description
-                            </th>
-
-                            <th class="border border-gray-300 px-2 py-2
-                                text-center text-xs font-semibold
-                                uppercase dark:border-gray-700">
-                                UOM
-                            </th>
-
-                            <th class="border border-gray-300 px-2 py-2
-                                text-center text-xs font-semibold
-                                uppercase dark:border-gray-700">
-                                Journal (COA)
-                            </th>
-
-                            <th class="border border-gray-300 px-2 py-2
-                                text-center text-xs font-semibold
-                                uppercase dark:border-gray-700">
-                                Requested
-                            </th>
-
-                            <th class="border border-gray-300 px-2 py-2
-                                text-center text-xs font-semibold
-                                uppercase dark:border-gray-700">
-                                Assigned
-                            </th>
-
-                            <th class="border border-gray-300 px-2 py-2
-                                text-left text-xs font-semibold
-                                uppercase dark:border-gray-700">
-                                Supplier
-                            </th>
-
-                            <th class="border border-gray-300 px-2 py-2
-                                text-right text-xs font-semibold
-                                uppercase dark:border-gray-700">
-                                Unit Price
-                            </th>
-
-                            <th class="border border-gray-300 px-2 py-2
-                                text-right text-xs font-semibold
-                                uppercase dark:border-gray-700">
-                                Disc %
-                            </th>
-
-                            <th class="border border-gray-300 px-2 py-2
-                                text-right text-xs font-semibold
-                                uppercase dark:border-gray-700">
-                                Disc Amt
-                            </th>
-
-                            <th class="border border-gray-300 px-2 py-2
-                                text-left text-xs font-semibold
-                                uppercase dark:border-gray-700">
-                                Tax
-                            </th>
-
-                            <th class="border border-gray-300 px-2 py-2
-                                text-right text-xs font-semibold
-                                uppercase dark:border-gray-700">
-                                Tax %
-                            </th>
-
-                            <th class="border border-gray-300 px-2 py-2
-                                text-right text-xs font-semibold
-                                uppercase dark:border-gray-700">
-                                Tax Amt
-                            </th>
-
-                            <th class="border border-gray-300 px-2 py-2
-                                text-right text-xs font-semibold
-                                uppercase dark:border-gray-700">
-                                Grand Total
-                            </th>
-
-                        </tr>
-                    </thead>
-
-                    <tbody class="bg-white dark:bg-gray-900">
-                        '.$rows.'
-                    </tbody>
-
-                </table>
-
-                <div class="flex min-w-[1650px] items-center
-                    justify-between gap-8 border-t border-gray-200
-                    bg-gray-50 px-5 py-3 text-xs
-                    dark:border-gray-700 dark:bg-gray-800">
-
-                    <div class="whitespace-nowrap">
-                        <span class="text-gray-500">
-                            Total Lines :
-                        </span>
-                        <strong class="text-blue-700">
-                            '.$totalLines.'
-                        </strong>
+            <style>
+                .gpo-items-card{border:1px solid #DCE3ED;border-radius:12px;background:#fff;overflow:hidden}
+                .gpo-items-titlebar{display:flex;align-items:center;gap:11px;min-height:54px;padding:9px 18px;background:linear-gradient(105deg,#102B55 0%,#173F7C 58%,#302F91 100%);color:#fff}
+                .gpo-items-title-icon{width:34px;height:34px;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.35);border-radius:9px;background:rgba(255,255,255,.12);font-size:17px}
+                .gpo-items-title{font-size:14px;font-weight:800;line-height:1.25}
+                .gpo-items-subtitle{font-size:10px;color:#DBEAFE;margin-top:3px}
+                .gpo-items-scroll{width:100%;overflow-x:auto;padding:10px 10px 0}
+                .gpo-items-table{width:100%;min-width:1650px;border-collapse:separate;border-spacing:0;font-size:11px;color:#263449}
+                .gpo-items-table thead th{background:#17366F;color:#fff;padding:9px 10px;text-align:left;font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.035em;white-space:nowrap;border-right:1px solid rgba(255,255,255,.12)}
+                .gpo-items-table thead th:first-child{border-radius:6px 0 0 0}
+                .gpo-items-table thead th:last-child{border-radius:0 6px 0 0;border-right:0}
+                .gpo-items-table tbody td{padding:8px 10px;border-bottom:1px solid #E5E7EB;background:#fff;vertical-align:middle}
+                .gpo-items-table tbody tr:nth-child(even) td{background:#F7F8FA}
+                .gpo-items-table .gpo-center{text-align:center}
+                .gpo-items-table .gpo-right{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+                .gpo-item-code{display:inline-block;padding:3px 7px;border-radius:5px;background:#EAF3FF;color:#1455A0;font-size:10px;font-weight:800;white-space:nowrap}
+                .gpo-items-summary{display:flex;align-items:center;justify-content:space-between;gap:20px;min-width:1650px;padding:11px 16px;background:#F7F9FC;border-top:1px solid #DCE3ED;font-size:10px}
+                .gpo-items-summary-label{color:#748196}
+                .gpo-items-summary strong{color:#17366F;font-size:11px;font-weight:800}
+                .gpo-items-summary-values{display:flex;align-items:center;gap:24px;white-space:nowrap}
+                @media(max-width:700px){.gpo-items-summary{align-items:flex-start;flex-direction:column;gap:8px}.gpo-items-summary-values{width:100%;justify-content:space-between;gap:10px;flex-wrap:wrap}}
+            </style>
+            <div class="gpo-items-card">
+                <div class="gpo-items-titlebar">
+                    <div class="gpo-items-title-icon">▦</div>
+                    <div>
+                        <div class="gpo-items-title">Assignment Items</div>
+                        <div class="gpo-items-subtitle">Read-only commercial and quantity snapshot from the Assignment Material Requisition.</div>
                     </div>
-
-                    <div class="flex items-center gap-8 whitespace-nowrap">
-
-                        <div>
-                            <span class="text-gray-500">
-                                Requested Qty :
-                            </span>
-                            <strong class="text-blue-700">
-                                '.number_format($totalRequestedQty, 2).'
-                            </strong>
-                        </div>
-
-                        <div>
-                            <span class="text-gray-500">
-                                Assigned Qty :
-                            </span>
-                            <strong class="text-blue-700">
-                                '.number_format($totalAssignedQty, 2).'
-                            </strong>
-                        </div>
-
-                        <div>
-                            <span class="text-gray-500">
-                                Total Amount :
-                            </span>
-                            <strong class="text-blue-700">
-                                Rp '.number_format($totalAmount, 2).'
-                            </strong>
-                        </div>
-
-                    </div>
-
                 </div>
-
+                <div class="gpo-items-scroll">
+                    <table class="gpo-items-table">
+                        <thead>
+                            <tr>
+                                <th class="gpo-center">#</th>
+                                <th class="gpo-center">Item Code</th>
+                                <th>Item Name</th>
+                                <th>Description</th>
+                                <th class="gpo-center">UOM</th>
+                                <th>Journal (COA)</th>
+                                <th class="gpo-right">Requested</th>
+                                <th class="gpo-right">Assigned</th>
+                                <th>Supplier</th>
+                                <th class="gpo-right">Unit Price</th>
+                                <th class="gpo-right">Disc %</th>
+                                <th class="gpo-right">Disc Amt</th>
+                                <th>Tax</th>
+                                <th class="gpo-right">Tax %</th>
+                                <th class="gpo-right">Tax Amt</th>
+                                <th class="gpo-right">Grand Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>'.$rows.'</tbody>
+                    </table>
+                </div>
+                <div class="gpo-items-summary">
+                    <div><span class="gpo-items-summary-label">Total Lines:</span> <strong>'.$totalLines.'</strong></div>
+                    <div class="gpo-items-summary-values">
+                        <div><span class="gpo-items-summary-label">Requested Qty:</span> <strong>'.number_format($totalRequestedQty, 2).'</strong></div>
+                        <div><span class="gpo-items-summary-label">Assigned Qty:</span> <strong>'.number_format($totalAssignedQty, 2).'</strong></div>
+                        <div><span class="gpo-items-summary-label">Total Amount:</span> <strong>Rp '.number_format($totalAmount, 2).'</strong></div>
+                    </div>
+                </div>
             </div>
             '
         );
     }
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | Eligibility
-    |--------------------------------------------------------------------------
-    */
 
     protected static function renderEligibility(
         ?AssignmentMaterialRequisition $record
@@ -1256,9 +1008,7 @@ class GeneratePurchaseOrderForm
                 ? '<a href="'.e($url).'"
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="inline-flex items-center gap-1
-                            whitespace-nowrap text-primary-600
-                            hover:underline">
+                        class="gpo-docs-action">
                         <span>◎</span> Open
                    </a>'
                 : '<span class="whitespace-nowrap text-gray-400">
@@ -1268,9 +1018,7 @@ class GeneratePurchaseOrderForm
             $downloadAction = $url
                 ? '<a href="'.e($url).'"
                         download="'.e($fileName).'"
-                        class="inline-flex items-center gap-1
-                            whitespace-nowrap text-primary-600
-                            hover:underline">
+                        class="gpo-docs-action">
                         <span>↓</span> Download
                    </a>'
                 : '<span class="whitespace-nowrap text-gray-400">
@@ -1322,87 +1070,73 @@ class GeneratePurchaseOrderForm
 
         return new HtmlString(
             '
-            <div class="overflow-x-auto rounded-lg
-                border border-gray-200 dark:border-gray-700">
-
-                <table class="w-full min-w-[1050px]
-                    table-auto">
-
-                    <thead class="bg-gray-50 dark:bg-gray-800">
-                        <tr>
-
-                            <th class="px-3 py-3 text-left
-                                text-xs font-semibold uppercase
-                                tracking-wide text-gray-500">
-                                Document
-                            </th>
-
-                            <th class="px-3 py-3 text-left
-                                text-xs font-semibold uppercase
-                                tracking-wide text-gray-500">
-                                Type
-                            </th>
-
-                            <th class="px-3 py-3 text-left
-                                text-xs font-semibold uppercase
-                                tracking-wide text-gray-500">
-                                Uploaded By
-                            </th>
-
-                            <th class="px-3 py-3 text-left
-                                text-xs font-semibold uppercase
-                                tracking-wide text-gray-500">
-                                Uploaded At
-                            </th>
-
-                            <th class="px-3 py-3 text-left
-                                text-xs font-semibold uppercase
-                                tracking-wide text-gray-500">
-                                View
-                            </th>
-
-                            <th class="px-3 py-3 text-left
-                                text-xs font-semibold uppercase
-                                tracking-wide text-gray-500">
-                                Download
-                            </th>
-
-                        </tr>
-                    </thead>
-
-                    <tbody class="divide-y divide-gray-100
-                        dark:divide-gray-800">
-                        '.$rows.'
-                    </tbody>
-
-                </table>
-
+            <style>
+                .gpo-docs-card{border:1px solid #DCE3ED;border-radius:12px;background:#fff;overflow:hidden}
+                .gpo-docs-titlebar{display:flex;align-items:center;gap:11px;min-height:54px;padding:9px 18px;background:linear-gradient(105deg,#102B55 0%,#173F7C 58%,#302F91 100%);color:#fff}
+                .gpo-docs-title-icon{width:34px;height:34px;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.35);border-radius:9px;background:rgba(255,255,255,.12);font-size:17px}
+                .gpo-docs-title{font-size:14px;font-weight:800;line-height:1.25}
+                .gpo-docs-subtitle{font-size:10px;color:#DBEAFE;margin-top:3px}
+                .gpo-docs-scroll{overflow-x:auto;padding:10px}
+                .gpo-docs-table{width:100%;min-width:1050px;border-collapse:separate;border-spacing:0;font-size:11px;color:#263449}
+                .gpo-docs-table thead th{background:#17366F;color:#fff;padding:9px 10px;text-align:left;font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.035em;white-space:nowrap}
+                .gpo-docs-table thead th:first-child{border-radius:6px 0 0 0}
+                .gpo-docs-table thead th:last-child{border-radius:0 6px 0 0}
+                .gpo-docs-table tbody td{padding:9px 10px;border-bottom:1px solid #E5E7EB;background:#fff;vertical-align:middle}
+                .gpo-docs-table tbody tr:nth-child(even) td{background:#F7F8FA}
+                .gpo-docs-type{display:inline-block;padding:3px 7px;border-radius:5px;background:#EAF3FF;color:#1455A0;font-size:9px;font-weight:800;white-space:nowrap}
+                .gpo-docs-action{font-size:10px;font-weight:700;color:#1455A0;white-space:nowrap;text-decoration:none}
+                .gpo-docs-action:hover{text-decoration:underline}
+            </style>
+            <div class="gpo-docs-card">
+                <div class="gpo-docs-titlebar">
+                    <div class="gpo-docs-title-icon">▤</div>
+                    <div>
+                        <div class="gpo-docs-title">Supporting Documents</div>
+                        <div class="gpo-docs-subtitle">Supplier quotations and other supporting documents for this Assignment Material Requisition.</div>
+                    </div>
+                </div>
+                <div class="gpo-docs-scroll">
+                    <table class="gpo-docs-table">
+                        <thead>
+                            <tr>
+                                <th>Document</th>
+                                <th>Type</th>
+                                <th>Uploaded By</th>
+                                <th>Uploaded At</th>
+                                <th>View</th>
+                                <th>Download</th>
+                            </tr>
+                        </thead>
+                        <tbody>'.$rows.'</tbody>
+                    </table>
+                </div>
             </div>
             '
         );
     }
 
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | Information Box
-    |--------------------------------------------------------------------------
-    */
-
     protected static function renderInfoBox(
         ?string $value
     ): HtmlString {
-
         return new HtmlString(
-            '<div class="rounded-lg border border-gray-200
-                bg-gray-50 px-3 py-2 text-sm text-gray-700
-                dark:border-gray-700 dark:bg-gray-800
-                dark:text-gray-200">'
-                . e($value ?: '-')
-            . '</div>'
+            '<div style="
+                display:flex;
+                align-items:center;
+                min-height:42px;
+                width:100%;
+                min-width:0;
+                box-sizing:border-box;
+                padding:10px 12px;
+                border:1px solid #DCE3ED;
+                border-radius:7px;
+                background:#F7F9FC;
+                color:#263449;
+                font-size:12px;
+                font-weight:600;
+                line-height:1.5;
+                overflow-wrap:anywhere;
+            ">'.e($value ?: '-').'</div>'
         );
     }
-
 
 }

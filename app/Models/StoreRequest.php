@@ -61,6 +61,7 @@ class StoreRequest extends Model
         'company_id',
         'department_id',
         'warehouse_id',
+        'allocation_journal_coa_id',
 
         'sr_date',
         'required_date',
@@ -95,6 +96,7 @@ class StoreRequest extends Model
             'company_id' => 'integer',
             'department_id' => 'integer',
             'warehouse_id' => 'integer',
+            'allocation_journal_coa_id' => 'integer',
             'requester_id' => 'integer',
 
             'submitted_by' => 'integer',
@@ -136,6 +138,14 @@ class StoreRequest extends Model
     public function warehouse(): BelongsTo
     {
         return $this->belongsTo(Warehouse::class);
+    }
+
+    public function allocationJournalCoa(): BelongsTo
+    {
+        return $this->belongsTo(
+            ChartOfAccount::class,
+            'allocation_journal_coa_id'
+        );
     }
 
     public function requester(): BelongsTo

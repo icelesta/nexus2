@@ -6,65 +6,34 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
+        if (Schema::hasTable('bank_accounts')) {
+            return;
+        }
+
         Schema::create('bank_accounts', function (Blueprint $table) {
 
-            /*
-            |--------------------------------------------------------------------------
-            | PRIMARY KEY
-            |--------------------------------------------------------------------------
-            */
-
+            // PRIMARY KEY
             $table->id();
-
             $table->uuid('uuid')->unique();
 
-            /*
-            |--------------------------------------------------------------------------
-            | COMPANY
-            |--------------------------------------------------------------------------
-            */
-
+            // COMPANY
             $table->foreignId('company_id')
                 ->constrained('companies')
                 ->cascadeOnDelete();
 
-            /*
-            |--------------------------------------------------------------------------
-            | BANK INFORMATION
-            |--------------------------------------------------------------------------
-            */
-
+            // BANK INFORMATION
             $table->string('bank_code', 30);
-
             $table->string('bank_name', 150);
-
             $table->string('account_no', 100);
-
             $table->string('account_name', 200);
+            $table->string('branch_name', 150)->nullable();
+            $table->string('swift_code', 50)->nullable();
+            $table->string('iban', 100)->nullable();
+            $table->text('bank_address')->nullable();
 
-            $table->string('branch_name', 150)
-                ->nullable();
-
-            $table->string('swift_code', 50)
-                ->nullable();
-
-            $table->string('iban', 100)
-                ->nullable();
-
-            $table->text('bank_address')
-                ->nullable();
-
-            /*
-            |--------------------------------------------------------------------------
-            | ACCOUNTING
-            |--------------------------------------------------------------------------
-            */
-
+            // ACCOUNTING
             $table->foreignId('currency_id')
                 ->nullable()
                 ->constrained('currencies')
@@ -75,12 +44,7 @@ return new class extends Migration
                 ->constrained('chart_of_accounts')
                 ->nullOnDelete();
 
-            /*
-            |--------------------------------------------------------------------------
-            | BUSINESS RULES
-            |--------------------------------------------------------------------------
-            */
-
+            // BUSINESS RULES
             $table->enum('account_type', [
                 'Cash',
                 'Bank',
@@ -94,48 +58,20 @@ return new class extends Migration
                 'Cash',
             ])->default('Transfer');
 
-            $table->boolean('allow_payment')
-                ->default(true);
+            $table->boolean('allow_payment')->default(true);
+            $table->boolean('allow_receipt')->default(true);
+            $table->boolean('allow_transfer')->default(true);
+            $table->decimal('opening_balance', 18, 2)->default(0);
 
-            $table->boolean('allow_receipt')
-                ->default(true);
+            // STATUS
+            $table->boolean('is_default')->default(false);
+            $table->boolean('is_active')->default(true);
+            $table->unsignedInteger('sort_order')->default(0);
 
-            $table->boolean('allow_transfer')
-                ->default(true);
+            // DESCRIPTION
+            $table->text('remarks')->nullable();
 
-            $table->decimal('opening_balance', 18, 2)
-                ->default(0);
-
-            /*
-            |--------------------------------------------------------------------------
-            | STATUS
-            |--------------------------------------------------------------------------
-            */
-
-            $table->boolean('is_default')
-                ->default(false);
-
-            $table->boolean('is_active')
-                ->default(true);
-
-            $table->unsignedInteger('sort_order')
-                ->default(0);
-
-            /*
-            |--------------------------------------------------------------------------
-            | DESCRIPTION
-            |--------------------------------------------------------------------------
-            */
-
-            $table->text('remarks')
-                ->nullable();
-
-            /*
-            |--------------------------------------------------------------------------
-            | AUDIT
-            |--------------------------------------------------------------------------
-            */
-
+            // AUDIT
             $table->foreignId('created_by')
                 ->nullable()
                 ->constrained('users')
@@ -146,33 +82,17 @@ return new class extends Migration
                 ->constrained('users')
                 ->nullOnDelete();
 
-            /*
-            |--------------------------------------------------------------------------
-            | TIMESTAMP
-            |--------------------------------------------------------------------------
-            */
-
+            // TIMESTAMP
             $table->timestamps();
-
             $table->softDeletes();
 
-            /*
-            |--------------------------------------------------------------------------
-            | CONSTRAINTS
-            |--------------------------------------------------------------------------
-            */
-
+            // CONSTRAINTS
             $table->unique([
                 'company_id',
                 'bank_code',
             ]);
 
-            /*
-            |--------------------------------------------------------------------------
-            | INDEX
-            |--------------------------------------------------------------------------
-            */
-
+            // INDEX
             $table->index('company_id');
             $table->index('bank_name');
             $table->index('currency_id');
@@ -188,11 +108,8 @@ return new class extends Migration
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
-        Schema::dropIfExists('bank_accounts');
+        // Intentionally empty to protect existing database tables.
     }
 };
