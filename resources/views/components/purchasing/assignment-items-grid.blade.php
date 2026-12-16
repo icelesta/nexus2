@@ -1095,6 +1095,9 @@
                     @php
                         $splitItem = $items->firstWhere('id', $splitQtyItemId);
                         $preview = $this->splitQtyPreview;
+                        $splitUom = $splitItem?->uom_name
+                            ?? $splitItem?->purchaseRequisitionItem?->uom?->uom_name
+                            ?? 'PCS';
                     @endphp
 
                     @if ($splitItem)
@@ -1107,20 +1110,23 @@
                             {{-- MODAL CONTAINER --}}
                             <div
                                 class="my-auto flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl"
-                                style="width: min(780px, calc(100vw - 32px)); max-height: calc(100vh - 48px);"
+                                style="width:min(780px,calc(100vw - 32px));max-height:calc(100vh - 48px);"
                                 wire:key="amr-split-qty-modal"
                                 wire:click.stop
                             >
-                                {{-- Header --}}
+
+                                {{-- HEADER --}}
                                 <div
                                     class="flex w-full shrink-0 items-center justify-between px-5 py-4 text-white"
-                                    style="background: linear-gradient(90deg, #14532d 0%, #166534 100%);"
+                                    style="background:linear-gradient(105deg,#14532d 0%,#166534 55%,#15803d 100%);"
                                 >
                                     <div class="flex items-center gap-3">
-                                        <x-heroicon-o-scissors class="h-6 w-6" />
+                                        <div class="flex h-9 w-9 items-center justify-center rounded-lg border border-white/20 bg-white/10">
+                                            <x-heroicon-o-scissors class="h-5 w-5 text-white" />
+                                        </div>
 
                                         <div>
-                                            <h3 class="text-base font-bold">
+                                            <h3 class="text-sm font-extrabold uppercase tracking-wide">
                                                 Split Quantity
                                             </h3>
 
@@ -1133,60 +1139,86 @@
                                     <button
                                         type="button"
                                         wire:click="closeSplitQtyModal"
-                                        class="rounded-lg p-1 text-white transition hover:bg-green-600"
+                                        class="rounded-lg p-1.5 text-white transition hover:bg-white/15"
+                                        aria-label="Close modal"
                                     >
                                         <x-heroicon-o-x-mark class="h-5 w-5" />
                                     </button>
                                 </div>
 
-                                {{-- Body --}}
-                                <div class="min-h-0 flex-1 space-y-5 overflow-y-auto p-5 sm:p-6">
+                                {{-- BODY --}}
+                                <div class="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
 
-                                    {{-- Item Information --}}
-                                    <div class="rounded-lg border border-gray-200 bg-gray-50 p-4">
-                                        <h4 class="mb-3 text-xs font-bold uppercase tracking-wide text-gray-600">
+                                    {{-- ITEM INFORMATION --}}
+                                    <section>
+                                        <h4 class="mb-3 text-xs font-extrabold uppercase tracking-wide text-gray-800">
                                             Item Information
                                         </h4>
 
-                                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                        <div class="grid grid-cols-1 gap-4 rounded-xl border border-gray-200 bg-gray-50 p-4 sm:grid-cols-3">
+
                                             <div>
-                                                <p class="text-[10px] uppercase text-gray-500">Item Code</p>
-                                                <p class="text-sm font-semibold text-gray-900">
+                                                <p class="text-[10px] text-gray-500">Item Code</p>
+                                                <p class="mt-1 text-xs font-extrabold text-gray-900">
                                                     {{ $splitItem->item_code ?? $splitItem->purchaseRequisitionItem?->item?->item_code ?? '-' }}
                                                 </p>
                                             </div>
 
                                             <div>
-                                                <p class="text-[10px] uppercase text-gray-500">Item Name</p>
-                                                <p class="text-sm font-semibold text-gray-900">
+                                                <p class="text-[10px] text-gray-500">Item Name</p>
+                                                <p class="mt-1 text-xs font-extrabold text-gray-900">
                                                     {{ $splitItem->item_name ?? $splitItem->purchaseRequisitionItem?->item?->item_name ?? '-' }}
                                                 </p>
                                             </div>
 
                                             <div>
-                                                <p class="text-[10px] uppercase text-gray-500">Original Requested Qty</p>
-                                                <p class="text-sm font-semibold text-gray-900">
-                                                    {{ number_format((float) $splitItem->requested_qty, 2) }}
-                                                    {{ $splitItem->uom_name ?? $splitItem->purchaseRequisitionItem?->uom?->uom_name ?? '' }}
+                                                <p class="text-[10px] text-gray-500">Unit of Measurement</p>
+                                                <p class="mt-1 text-xs font-extrabold text-gray-900">
+                                                    {{ $splitUom }}
                                                 </p>
                                             </div>
 
-                                            <div>
-                                                <p class="text-[10px] uppercase text-gray-500">Current Assigned Qty</p>
-                                                <p class="text-sm font-semibold text-gray-900">
+                                        </div>
+                                    </section>
+
+                                    {{-- QUANTITY DISTRIBUTION --}}
+                                    <section>
+                                        <h4 class="mb-3 text-xs font-extrabold uppercase tracking-wide text-gray-800">
+                                            Quantity Distribution
+                                        </h4>
+
+                                        <div class="rounded-xl border border-gray-200 bg-gray-50 p-4">
+                                            <p class="text-xs text-gray-500">
+                                                Original Requested Quantity
+                                            </p>
+
+                                            <div class="mt-1 flex items-baseline gap-2">
+                                                <span class="text-3xl font-extrabold tabular-nums text-gray-950">
+                                                    {{ number_format((float) $splitItem->requested_qty, 2) }}
+                                                </span>
+
+                                                <span class="text-xs font-semibold text-gray-500">
+                                                    {{ $splitUom }}
+                                                </span>
+                                            </div>
+
+                                            <div class="mt-2 text-xs text-gray-500">
+                                                Current Assigned Qty:
+                                                <strong class="text-gray-800">
                                                     {{ number_format((float) $splitItem->assigned_qty, 2) }}
-                                                </p>
+                                                </strong>
                                             </div>
                                         </div>
-                                    </div>
+                                    </section>
 
-                                    {{-- Quantity Input --}}
-                                    <div>
-                                        <label class="mb-2 block text-xs font-semibold text-gray-700">
+                                    {{-- QUANTITY INPUT --}}
+                                    <section>
+                                        <label class="mb-2 block text-xs font-bold text-gray-700">
                                             Quantity to Split
                                         </label>
 
-                                        <div class="flex items-center gap-3">
+                                        <div class="flex w-full items-center overflow-hidden rounded-xl border border-gray-300 bg-white focus-within:border-green-600 focus-within:ring-1 focus-within:ring-green-600">
+
                                             <input
                                                 type="number"
                                                 min="0.0001"
@@ -1194,140 +1226,167 @@
                                                 step="0.0001"
                                                 inputmode="decimal"
                                                 wire:model.live.debounce.300ms="splitQtyInput"
-                                                onkeydown="return !['e', 'E', '+', '-'].includes(event.key)"
-                                                class="w-full rounded-lg border-gray-300 text-sm focus:border-green-600 focus:ring-green-600"
-                                                placeholder="Enter quantity to split"
+                                                onkeydown="return !['e','E','+','-'].includes(event.key)"
+                                                class="min-w-0 flex-1 border-0 bg-transparent py-3 pl-4 pr-2 text-sm font-semibold text-gray-900 shadow-none outline-none ring-0 focus:border-0 focus:outline-none focus:ring-0"
+                                                placeholder="0.00"
                                             />
 
-                                            <span class="text-xs font-semibold text-gray-500">
-                                                {{ $splitItem->uom_name ?? $splitItem->purchaseRequisitionItem?->uom?->uom_name ?? 'PCS' }}
+                                            <span class="flex shrink-0 items-center px-4 text-xs font-semibold text-gray-500">
+                                                {{ $splitUom }}
                                             </span>
+
                                         </div>
 
-                                        <p class="mt-1 text-[10px] text-gray-500">
-                                            Enter a quantity greater than zero and less than the original requested quantity.
-                                            Maximum 4 decimal places.
+                                        <p class="mt-1 text-[11px] leading-relaxed text-gray-500">
+                                            Enter a quantity greater than zero and less than the original quantity. Maximum 4 decimal places.
                                         </p>
-                                    </div>
-
-                                    {{-- Preview --}}
-                                    <div class="space-y-3">
-                                        <h4 class="text-xs font-bold uppercase tracking-wide text-gray-600">
-                                            Split Preview
-                                        </h4>
-
-                                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-
-                                            {{-- Original Row --}}
-                                            <div class="rounded-lg border border-blue-200 bg-blue-50 p-4">
-                                                <div class="mb-3 flex items-center justify-between">
-                                                    <span class="text-xs font-bold text-blue-800">
-                                                        Original Row
-                                                    </span>
-                                                    <span class="rounded-full bg-blue-100 px-2 py-1 text-[9px] font-semibold text-blue-700">
-                                                        Existing Item
-                                                    </span>
-                                                </div>
-
-                                                <div class="space-y-2 text-xs">
-                                                    <div class="flex justify-between">
-                                                        <span class="text-gray-600">Requested Qty</span>
-                                                        <strong>
-                                                            {{ number_format($preview['original_requested'] ?? (float) $splitItem->requested_qty, 2) }}
-                                                        </strong>
-                                                    </div>
-
-                                                    <div class="flex justify-between">
-                                                        <span class="text-gray-600">Assigned Qty</span>
-                                                        <strong>
-                                                            {{ number_format($preview['original_assigned'] ?? (float) $splitItem->assigned_qty, 2) }}
-                                                        </strong>
-                                                    </div>
-                                                </div>
-                                            </div>
-
-                                            {{-- New Split Row --}}
-                                            <div class="rounded-lg border border-green-200 bg-green-50 p-4">
-                                                <div class="mb-3 flex items-center justify-between">
-                                                    <span class="text-xs font-bold text-green-800">
-                                                        New Split Row
-                                                    </span>
-                                                    <span class="rounded-full bg-green-100 px-2 py-1 text-[9px] font-semibold text-green-700">
-                                                        New Item
-                                                    </span>
-                                                </div>
-
-                                                <div class="space-y-2 text-xs">
-                                                    <div class="flex justify-between">
-                                                        <span class="text-gray-600">Requested Qty</span>
-                                                        <strong>
-                                                            {{ number_format($preview['new_requested'] ?? 0, 2) }}
-                                                        </strong>
-                                                    </div>
-
-                                                    <div class="flex justify-between">
-                                                        <span class="text-gray-600">Assigned Qty</span>
-                                                        <strong>
-                                                            {{ number_format($preview['new_assigned'] ?? 0, 2) }}
-                                                        </strong>
-                                                    </div>
-                                                </div>
-                                            </div>
-
-                                        </div>
 
                                         @if ($splitQtyInput !== '' && !($preview['valid'] ?? false))
-                                            <p class="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">
+                                            <p class="mt-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
                                                 Invalid quantity. Split quantity must be greater than zero and less than the original requested quantity.
                                             </p>
                                         @endif
+                                    </section>
 
-                                        @if ($preview['valid'] ?? false)
-                                            <div class="rounded-lg border border-gray-200 bg-gray-50 px-4 py-3">
-                                                <div class="flex items-center justify-between text-xs">
-                                                    <span class="text-gray-600">Total Requested After Split</span>
-                                                    <strong>
-                                                        {{ number_format($preview['original_requested'] + $preview['new_requested'], 2) }}
-                                                    </strong>
+                                    {{-- SPLIT PREVIEW --}}
+                                    <section>
+                                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+
+                                            {{-- ORIGINAL ROW --}}
+                                            <div class="rounded-xl border border-blue-200 bg-blue-50 p-4">
+                                                <div class="flex items-center gap-2">
+                                                    <div class="rounded-lg bg-blue-100 p-1.5">
+                                                        <x-heroicon-o-document-text class="h-4 w-4 text-blue-700" />
+                                                    </div>
+
+                                                    <span class="text-xs font-extrabold uppercase tracking-wide text-blue-800">
+                                                        Original Row
+                                                    </span>
                                                 </div>
 
-                                                <div class="mt-2 flex items-center justify-between text-xs">
-                                                    <span class="text-gray-600">Total Assigned After Split</span>
-                                                    <strong>
-                                                        {{ number_format($preview['original_assigned'] + $preview['new_assigned'], 2) }}
+                                                <div class="mt-4 text-3xl font-extrabold tabular-nums text-blue-900">
+                                                    {{ number_format($preview['valid'] ? $preview['original_requested'] : (float) $splitItem->requested_qty, 2) }}
+                                                </div>
+
+                                                <div class="mt-1 text-xs font-medium text-blue-700">
+                                                    Remaining Quantity
+                                                </div>
+
+                                                <div class="mt-4 border-t border-blue-200 pt-3 text-xs text-blue-800">
+                                                    Assigned Qty:
+                                                    <strong class="font-extrabold tabular-nums">
+                                                        {{ number_format($preview['valid'] ? $preview['original_assigned'] : (float) $splitItem->assigned_qty, 2) }}
                                                     </strong>
                                                 </div>
                                             </div>
-                                        @endif
+
+                                            {{-- NEW SPLIT ROW --}}
+                                            <div class="rounded-xl border border-green-200 bg-green-50 p-4">
+                                                <div class="flex items-center gap-2">
+                                                    <div class="rounded-lg bg-green-100 p-1.5">
+                                                        <x-heroicon-o-plus-circle class="h-4 w-4 text-green-700" />
+                                                    </div>
+
+                                                    <span class="text-xs font-extrabold uppercase tracking-wide text-green-800">
+                                                        New Split Row
+                                                    </span>
+                                                </div>
+
+                                                <div class="mt-4 text-3xl font-extrabold tabular-nums text-green-900">
+                                                    {{ number_format($preview['valid'] ? $preview['new_requested'] : 0, 2) }}
+                                                </div>
+
+                                                <div class="mt-1 text-xs font-medium text-green-700">
+                                                    New Requested Quantity
+                                                </div>
+
+                                                <div class="mt-4 border-t border-green-200 pt-3 text-xs text-green-800">
+                                                    Assigned Qty:
+                                                    <strong class="font-extrabold tabular-nums">
+                                                        {{ number_format($preview['valid'] ? $preview['new_assigned'] : 0, 2) }}
+                                                    </strong>
+                                                </div>
+                                            </div>
+
+                                        </div>
+                                    </section>
+
+                                    {{-- INFORMATION --}}
+                                    <div class="flex gap-3 rounded-xl border border-gray-200 bg-gray-50 p-4">
+                                        <x-heroicon-o-information-circle class="h-5 w-5 shrink-0 text-gray-500" />
+
+                                        <p class="text-xs leading-relaxed text-gray-600">
+                                            Total Requested Qty and Assigned Qty will remain unchanged.
+                                            Supplier and commercial information on the new row will be configured independently.
+                                        </p>
                                     </div>
+
+                                    {{-- SPLIT TOTAL PREVIEW --}}
+                                    @if ($preview['valid'] ?? false)
+                                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+
+                                            <div class="rounded-lg border border-gray-200 bg-white px-4 py-3">
+                                                <p class="text-[10px] font-bold uppercase text-gray-500">
+                                                    Total Requested After Split
+                                                </p>
+                                                <p class="mt-1 text-sm font-extrabold text-gray-900">
+                                                    {{ number_format($preview['original_requested'] + $preview['new_requested'], 2) }}
+                                                    {{ $splitUom }}
+                                                </p>
+                                            </div>
+
+                                            <div class="rounded-lg border border-gray-200 bg-white px-4 py-3">
+                                                <p class="text-[10px] font-bold uppercase text-gray-500">
+                                                    Total Assigned After Split
+                                                </p>
+                                                <p class="mt-1 text-sm font-extrabold text-gray-900">
+                                                    {{ number_format($preview['original_assigned'] + $preview['new_assigned'], 2) }}
+                                                    {{ $splitUom }}
+                                                </p>
+                                            </div>
+
+                                        </div>
+                                    @endif
+
                                 </div>
 
-                                {{-- Footer --}}
-                                <div class="flex shrink-0 justify-end gap-3 border-t border-gray-200 bg-gray-50 px-6 py-4">
-                                    <x-filament::button
+                                {{-- ACTION FOOTER --}}
+                                <div class="flex shrink-0 items-center justify-between gap-3 border-t border-gray-200 bg-white px-5 py-4">
+
+                                    <button
                                         type="button"
-                                        color="gray"
-                                        outlined
                                         wire:click="closeSplitQtyModal"
+                                        class="rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50"
                                     >
                                         Cancel
-                                    </x-filament::button>
+                                    </button>
 
-                                    <x-filament::button
+                                    <button
                                         type="button"
-                                        color="success"
-                                        icon="heroicon-o-check"
                                         wire:click="confirmSplitQty"
                                         wire:loading.attr="disabled"
-                                        :disabled="!($preview['valid'] ?? false)"
+                                        wire:target="confirmSplitQty"
+                                        @disabled(!($preview['valid'] ?? false) || !$this->canEdit || $editingRow !== null)
+                                        class="inline-flex items-center gap-2 rounded-lg border border-green-700 bg-green-100 px-6 py-2.5 text-sm font-bold text-gray-900 shadow-sm transition hover:bg-green-200 disabled:cursor-not-allowed disabled:opacity-50"
                                     >
-                                        Continue
-                                    </x-filament::button>
+                                        <x-heroicon-o-check-circle class="h-4 w-4" />
+
+                                        <span wire:loading.remove wire:target="confirmSplitQty">
+                                            Continue
+                                        </span>
+
+                                        <span wire:loading wire:target="confirmSplitQty">
+                                            Processing...
+                                        </span>
+                                    </button>
+
                                 </div>
+
                             </div>
                         </div>
                     @endif
                 @endif
+
         </div>
     </div>
 </div>

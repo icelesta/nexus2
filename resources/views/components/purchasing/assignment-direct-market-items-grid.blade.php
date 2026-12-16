@@ -1113,6 +1113,38 @@
 
                     </div>
 
+                    {{-- SPLIT QTY ACTION FOOTER --}}
+                    <div class="flex shrink-0 items-center justify-between gap-3 border-t border-gray-200 bg-white px-5 py-4">
+
+                        <button
+                            type="button"
+                            wire:click="closeSplitQtyModal"
+                            class="rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-50"
+                        >
+                            Cancel
+                        </button>
+
+                        <button
+                            type="button"
+                            wire:click="confirmSplitQty"
+                            wire:loading.attr="disabled"
+                            wire:target="confirmSplitQty"
+                            @disabled(! $preview['valid'] || ! $this->canEdit || $editingRow !== null)
+                            class="inline-flex items-center gap-2 rounded-lg border border-green-700 bg-green-100 px-6 py-2.5 text-sm font-bold text-gray-900 shadow-sm transition hover:bg-green-200 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                            <x-heroicon-o-check-circle class="h-4 w-4" />
+
+                            <span wire:loading.remove wire:target="confirmSplitQty">
+                                Continue
+                            </span>
+
+                            <span wire:loading wire:target="confirmSplitQty">
+                                Processing...
+                            </span>
+                        </button>
+
+                    </div>
+
                     {{-- ERP SUMMARY FOOTER --}}
                     <div class="adm-items-summary">
 
