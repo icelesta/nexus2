@@ -7,6 +7,24 @@
     */
     $items = $record?->items ?? collect();
 
+    /*
+    |--------------------------------------------------------------------------
+    | Assigned Quantity
+    |--------------------------------------------------------------------------
+    | Sum assigned_qty from all AMR Items linked to each MR Item.
+    | Exclude Rejected and Cancelled assignments.
+    */
+    $assignedQtyByMrItem = \App\Models\AssignmentMaterialRequisitionItem::query()
+        ->whereIn('purchase_requisition_item_id', $items->pluck('id'))
+        ->whereNotIn('status', [
+            \App\Models\AssignmentMaterialRequisitionItem::STATUS_REJECTED,
+            \App\Models\AssignmentMaterialRequisitionItem::STATUS_CANCELLED,
+        ])
+        ->selectRaw('purchase_requisition_item_id, SUM(assigned_qty) as assigned_qty')
+        ->groupBy('purchase_requisition_item_id')
+        ->get()
+        ->keyBy('purchase_requisition_item_id');    
+
     $summary = [
         'total_lines' => $items->count(),
         'total_qty' => $items->sum('quantity'),
@@ -71,6 +89,7 @@
                     <th style="min-width:190px;">Item Name</th>
                     <th style="min-width:180px;">Description</th>
                     <th style="text-align:right;">Qty</th>
+                    <th style="text-align:right;">Assigned Qty</th>
                     <th style="text-align:center;">UOM</th>
                     <th style="text-align:center;">Required Date</th>
                     <th style="min-width:150px;">Warehouse</th>
@@ -86,13 +105,18 @@
             <tbody>
                 @if ($items->isEmpty())
                     <tr>
-                        <td colspan="15" class="mr-items-empty">No material items.</td>
+                        <td colspan="16" class="mr-items-empty">No material items.</td>
                     </tr>
                 @else
                     @foreach ($items as $index => $item)
                         @php
                             $assignmentItem = $item->latestAssignmentMaterialRequisitionItem;
                         @endphp
+                        @php
+                            $assignedQty = (float) (
+                                $assignedQtyByMrItem->get($item->getKey())?->assigned_qty ?? 0
+                            );
+                        @endphp                        
                         <tr>
                             <td class="mr-items-center">{{ $index + 1 }}</td>
 
@@ -105,6 +129,10 @@
 
                             <td class="mr-items-number">
                                 {{ number_format($item->quantity, 2) }}
+                            </td>
+
+                            <td class="mr-items-number" style="font-weight:800;color:#17366F;">
+                                {{ number_format($assignedQty, 2) }}
                             </td>
 
                             <td class="mr-items-center">{{ $item->uom?->uom_name ?? '-' }}</td>

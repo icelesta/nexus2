@@ -59,14 +59,22 @@ class MyPendingApprovalsWidget extends Widget
         return match ($transaction->document_type) {
             'ASSIGNMENT_DIRECT_MARKET' =>
                 url('/admin/assignment-direct-markets/' . $transaction->document_id),
+
             'DIRECT_MARKET' =>
                 url('/admin/direct-markets/' . $transaction->document_id),
+
             'PURCHASE_ORDER' =>
-                url('/admin/purchase-orders/' . $transaction->document_id),
+                route(
+                    'filament.admin.resources.purchase-order-resource.purchase-orders.edit',
+                    ['record' => $transaction->document_id]
+                ),
+
             'MATERIAL_REQUISITION' =>
                 url('/admin/purchase-requisitions/' . $transaction->document_id),
+
             'STORE_REQUEST' =>
                 url('/admin/store-requests/' . $transaction->document_id),
+
             default => '#',
         };
     }

@@ -1,0 +1,1849 @@
+@php
+
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
+use App\Support\Barcode\QrGenerator;
+
+/*
+|--------------------------------------------------------------------------
+| PDF MODE
+|--------------------------------------------------------------------------
+*/
+
+$pdfMode = $pdfMode ?? false;
+
+$record = $record ?? ($this->record ?? null);
+
+abort_unless($record, 404);
+
+/*
+|--------------------------------------------------------------------------
+| DATA SOURCES
+|--------------------------------------------------------------------------
+*/
+
+$approvalTransaction = $approvalTransaction ?? null;
+
+$goodsIssues = $goodsIssues ?? collect();
+
+$isApproved = $isApproved
+    ?? in_array($record->status, [
+        \App\Models\StoreRequest::STATUS_APPROVED,
+        \App\Models\StoreRequest::STATUS_PARTIALLY_ISSUED,
+        \App\Models\StoreRequest::STATUS_COMPLETED,
+    ], true);
+
+/*
+|--------------------------------------------------------------------------
+| DOCUMENT INFORMATION
+|--------------------------------------------------------------------------
+*/
+
+$documentNumber = $documentNumber ?? $record->sr_no ?? '-';
+
+$documentDate = $documentDate
+    ?? ($record->sr_date?->format('d M Y') ?? '-');
+
+$documentStatus = $documentStatus
+    ?? strtoupper((string) ($record->status ?? '-'));
+
+$printedAt = now()->format('d M Y H:i:s');
+
+$verificationUrl = URL::signedRoute('store-requests.verify', [
+    'uuid' => $record->uuid,
+]);
+
+$verificationQr = QrGenerator::svg($verificationUrl, 100, 1);
+
+/*
+|--------------------------------------------------------------------------
+| COMPANY INFORMATION
+|--------------------------------------------------------------------------
+*/
+
+$company = [
+    'name' => 'PT BESMINDO MATERI SEWATAMA',
+    'tagline' => 'Oilfield Equipment Sales & Rental, Drilling & Work Over Rig Services',
+    'service' => 'Light Vehicle & Logistics Yard Duri',
+];
+
+/*
+|--------------------------------------------------------------------------
+| REQUEST INFORMATION
+|--------------------------------------------------------------------------
+*/
+
+$requester = $record->requester?->name ?? '-';
+$department = $record->department?->department_name ?? '-';
+$warehouse = $record->warehouse?->warehouse_name ?? '-';
+
+$requiredDate = $record->required_date
+    ? $record->required_date->format('d M Y')
+    : '-';
+
+$priority = $record->priority
+    ? ucfirst(strtolower((string) $record->priority))
+    : '-';
+
+$purpose = $record->purpose ?: '-';
+
+/*
+|--------------------------------------------------------------------------
+| LOGO
+|--------------------------------------------------------------------------
+*/
+
+$logoPath = public_path('images/company/icon.png');
+
+$logoSrc = asset('images/company/icon.png');
+
+if ($pdfMode && is_file($logoPath)) {
+    $logoSrc = 'data:image/png;base64,' . base64_encode(
+        file_get_contents($logoPath)
+    );
+}
+
+/*
+|--------------------------------------------------------------------------
+| SIGNATURE HELPER
+|--------------------------------------------------------------------------
+*/
+
+$signatureSource = function ($goodsIssue) use ($pdfMode) {
+
+    $path = $goodsIssue->recipient_signature_path;
+
+    if (
+        $goodsIssue->status !== \App\Models\GoodsIssue::STATUS_COMPLETED
+        || ! filled($path)
+        || ! filled($goodsIssue->recipient_signature_sha256)
+        || ! Storage::disk('local')->exists($path)
+    ) {
+        return null;
+    }
+
+    if (! $pdfMode) {
+        return route(
+            'admin.store-requests.goods-issues.signature',
+            [
+                'storeRequest' => $goodsIssue->store_request_id,
+                'goodsIssue' => $goodsIssue->getKey(),
+            ]
+        );
+    }
+
+    $binary = Storage::disk('local')->get($path);
+
+    if (! hash_equals(
+        (string) $goodsIssue->recipient_signature_sha256,
+        hash('sha256', $binary)
+    )) {
+        return null;
+    }
+
+    return 'data:image/png;base64,' . base64_encode($binary);
+};
+
+/*
+ * Embed Poppins for browser preview.
+ * Use the same font files as the PDF template.
+ */
+$poppinsFontFiles = [
+    400 => 'Poppins-Regular.ttf',
+    500 => 'Poppins-Medium.ttf',
+    600 => 'Poppins-SemiBold.ttf',
+    700 => 'Poppins-Bold.ttf',
+];
+
+$poppinsFonts = [];
+
+// Poppins is loaded only for the browser preview. DomPDF is deliberately
+// kept on its built-in DejaVu Sans font to avoid Base64 @font-face parsing
+// and missing Adobe Font Metrics cache files on Windows.
+if (! $pdfMode) {
+    foreach ($poppinsFontFiles as $weight => $fontFile) {
+        $fontPath = public_path('build/assets/' . $fontFile);
+
+        if (! is_file($fontPath)) {
+            $fontPath = resource_path('fonts/' . $fontFile);
+        }
+
+        $poppinsFonts[$weight] = is_file($fontPath)
+            ? 'data:font/truetype;base64,' . base64_encode(file_get_contents($fontPath))
+            : null;
+    }
+}
+
+@endphp
+
+<div
+    class="sr-print-wrapper"
+    style="{{ $pdfMode ? 'width:100%;margin:0;padding:0;' : '' }}"
+>
+
+    {{-- TOOLBAR --}}
+
+    @if (! $pdfMode)
+
+        <div class="sr-toolbar">
+
+            <div>
+                <div class="toolbar-label">STORE REQUEST DOCUMENT</div>
+                <div class="toolbar-number">{{ $documentNumber }}</div>
+            </div>
+
+            <div class="toolbar-actions">
+
+                <a href="{{ \App\Filament\Resources\StoreRequests\StoreRequestResource::getUrl('view', ['record' => $record]) }}"
+                   class="toolbar-button">
+                    Back
+                </a>
+
+                <button type="button"
+                        onclick="window.print()"
+                        class="toolbar-button">
+                    Print
+                </button>
+
+                <a href="{{ route('admin.store-requests.print.pdf', ['record' => $record->getKey()]) }}"
+                   class="toolbar-button toolbar-primary">
+                    Export PDF
+                </a>
+
+            </div>
+
+        </div>
+
+    @endif
+
+    {{-- DOCUMENT --}}
+
+    <div class="sr-document{{ $pdfMode ? ' sr-document-pdf' : '' }}">
+
+
+        {{-- COMPANY HEADER --}}
+
+        <div class="company-header-shell">
+            <table class="company-header">
+                <tr>
+                    <td class="company-logo">
+                        @if ($logoSrc)
+                            <img src="{{ $logoSrc }}" alt="Company Logo">
+                        @endif
+                    </td>
+
+                    <td class="company-divider-cell">
+                        <div class="company-divider"></div>
+                    </td>
+
+                    <td class="company-information">
+                        <div class="company-name">
+                            {{ $company['name'] }}
+                        </div>
+
+                        <div class="company-tagline">
+                            {{ $company['tagline'] }}
+                        </div>
+
+                        <div class="company-service">
+                            {{ $company['service'] }}
+                        </div>
+
+                        <div class="company-contact">
+                            <span>Jl. POJ Kalimalang.Kp. Pekopen RT 04/01 No.12.Tambun.Bekasi 17510 - Indoensia</span>
+                            <span>Phone: (62-21)883 35710</span>
+                            <span>Fax: (62-21)883 35711</span>
+                        </div>
+                    </td>
+
+                    <td class="document-heading">
+                        <div class="document-title">
+                            STORE REQUEST
+                        </div>
+
+                        <div class="document-meta">
+                            <span class="meta-label">Number</span>
+                            <span class="meta-separator">:</span>
+                            <strong>{{ $documentNumber }}</strong>
+                        </div>
+
+                        <div class="document-meta status-row">
+                            <span class="meta-label">Status</span>
+                            <span class="meta-separator">:</span>
+                            <strong class="document-status">
+                                {{ $documentStatus }}
+                            </strong>
+                        </div>
+                    </td>
+                </tr>
+            </table>
+        </div>
+
+
+        {{-- A. REQUEST & ORGANIZATION INFORMATION --}}
+
+        <div class="information-panels">
+
+            {{-- REQUEST INFORMATION --}}
+
+            <section class="information-panel">
+                <div class="information-panel-heading">
+                    <span class="panel-icon">▤</span>
+                    <span>REQUEST INFORMATION</span>
+                </div>
+
+                <div class="information-panel-body">
+
+                    <div class="information-row">
+                        <div class="information-label">Request Date</div>
+                        <div class="information-separator">:</div>
+                        <div class="information-value">{{ $documentDate }}</div>
+                    </div>
+
+                    <div class="information-row">
+                        <div class="information-label">Required Date</div>
+                        <div class="information-separator">:</div>
+                        <div class="information-value">{{ $requiredDate }}</div>
+                    </div>
+
+                    <div class="information-row">
+                        <div class="information-label">Requester</div>
+                        <div class="information-separator">:</div>
+                        <div class="information-value">{{ $requester }}</div>
+                    </div>
+
+                    <div class="information-row">
+                        <div class="information-label">Priority</div>
+                        <div class="information-separator">:</div>
+                        <div class="information-value">{{ $priority }}</div>
+                    </div>
+
+<!--                     <div class="information-row">
+                        <div class="information-label">Remarks</div>
+                        <div class="information-separator">:</div>
+                        <div class="information-value">{{ $purpose }}</div>
+                    </div -->
+
+                </div>
+            </section>
+
+            {{-- ORGANIZATION INFORMATION --}}
+
+            <section class="information-panel">
+                <div class="information-panel-heading">
+                    <span class="panel-icon">♧</span>
+                    <span>ORGANIZATION INFORMATION</span>
+                </div>
+
+                <div class="information-panel-body">
+
+                    <div class="information-row">
+                        <div class="information-label">Branch</div>
+                        <div class="information-separator">:</div>
+                        <div class="information-value">
+                            {{ $record->warehouse?->branch?->branch_name ?? '-' }}
+                        </div>
+                    </div>
+
+                    <div class="information-row">
+                        <div class="information-label">Department</div>
+                        <div class="information-separator">:</div>
+                        <div class="information-value">{{ $department }}</div>
+                    </div>
+
+                    <div class="information-row">
+                        <div class="information-label">Warehouse</div>
+                        <div class="information-separator">:</div>
+                        <div class="information-value">{{ $warehouse }}</div>
+                    </div>
+
+                    <div class="information-row">
+                        <div class="information-label">Company</div>
+                        <div class="information-separator">:</div>
+                        <div class="information-value">
+                            {{ $record->company?->company_name ?? $record->company?->name ?? '-' }}
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+        </div>
+
+        {{-- REQUESTED MATERIAL --}}
+
+        
+        <div class="section-title material-section-title">
+            <svg class="material-section-icon"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 3L3 8L12 13L21 8L12 3Z"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      stroke-linejoin="round"/>
+                <path d="M3 12L12 17L21 12"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      stroke-linejoin="round"/>
+                <path d="M3 16L12 21L21 16"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      stroke-linejoin="round"/>
+            </svg>
+
+            <span>STORE REQUEST ITEMS</span>
+        </div>
+
+        <table class="data-table material-table">
+    <thead>
+        <tr>
+            <th style="width:4%">No.</th>
+            <th style="width:42%">Item Name / Description</th>
+            <th style="width:6%">UOM</th>
+            <th style="width:10%">Qty On Hand</th>
+            <th style="width:12%">Request Qty</th>
+            <th style="width:12%">Approved Qty</th>
+            <th style="width:12%">Issued Qty</th>
+            <th style="width:12%">Out. Qty</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        @forelse ($record->items as $index => $item)
+            <tr>
+                <td class="center">{{ $index + 1 }}</td>
+
+                <td class="item-description-cell">
+                    <strong>{{ $item->item?->item_code ?? '-' }}</strong>
+                    <div>
+                        <strong>{{ $item->item?->item_name ?? '-' }}</strong>
+                    </div>
+                    @if (filled($item->remarks))
+                        <div class="item-remarks-cell">
+                            {{ $item->remarks }}
+                        </div>
+                    @endif
+                </td>
+
+                <td class="center">
+                    {{ $item->uom?->uom_code ?? '-' }}
+                </td>
+                <td class="number">
+                    {{ number_format((float) $item->qty_on_hand_snapshot, 0, ',', '.') }}
+                </td>
+
+                <td class="number">
+                    {{ number_format((float) $item->request_qty, 0, ',', '.') }}
+                </td>
+
+                <td class="number">
+                    {{ $isApproved
+                        ? number_format((float) $item->request_qty, 0, ',', '.')
+                        : '-' }}
+                </td>
+
+                <td class="number">
+                    {{ $isApproved
+                        ? number_format((float) $item->issued_qty, 0, ',', '.')
+                        : '-' }}
+                </td>
+
+                <td class="number">
+                    {{ $isApproved
+                        ? number_format((float) $item->outstanding_qty, 0, ',', '.')
+                        : '-' }}
+                </td>
+            </tr>
+        @empty
+            <tr>
+                <td colspan="8" class="center">No material items found.</td>
+            </tr>
+        @endforelse
+    </tbody>
+</table>
+
+        {{-- NOTES & FULFILLMENT SUMMARY --}}
+
+        @php
+            $totalRequestQty = $record->items->sum(
+                fn ($item) => (float) $item->request_qty
+            );
+
+            $totalApprovedQty = $isApproved ? $totalRequestQty : 0;
+
+            $totalIssuedQty = $isApproved
+                ? $record->items->sum(fn ($item) => (float) $item->issued_qty)
+                : 0;
+
+            $totalOutstandingQty = $isApproved
+                ? $record->items->sum(fn ($item) => (float) $item->outstanding_qty)
+                : 0;
+        @endphp
+
+        <div class="sr-summary-grid">
+
+            {{-- NOTES --}}
+            <section class="sr-notes-panel">
+                <div class="sr-notes-heading">
+                    <svg class="sr-summary-icon"
+                         viewBox="0 0 24 24"
+                         fill="none"
+                         xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="12" cy="12" r="9"
+                                stroke="currentColor"
+                                stroke-width="2"/>
+                        <path d="M12 11V16"
+                              stroke="currentColor"
+                              stroke-width="2"
+                              stroke-linecap="round"/>
+                        <circle cx="12" cy="7.5" r="1"
+                                fill="currentColor"/>
+                    </svg>
+
+                    <strong>Notes:</strong>
+                </div>
+
+                <div class="sr-notes-content">
+                    {{ $purpose }}
+                </div>
+            </section>
+
+            {{-- FULFILLMENT SUMMARY --}}
+            <section class="sr-fulfillment-panel">
+
+                <div class="sr-fulfillment-heading">
+                    <svg class="sr-summary-icon"
+                         viewBox="0 0 24 24"
+                         fill="none"
+                         xmlns="http://www.w3.org/2000/svg">
+                        <path d="M12 3L3 8L12 13L21 8L12 3Z"
+                              stroke="currentColor"
+                              stroke-width="1.8"
+                              stroke-linejoin="round"/>
+                        <path d="M3 12L12 17L21 12"
+                              stroke="currentColor"
+                              stroke-width="1.8"
+                              stroke-linejoin="round"/>
+                        <path d="M3 16L12 21L21 16"
+                              stroke="currentColor"
+                              stroke-width="1.8"
+                              stroke-linejoin="round"/>
+                    </svg>
+
+                    <strong>Fulfillment<br>Summary</strong>
+                </div>
+
+                <div class="sr-fulfillment-metric">
+                    <span>Requested Qty</span>
+                    <strong>{{ number_format($totalRequestQty, 0, ',', '.') }}</strong>
+                </div>
+
+                <div class="sr-fulfillment-metric">
+                    <span>Approved Qty</span>
+                    <strong>{{ $isApproved ? number_format($totalApprovedQty, 0, ',', '.') : '-' }}</strong>
+                </div>
+
+                <div class="sr-fulfillment-metric">
+                    <span>Issued Qty</span>
+                    <strong>{{ $isApproved ? number_format($totalIssuedQty, 0, ',', '.') : '-' }}</strong>
+                </div>
+
+                <div class="sr-fulfillment-metric sr-outstanding-metric">
+                    <span>Out.Qty</span>
+                    <strong>{{ $isApproved ? number_format($totalOutstandingQty, 0, ',', '.') : '-' }}</strong>
+                </div>
+
+            </section>
+
+        </div>
+
+        {{-- C. APPROVAL & RELEASE --}}
+
+        <div class="section-title material-section-title approval-section-title">
+    <svg class="material-section-icon"
+         viewBox="0 0 24 24"
+         fill="none"
+         xmlns="http://www.w3.org/2000/svg">
+        <path d="M8 4H6C4.9 4 4 4.9 4 6V20H20V6C20 4.9 19.1 4 18 4H16"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linejoin="round"/>
+        <path d="M9 3H15V6H9V3Z"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linejoin="round"/>
+        <path d="M8 11L10 13L14 9"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"/>
+        <path d="M8 17H16"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"/>
+    </svg>
+
+    <span>APPROVAL &amp; RELEASE</span>
+</div>
+
+        <div class="approval-card-grid">
+            @if ($approvalTransaction && $approvalTransaction->steps->isNotEmpty())
+                @foreach ($approvalTransaction->steps->sortBy('approval_level') as $step)
+                    <section class="approval-card">
+                        <div class="approval-card-heading">
+                            APPROVAL LEVEL {{ $step->approval_level }}
+                        </div>
+
+                        <div class="approval-card-role">
+                            {{ $step->role_name ?? $step->role?->name ?? 'Approver' }}
+                        </div>
+
+                        <div class="approval-card-field">
+                            <span>Approver</span>
+                            <strong>{{ $step->approver?->name ?? '-' }}</strong>
+                        </div>
+
+                        <div class="approval-card-field">
+                            <span>Decision</span>
+                            <strong>{{ strtoupper((string) ($step->action ?? $step->status ?? 'PENDING')) }}</strong>
+                        </div>
+
+                        <div class="approval-card-field">
+                            <span>Date / Time</span>
+                            <strong>{{ $step->acted_at?->format('d M Y H:i') ?? '-' }}</strong>
+                        </div>
+                    </section>
+                @endforeach
+            @else
+                <div class="empty-message">
+                    No approval transaction found.
+                </div>
+            @endif
+        </div>
+
+        {{-- D. GOODS ISSUE & RECIPIENT CONFIRMATION --}}
+
+        <div class="section-title material-section-title">
+    <svg class="material-section-icon" viewBox="0 0 24 24"
+         fill="none" stroke="currentColor" stroke-width="1.8"
+         stroke-linecap="round" stroke-linejoin="round"
+         aria-hidden="true">
+        <path d="M3 10.5 12 4l9 6.5"/>
+        <path d="M5 9.5V20h14V9.5"/>
+        <path d="M9 20v-6h6v6"/>
+        <path d="M8 10h.01M16 10h.01"/>
+    </svg>
+    <span>RECIPIENT CONFIRMATION</span>
+</div>
+
+        @php
+    $goodsIssueItemSummary = collect($goodsIssues)
+        ->flatMap(function ($goodsIssue) {
+            return $goodsIssue->items->map(function ($giItem) use ($goodsIssue) {
+                $groupKey = $giItem->store_request_item_id
+                    ? 'sr-item-' . $giItem->store_request_item_id
+                    : 'item-' . $giItem->item_id . '-uom-' . $giItem->uom_id;
+
+                return [
+                    'group_key' => $groupKey,
+                    'item_code' => $giItem->item?->item_code ?? '-',
+                    'item_name' => $giItem->item?->item_name ?? '-',
+                    'uom_code' => $giItem->uom?->uom_code ?? '-',
+                    'issued_qty' => $goodsIssue->status === \App\Models\GoodsIssue::STATUS_COMPLETED
+                        ? (float) $giItem->issue_qty
+                        : 0,
+                    'gi_no' => $goodsIssue->gi_no ?? '-',
+                ];
+            });
+        })
+        ->groupBy('group_key')
+        ->map(function ($rows) {
+            $first = $rows->first();
+
+            return [
+                'item_code' => $first['item_code'],
+                'item_name' => $first['item_name'],
+                'uom_code' => $first['uom_code'],
+                'issued_qty' => $rows->sum('issued_qty'),
+                'gi_numbers' => $rows->pluck('gi_no')->filter()->unique()->values()->all(),
+            ];
+        })
+        ->values();
+@endphp
+
+{{-- INDIVIDUAL GI TRANSACTION AND RECIPIENT HISTORY --}}
+
+@forelse ($goodsIssues as $giIndex => $goodsIssue)
+
+    <div class="gi-block">
+
+        <table class="gi-header">
+            <tr>
+                <td>
+                    <strong>GI Number:</strong>
+                    {{ $goodsIssue->gi_no ?? '-' }}
+                </td>
+                <td>
+                    <strong>GI Date:</strong>
+                    {{ $goodsIssue->gi_date?->format('d M Y') ?? '-' }}
+                </td>
+                <td>
+                    <strong>Status:</strong>
+                    {{ $goodsIssue->status }}
+                </td>
+            </tr>
+        </table>
+
+        <table class="recipient-table">
+            <tr>
+                <td class="recipient-details">
+                    <div>
+                        <strong>Recipient Name:</strong>
+                        {{ $goodsIssue->recipient_name ?? '-' }}
+                    </div>
+                    <div>
+                        <strong>Employee Identifier:</strong>
+                        {{ $goodsIssue->recipient_identifier ?? '-' }}
+                    </div>
+                    <div>
+                        <strong>Receipt Confirmed:</strong>
+                        {{ $goodsIssue->receipt_confirmed_at?->format('d M Y H:i:s') ?? '-' }}
+                    </div>
+                </td>
+
+                <td class="signature-cell">
+                    <strong>Recipient Signature</strong>
+
+                    @php
+                        $signature = $signatureSource($goodsIssue);
+                    @endphp
+
+                    @if ($signature)
+                        <img src="{{ $signature }}"
+                             class="signature-image"
+                             alt="Recipient Signature">
+                    @else
+                        <div class="signature-empty">
+                            Signature unavailable
+                        </div>
+                    @endif
+                </td>
+            </tr>
+        </table>
+
+    </div>
+
+@empty
+
+    <div class="empty-message">
+        No Goods Issue documents linked to this Store Request.
+    </div>
+
+@endforelse
+
+        {{-- E. DOCUMENT CONTROL --}}
+
+        <div class="section-title material-section-title">
+    <svg class="material-section-icon" viewBox="0 0 24 24"
+         fill="none" stroke="currentColor" stroke-width="1.8"
+         stroke-linecap="round" stroke-linejoin="round"
+         aria-hidden="true">
+        <path d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/>
+        <path d="M14 3v5h5"/>
+        <path d="m9 15 2 2 4-4"/>
+    </svg>
+    <span>DOCUMENT CONTROL</span>
+</div>
+
+        <table class="control-table verification-control-table">
+            <tr>
+                {{-- QR CODE --}}
+                <td class="verification-qr-cell">
+                    @if ($verificationQr)
+                        <div class="verification-qr">
+                            {!! $verificationQr !!}
+                        </div>
+                    @endif
+                </td>
+
+                {{-- DOCUMENT NUMBER --}}
+                <td>
+                    <strong>Document Number</strong>
+                    <div>{{ $documentNumber }}</div>
+                </td>
+
+                {{-- PRINTED ON --}}
+                <td>
+                    <strong>Printed On</strong>
+                    <div>{{ $printedAt }}</div>
+                </td>
+
+                {{-- SYSTEM --}}
+                <td>
+                    <strong>System</strong>
+                    <div>Nexus ERP 2.0</div>
+                </td>
+            </tr>
+        </table>
+
+    </div>
+</div>
+
+<style>
+
+    @if (! $pdfMode && ! empty($poppinsFonts[400]))
+    @font-face {
+        font-family: 'Poppins';
+        font-style: normal;
+        font-weight: 400;
+        src: url('{{ $poppinsFonts[400] }}') format('truetype');
+    }
+    @endif
+
+    @if (! $pdfMode && ! empty($poppinsFonts[500]))
+    @font-face {
+        font-family: 'Poppins';
+        font-style: normal;
+        font-weight: 500;
+        src: url('{{ $poppinsFonts[500] }}') format('truetype');
+    }
+    @endif
+
+    @if (! $pdfMode && ! empty($poppinsFonts[600]))
+    @font-face {
+        font-family: 'Poppins';
+        font-style: normal;
+        font-weight: 600;
+        src: url('{{ $poppinsFonts[600] }}') format('truetype');
+    }
+    @endif
+
+    @if (! $pdfMode && ! empty($poppinsFonts[700]))
+    @font-face {
+        font-family: 'Poppins';
+        font-style: normal;
+        font-weight: 700;
+        src: url('{{ $poppinsFonts[700] }}') format('truetype');
+    }
+    @endif
+
+    .sr-print-wrapper {
+        color: #1e293b;
+        font-family: 'Poppins', sans-serif;
+        font-size: 10px;
+        font-weight: 400;
+    }
+
+    .sr-print-wrapper *,
+    .sr-print-wrapper *::before,
+    .sr-print-wrapper *::after {
+        font-family: 'Poppins', sans-serif;
+    }
+
+    /* DomPDF: use its bundled font; never register Base64 Poppins here. */
+    .sr-document-pdf,
+    .sr-document-pdf * {
+        font-family: 'DejaVu Sans', sans-serif !important;
+    }
+
+    .sr-toolbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+        padding: 13px 16px;
+        background: #fff;
+        border: 1px solid #dbe2ea;
+        border-radius: 9px;
+    }
+
+    .toolbar-label {
+        color: #64748b;
+        font-size: 9px;
+        font-weight: bold;
+        letter-spacing: 1px;
+    }
+
+    .toolbar-number {
+        margin-top: 4px;
+        font-weight: bold;
+        font-size: 13px;
+    }
+
+    .toolbar-actions {
+        display: flex;
+        gap: 8px;
+    }
+
+    .toolbar-button {
+        display: inline-block;
+        padding: 9px 14px;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        background: #fff;
+        color: #334155;
+        text-decoration: none;
+        font-size: 11px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+    .toolbar-primary {
+        background: #17365d;
+        color: #fff;
+        border-color: #17365d;
+    }
+
+    .sr-document {
+        width: 210mm;
+        min-height: 297mm;
+        margin: auto;
+        padding: 12mm;
+        background: white;
+        border: 1px solid #e2e8f0;
+        box-sizing: border-box;
+    }
+
+
+    .company-header-shell {
+        width: 100%;
+        border: 1px solid #aebdcc;
+        border-radius: 8px;
+        padding: 7px;
+        box-sizing: border-box;
+        background: #fff;
+        margin-bottom: 12px;
+    }
+
+    .company-header {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
+    }
+
+    .company-logo {
+        width: 10%;
+        text-align: center;
+        vertical-align: middle;
+        padding: 5px;
+    }
+
+    .company-logo img {
+        display: block;
+        width: 68px;
+        max-width: 100%;
+        max-height: 65px;
+        object-fit: contain;
+        margin: auto;
+    }
+
+    .company-divider-cell {
+        width: 2%;
+        vertical-align: middle;
+        padding: 0;
+    }
+
+    .company-divider {
+        width: 2px;
+        height: 58px;
+        margin: auto;
+        background: #17365d;
+    }
+
+    .company-information {
+        width: 48%;
+        vertical-align: middle;
+        padding: 5px 10px;
+        color: #334155;
+    }
+
+    .company-name {
+        color: #17365d;
+        font-size: 15px;
+        font-weight: 700;
+        line-height: 1.35;
+    }
+
+    .company-tagline {
+        margin-top: 3px;
+        font-size: 8px;
+        line-height: 1.5;
+    }
+
+    .company-service {
+        font-size: 8px;
+        line-height: 1.5;
+    }
+
+    .company-contact {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 3px 10px;
+        margin-top: 4px;
+        font-size: 7px;
+        line-height: 1.5;
+    }
+
+    .document-heading {
+        width: 40%;
+        padding: 0;
+        vertical-align: middle;
+        border: 1px solid #aebdcc;
+        border-radius: 7px;
+        overflow: hidden;
+    }
+
+    .document-title {
+        padding: 6px 5px;
+        background: #174e6b;
+        color: #fff;
+        font-size: 17px;
+        font-weight: 700;
+        text-align: center;
+    }
+
+    .document-meta {
+        display: grid;
+        grid-template-columns: 65px 12px 1fr;
+        align-items: center;
+        padding: 5px 8px;
+        border-top: 1px solid #d5dee8;
+        font-size: 9px;
+    }
+
+    .meta-label {
+        font-weight: 700;
+    }
+
+    .meta-separator {
+        text-align: center;
+    }
+
+    .document-status {
+        display: inline-block;
+        color: #15803d;
+        font-weight: 700;
+        font-size: 9px;
+    }
+
+    .status-row {
+        background: #f8fafc;
+    }
+
+    .header-line {
+        display: none;
+    }
+
+
+    /* REQUEST & ORGANIZATION INFORMATION */
+
+    .information-panels {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        width: 100%;
+        margin: 12px 0 16px;
+        align-items: stretch;
+    }
+
+    .information-panel {
+        border: 1px solid #aebdcc;
+        border-radius: 7px;
+        overflow: hidden;
+        background: #fff;
+        min-width: 0;
+    }
+
+    .information-panel-heading {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        min-height: 30px;
+        padding: 6px 10px;
+        background: #dcecf8;
+        color: #17365d;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: .2px;
+    }
+
+    .panel-icon {
+        color: #174e6b;
+        font-size: 15px;
+        line-height: 1;
+    }
+
+    .information-panel-body {
+        padding: 3px 10px 5px;
+    }
+
+    .information-row {
+        display: grid;
+        grid-template-columns: 27% 12px minmax(0, 1fr);
+        align-items: start;
+        gap: 4px;
+        padding: 4px 0;
+        border-bottom: 1px solid #d5dee8;
+        font-size: 9px;
+        line-height: 1.45;
+    }
+
+    .information-row:last-child {
+        border-bottom: none;
+    }
+
+    .information-label {
+        font-weight: 700;
+        color: #1e293b;
+    }
+
+    .information-separator {
+        text-align: center;
+        font-weight: 600;
+    }
+
+    .information-value {
+        min-width: 0;
+        color: #1e293b;
+        overflow-wrap: anywhere;
+    }
+
+    .section-title {
+        margin-top: 16px;
+        margin-bottom: 7px;
+        padding: 7px 9px;
+        background: #17365d;
+        color: white;
+        font-weight: bold;
+        font-size: 10px;
+        letter-spacing: .3px;
+    }
+
+
+    /* REQUESTED MATERIAL SECTION HEADER */
+
+    .material-section-title {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 36px;
+        padding: 7px 12px;
+        background: linear-gradient(90deg, #dcecf8 0%, #c6e0f4 100%);
+        color: #17365d;
+        border: 1px solid #b8d3e8;
+        border-radius: 6px;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: .2px;
+    }
+
+    .material-section-icon {
+        width: 22px;
+        height: 22px;
+        flex-shrink: 0;
+        color: #174e6b;
+    }
+
+    .information-table,
+    .data-table,
+    .gi-header,
+    .recipient-table,
+    .control-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .information-table td {
+        padding: 6px 7px;
+        border: 1px solid #cbd5e1;
+        vertical-align: top;
+        line-height: 1.4;
+    }
+
+    .field-label {
+        width: 16%;
+        background: #f1f5f9;
+        font-weight: bold;
+    }
+
+    .field-value {
+        width: 34%;
+    }
+
+    .data-table {
+        font-size: 8px;
+    }
+
+    .data-table th {
+        padding: 7px 5px;
+        background: #17365d;
+        color: white;
+        border: 1px solid #17365d;
+        text-align: center;
+    }
+
+    .data-table td {
+        padding: 6px 5px;
+        border: 1px solid #cbd5e1;
+        vertical-align: top;
+        line-height: 1.4;
+    }
+
+    .center {
+        text-align: center;
+    }
+
+    .number {
+        text-align: right;
+        white-space: nowrap;
+    }
+
+
+    /* REQUESTED MATERIAL - PREVIEW ONLY */
+
+    .material-table {
+        width: 100%;
+        table-layout: fixed;
+        border-collapse: collapse;
+        font-size: 8.5px;
+        color: #1e293b;
+    }
+
+    .material-table thead {
+        display: table-header-group;
+    }
+
+    .material-table thead th {
+        padding: 9px 5px;
+        background: #17365d;
+        color: #ffffff;
+        border: 1px solid #17365d;
+        text-align: center;
+        vertical-align: middle;
+        font-size: 8px;
+        font-weight: 700;
+        line-height: 1.35;
+        overflow-wrap: break-word;
+    }
+
+    .material-table tbody td {
+        padding: 8px 6px;
+        border: 1px solid #cbd5e1;
+        vertical-align: middle;
+        line-height: 1.5;
+        background: #ffffff;
+    }
+
+    .material-table tbody tr:nth-child(even) td {
+        background: #f8fafc;
+    }
+
+    .material-table tbody tr {
+        page-break-inside: avoid;
+    }
+
+    .material-table tbody td:first-child {
+        text-align: center;
+        color: #475569;
+    }
+
+    .material-table tbody td:nth-child(2) {
+        overflow-wrap: anywhere;
+    }
+
+    .material-table tbody td:nth-child(2) strong {
+        display: block;
+        color: #17365d;
+        font-weight: 700;
+        margin-bottom: 2px;
+    }
+
+    .material-table tbody td:nth-child(2) div {
+        color: #334155;
+        font-weight: 400;
+    }
+
+    .material-table .center {
+        text-align: center;
+    }
+
+    .material-table .number {
+        text-align: right;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .gi-block {
+        margin-bottom: 12px;
+        page-break-inside: avoid;
+    }
+
+    .gi-header td {
+        padding: 7px;
+        background: #edf2f7;
+        border: 1px solid #cbd5e1;
+        font-size: 8px;
+    }
+
+    .recipient-table {
+        margin-top: 5px;
+        page-break-inside: avoid;
+    }
+
+    .recipient-table td {
+        padding: 8px;
+        border: 1px solid #cbd5e1;
+        vertical-align: top;
+    }
+
+    .recipient-details {
+        width: 65%;
+        line-height: 1.9;
+    }
+
+    .signature-cell {
+        width: 35%;
+        text-align: center;
+    }
+
+    .signature-image {
+        display: block;
+        max-width: 150px;
+        max-height: 65px;
+        margin: 8px auto 0;
+    }
+
+    .signature-empty {
+        margin-top: 15px;
+        color: #94a3b8;
+        font-style: italic;
+    }
+
+    .empty-message {
+        padding: 12px;
+        border: 1px solid #cbd5e1;
+        text-align: center;
+        color: #64748b;
+    }
+
+    .control-table td {
+        width: 33.33%;
+        padding: 8px;
+        border: 1px solid #cbd5e1;
+        text-align: center;
+        line-height: 1.6;
+    }
+
+    .document-disclaimer {
+        margin-top: 9px;
+        text-align: center;
+        color: #94a3b8;
+        font-size: 8px;
+        font-style: italic;
+        line-height: 1.5;
+    }
+
+    .material-table .item-code-cell {
+        color: #17365d;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+    }
+
+    .material-table .item-description-cell {
+        overflow-wrap: anywhere;
+    }
+
+    .material-table .item-description-cell strong {
+        display: block;
+        color: #17365d;
+        font-size: 8.5px;
+        font-weight: 700;
+        margin-bottom: 3px;
+    }
+
+    .material-table .item-description-cell div {
+        color: #64748b;
+        font-size: 7.5px;
+        font-weight: 400;
+        line-height: 1.45;
+    }
+
+    .material-table .item-remarks-cell {
+        color: #475569;
+        font-size: 7.5px;
+        overflow-wrap: anywhere;
+    }
+
+    /* NOTES & FULFILLMENT SUMMARY - COMPACT DESIGN */
+
+    .sr-summary-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: 12px;
+        margin-bottom: 16px;
+        page-break-inside: avoid;
+        align-items: stretch;
+    }
+
+    .sr-notes-panel {
+        display: flex;
+        flex-direction: column;
+        padding: 10px 12px;
+        border: 1px solid #cbddeb;
+        border-radius: 7px;
+        background: linear-gradient(100deg, #e8f3fc 0%, #f2f8fd 100%);
+        min-height: 72px;
+    }
+
+    .sr-notes-heading {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        color: #17365d;
+        font-size: 9px;
+        font-weight: 700;
+    }
+
+    .sr-summary-icon {
+        width: 22px;
+        height: 22px;
+        flex: 0 0 22px;
+        color: #174e6b;
+    }
+
+    .sr-notes-content {
+        padding: 5px 0 0 31px;
+        color: #334155;
+        font-size: 8px;
+        line-height: 1.6;
+        overflow-wrap: anywhere;
+    }
+
+    .sr-fulfillment-panel {
+        display: grid;
+        grid-template-columns: 1.15fr repeat(4, minmax(0, 1fr));
+        align-items: center;
+        border: 1px solid #cbddeb;
+        border-radius: 7px;
+        background: linear-gradient(100deg, #e8f3fc 0%, #f0fbf7 100%);
+        min-height: 72px;
+        overflow: hidden;
+    }
+
+    .sr-fulfillment-heading {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 9px;
+        color: #17365d;
+        font-size: 9px;
+        font-weight: 700;
+        line-height: 1.35;
+    }
+
+    .sr-fulfillment-metric {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        min-width: 0;
+        min-height: 42px;
+        padding: 5px 3px;
+        border-left: 1px solid #b8c9d8;
+        text-align: center;
+    }
+
+    .sr-fulfillment-metric span {
+        color: #334155;
+        font-size: 7px;
+        line-height: 1.3;
+    }
+
+    .sr-fulfillment-metric strong {
+        color: #0f172a;
+        font-size: 12px;
+        font-weight: 700;
+        line-height: 1.2;
+    }
+
+    .sr-outstanding-metric strong {
+        color: #15803d;
+    }
+
+    @media screen and (max-width: 700px) {
+        .sr-summary-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .sr-fulfillment-panel {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+
+        .sr-fulfillment-heading {
+            grid-column: 1 / -1;
+            border-bottom: 1px solid #cbddeb;
+        }
+    }
+    /* APPROVAL & RELEASE CARDS */
+    .approval-section-title {
+        margin-top: 14px;
+    }
+
+    .approval-card-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        margin-top: 9px;
+        margin-bottom: 14px;
+    }
+
+    .approval-card {
+        border: 1px solid #cbd5e1;
+        border-radius: 5px;
+        background: #ffffff;
+        overflow: hidden;
+        page-break-inside: avoid;
+    }
+
+    .approval-card-heading {
+        padding: 7px 9px;
+        background: #17365d;
+        color: #ffffff;
+        font-size: 7.5px;
+        font-weight: 700;
+        letter-spacing: .35px;
+    }
+
+    .approval-card-role {
+        padding: 8px 9px 5px;
+        color: #17365d;
+        font-size: 9px;
+        font-weight: 700;
+    }
+
+    .approval-card-field {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 4px 9px;
+        color: #64748b;
+        font-size: 7.5px;
+        border-bottom: 1px solid #f1f5f9;
+    }
+
+    .approval-card-field strong {
+        color: #334155;
+        text-align: right;
+        font-weight: 600;
+    }
+
+    .approval-card-remarks {
+        padding: 7px 9px;
+        color: #64748b;
+        font-size: 7.5px;
+    }
+
+    .approval-card-remarks div {
+        margin-top: 3px;
+        color: #334155;
+        line-height: 1.5;
+        overflow-wrap: anywhere;
+    }
+
+    @media screen and (max-width: 700px) {
+        .sr-summary-grid,
+        .approval-card-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @page {
+        size: A4 portrait;
+        margin: 0;
+    }
+
+    @media print {
+
+        body {
+            background: white !important;
+        }
+
+        nav,
+        header,
+        aside,
+        .fi-sidebar,
+        .fi-topbar,
+        .fi-header,
+        .fi-breadcrumbs,
+        .sr-toolbar {
+            display: none !important;
+        }
+
+        .fi-main {
+            padding: 0 !important;
+        }
+
+        .sr-document {
+            width: 210mm;
+            min-height: 297mm;
+            margin: 0;
+            padding: 12mm;
+            border: none;
+            box-shadow: none;
+        }
+
+        * {
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+    }
+
+    @media screen {
+
+        .sr-document {
+            box-shadow: 0 2px 12px rgba(15, 23, 42, .10);
+        }
+    }
+
+    .verification-control-table {
+        width: 100%;
+        table-layout: fixed;
+        border-collapse: collapse;
+    }
+
+    .verification-control-table .verification-qr-cell {
+        width: 9%;
+        padding: 3px;
+        vertical-align: middle;
+        text-align: center;
+    }
+
+    .verification-control-table td:not(.verification-qr-cell) {
+        width: 30.33%;
+        padding: 8px 5px;
+        text-align: center;
+        vertical-align: middle;
+    }
+
+    .verification-qr {
+        width: 58px;
+        height: 58px;
+        margin: 0 auto;
+    }
+
+    .verification-qr svg {
+        display: block;
+        width: 58px;
+        height: 58px;
+    }    
+
+
+
+    /* ==========================================================
+       DOMPDF EXPORT OVERRIDES
+       Keep the Preview appearance while avoiding CSS Grid/Flexbox,
+       which DomPDF does not render consistently.
+       ========================================================== */
+    .sr-document-pdf {
+        display: block !important;
+        width: 210mm !important;
+        max-width: 210mm !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 10mm !important;
+        border: 0 !important;
+        box-sizing: border-box !important;
+        background: #ffffff !important;
+        font-family: 'DejaVu Sans', sans-serif !important;
+        font-size: 8px !important;
+    }
+
+    .sr-document-pdf .company-header-shell,
+    .sr-document-pdf .information-panel,
+    .sr-document-pdf .sr-notes-panel,
+    .sr-document-pdf .sr-fulfillment-panel,
+    .sr-document-pdf .approval-card {
+        border-radius: 0 !important;
+        box-shadow: none !important;
+    }
+
+    .sr-document-pdf .company-header-shell {
+        padding: 6px !important;
+        margin-bottom: 8px !important;
+        border: 1px solid #aebdcc !important;
+    }
+
+    .sr-document-pdf .company-header { width: 100% !important; table-layout: fixed !important; }
+    .sr-document-pdf .company-logo { width: 12% !important; }
+    .sr-document-pdf .company-logo img { width: 54px !important; max-height: 52px !important; }
+    .sr-document-pdf .company-information { width: 48% !important; padding: 3px 6px !important; }
+    .sr-document-pdf .company-name { font-size: 10px !important; }
+    .sr-document-pdf .company-tagline,
+    .sr-document-pdf .company-service { font-size: 6px !important; }
+    .sr-document-pdf .company-contact { display: block !important; font-size: 5px !important; }
+    .sr-document-pdf .document-heading { width: 40% !important; }
+    .sr-document-pdf .document-title { font-size: 12px !important; padding: 6px 4px !important; }
+    .sr-document-pdf .document-meta { display: block !important; padding: 4px 5px !important; font-size: 6px !important; }
+    .sr-document-pdf .meta-label { display: inline-block !important; width: 42px !important; }
+    .sr-document-pdf .meta-separator { display: inline-block !important; width: 8px !important; }
+
+    .sr-document-pdf .information-panels,
+    .sr-document-pdf .sr-summary-grid,
+    .sr-document-pdf .approval-card-grid {
+        display: table !important;
+        width: 100% !important;
+        table-layout: fixed !important;
+        border-collapse: separate !important;
+        border-spacing: 7px 0 !important;
+        margin: 8px -7px 10px !important;
+    }
+    .sr-document-pdf .information-panel,
+    .sr-document-pdf .sr-notes-panel,
+    .sr-document-pdf .sr-fulfillment-panel,
+    .sr-document-pdf .approval-card {
+        display: table-cell !important;
+        width: 50% !important;
+        vertical-align: top !important;
+        min-width: 0 !important;
+    }
+    .sr-document-pdf .information-panel { border: 1px solid #aebdcc !important; }
+    .sr-document-pdf .information-panel-heading {
+        display: block !important;
+        min-height: 0 !important;
+        padding: 6px 8px !important;
+        background: #dcecf8 !important;
+        color: #17365d !important;
+        font-size: 7px !important;
+    }
+    .sr-document-pdf .information-panel-body { padding: 3px 7px !important; }
+    .sr-document-pdf .information-row {
+        display: block !important;
+        padding: 3px 0 !important;
+        font-size: 6.5px !important;
+        line-height: 1.35 !important;
+    }
+    .sr-document-pdf .information-label { display: inline-block !important; width: 31% !important; }
+    .sr-document-pdf .information-separator { display: inline-block !important; width: 5% !important; }
+    .sr-document-pdf .information-value { display: inline-block !important; width: 62% !important; }
+
+    .sr-document-pdf .material-section-title {
+        display: block !important;
+        min-height: 0 !important;
+        margin: 9px 0 5px !important;
+        padding: 6px 8px !important;
+        background: #cfe4f3 !important;
+        border: 1px solid #b8d3e8 !important;
+        color: #17365d !important;
+        font-size: 8px !important;
+    }
+    .sr-document-pdf .material-section-icon { width: 14px !important; height: 14px !important; vertical-align: middle !important; }
+    .sr-document-pdf .material-table { width: 100% !important; table-layout: fixed !important; font-size: 6px !important; }
+    .sr-document-pdf .material-table th { padding: 6px 3px !important; font-size: 5.5px !important; background: #17365d !important; color: #fff !important; }
+    .sr-document-pdf .material-table td { padding: 5px 3px !important; font-size: 6px !important; }
+    .sr-document-pdf .material-table td strong { font-size: 6px !important; }
+    .sr-document-pdf .material-table td div { font-size: 5.5px !important; }
+
+    .sr-document-pdf .sr-summary-grid { margin-top: 8px !important; margin-bottom: 10px !important; }
+    .sr-document-pdf .sr-notes-panel,
+    .sr-document-pdf .sr-fulfillment-panel {
+        min-height: 52px !important;
+        padding: 7px !important;
+        border: 1px solid #cbddeb !important;
+        background: #edf6fb !important;
+    }
+    .sr-document-pdf .sr-notes-heading,
+    .sr-document-pdf .sr-fulfillment-heading { display: block !important; font-size: 7px !important; }
+    .sr-document-pdf .sr-summary-icon { width: 15px !important; height: 15px !important; vertical-align: middle !important; }
+    .sr-document-pdf .sr-notes-content { padding: 4px 0 0 20px !important; font-size: 6px !important; }
+    .sr-document-pdf .sr-fulfillment-panel { background: #eff8f5 !important; }
+    .sr-document-pdf .sr-fulfillment-heading { display: table-cell !important; width: 25% !important; vertical-align: middle !important; padding: 4px !important; }
+    .sr-document-pdf .sr-fulfillment-metric { display: table-cell !important; width: 18.75% !important; vertical-align: middle !important; padding: 4px 2px !important; border-left: 1px solid #b8c9d8 !important; }
+    .sr-document-pdf .sr-fulfillment-metric span { display: block !important; font-size: 5px !important; }
+    .sr-document-pdf .sr-fulfillment-metric strong { display: block !important; font-size: 9px !important; }
+
+    .sr-document-pdf .approval-card-grid { margin-top: 6px !important; margin-bottom: 10px !important; }
+    .sr-document-pdf .approval-card { border: 1px solid #cbd5e1 !important; background: #fff !important; }
+    .sr-document-pdf .approval-card-heading { padding: 5px 7px !important; background: #17365d !important; color: #fff !important; font-size: 6px !important; }
+    .sr-document-pdf .approval-card-role { padding: 6px 7px 3px !important; font-size: 7px !important; }
+    .sr-document-pdf .approval-card-field { display: block !important; padding: 3px 7px !important; font-size: 6px !important; }
+    .sr-document-pdf .approval-card-field span { display: inline-block !important; width: 35% !important; }
+    .sr-document-pdf .approval-card-field strong { display: inline-block !important; width: 63% !important; text-align: right !important; }
+
+    .sr-document-pdf .gi-block { margin-bottom: 7px !important; page-break-inside: avoid !important; }
+    .sr-document-pdf .gi-header,
+    .sr-document-pdf .recipient-table,
+    .sr-document-pdf .control-table { width: 100% !important; table-layout: fixed !important; border-collapse: collapse !important; }
+    .sr-document-pdf .gi-header td { padding: 6px !important; background: #edf2f7 !important; border: 1px solid #cbd5e1 !important; font-size: 6px !important; }
+    .sr-document-pdf .recipient-table { margin-top: 4px !important; }
+    .sr-document-pdf .recipient-table td { padding: 7px !important; border: 1px solid #cbd5e1 !important; font-size: 6px !important; }
+    .sr-document-pdf .recipient-details { width: 65% !important; line-height: 1.8 !important; }
+    .sr-document-pdf .signature-cell { width: 35% !important; }
+    .sr-document-pdf .signature-image { max-width: 105px !important; max-height: 45px !important; }
+    .sr-document-pdf .control-table td { padding: 6px !important; border: 1px solid #cbd5e1 !important; font-size: 6px !important; }
+    .sr-document-pdf .verification-control-table .verification-qr-cell { width: 17% !important; }
+    .sr-document-pdf .verification-qr svg { width: 52px !important; height: 52px !important; }
+    .sr-document-pdf .document-disclaimer { font-size: 5px !important; }
+    .sr-document-pdf .section-title { background: #cfe4f3 !important; color: #17365d !important; }
+
+    .sr-document-pdf .approval-card,
+    .sr-document-pdf .information-panel,
+    .sr-document-pdf .sr-notes-panel,
+    .sr-document-pdf .sr-fulfillment-panel,
+    .sr-document-pdf .recipient-table,
+    .sr-document-pdf .control-table,
+    .sr-document-pdf .material-table tr {
+        page-break-inside: avoid !important;
+    }
+
+
+    /*
+     * DOMPDF CELL-MAP SAFETY OVERRIDES
+     * Do not emulate HTML table layout with generic DIV elements.
+     * DomPDF can fail while building its cell map for anonymous table rows.
+     * Keep these sections in normal block flow for stable PDF rendering.
+     */
+    .sr-document-pdf .information-panels,
+    .sr-document-pdf .sr-summary-grid,
+    .sr-document-pdf .approval-card-grid {
+        display: block !important;
+        width: 100% !important;
+        margin: 8px 0 10px !important;
+        border: 0 !important;
+        border-spacing: 0 !important;
+        table-layout: auto !important;
+    }
+
+    .sr-document-pdf .information-panel,
+    .sr-document-pdf .sr-notes-panel,
+    .sr-document-pdf .sr-fulfillment-panel,
+    .sr-document-pdf .approval-card {
+        display: block !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        margin: 0 0 7px 0 !important;
+        vertical-align: top !important;
+        box-sizing: border-box !important;
+    }
+
+    .sr-document-pdf .sr-fulfillment-heading,
+    .sr-document-pdf .sr-fulfillment-metric {
+        display: block !important;
+        width: auto !important;
+        padding: 4px 2px !important;
+        border-left: 0 !important;
+    }
+
+    .sr-document-pdf .information-panel,
+    .sr-document-pdf .sr-notes-panel,
+    .sr-document-pdf .sr-fulfillment-panel,
+    .sr-document-pdf .approval-card {
+        page-break-inside: avoid !important;
+    }
+
+    @page { size: A4 portrait; margin: 0; }
+
+</style>
+

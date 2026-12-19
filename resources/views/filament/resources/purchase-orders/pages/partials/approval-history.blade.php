@@ -198,7 +198,7 @@
     }
 </style>
 
-<div class="po-approval-card">
+<div class="po-approval-card po-edit-approval-card">
 
     {{-- SECTION HEADER --}}
     <div class="po-approval-titlebar">

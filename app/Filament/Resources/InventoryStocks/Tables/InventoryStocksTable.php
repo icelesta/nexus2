@@ -295,18 +295,6 @@ class InventoryStocksTable
                 'md' => 3,
                 'xl' => 6,
             ])
-            ->filtersApplyAction(
-                fn ($action) => $action
-                    ->label('Apply Filters')
-                    ->color('primary')
-                    ->icon('heroicon-o-funnel')
-            )
-            ->filtersRemoveAllAction(
-                fn ($action) => $action
-                    ->label('Clear Filters')
-                    ->color('gray')
-                    ->icon('heroicon-o-x-mark')
-            )
 
             ->recordActions([])
             ->toolbarActions([])

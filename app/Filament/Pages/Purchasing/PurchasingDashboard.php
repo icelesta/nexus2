@@ -39,7 +39,7 @@ class PurchasingDashboard extends Page
     /**
      * Remove Filament Default Heading
      */
-    protected static ?string $title = '';
+    protected static ?string $title = 'Purchasing Dashboard';
 
     protected string $view = 'filament.pages.purchasing.purchasing-dashboard';
 

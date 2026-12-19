@@ -228,16 +228,19 @@ class PurchaseOrdersTable
 
                 TextColumn::make('document_no')
                     ->label('PO Number')
+                    ->weight('bold')
                     ->searchable()
                     ->sortable(),
 
                 TextColumn::make('supplier.supplier_name')
                     ->label('Supplier')
+                    ->weight('bold')
                     ->searchable()
                     ->sortable(),
 
-                TextColumn::make('company.company_name')
-                    ->label('Company')
+                TextColumn::make('branch.branch_name')
+                    ->label('Branch')
+                    ->weight('bold')
                     ->searchable()
                     ->sortable(),
 
@@ -258,6 +261,7 @@ class PurchaseOrdersTable
 
                 TextColumn::make('grand_total')
                     ->label('Grand Total')
+                    ->weight('bold')
                     ->money('IDR')
                     ->alignEnd()
                     ->sortable(),

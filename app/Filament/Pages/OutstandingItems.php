@@ -182,6 +182,7 @@ class OutstandingItems extends Page
             'totalLines' => $totalLines,
             'totalOutstanding' => $totalOutstanding,
             'totalDocuments' => $totalDocuments,
+            'paginationPageOptions' => ['10', '25', '50', '100', 'all'],
         ];
     }
 

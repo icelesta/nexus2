@@ -467,10 +467,13 @@
             </table>
         </div>
 
-
         {{-- PAGINATION --}}
         <div class="border-t border-gray-100 px-5 py-4">
-            {{ $rows->links() }}
+            <x-filament::pagination
+                :paginator="$rows"
+                :page-options="$paginationPageOptions"
+                current-page-option-property="perPage"
+            />
         </div>
 
     </div>

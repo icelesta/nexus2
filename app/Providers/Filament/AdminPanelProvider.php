@@ -47,6 +47,7 @@ class AdminPanelProvider extends PanelProvider
 
             ->navigationGroups([
                 'Purchasing',
+                'Purchasing Control',
                 'Logistics',
                 'Inventory Control',
                 'Setup Master',
@@ -154,6 +155,18 @@ class AdminPanelProvider extends PanelProvider
                 )->render(),
             )
 
+            /*
+            |--------------------------------------------------------------------------
+            | SIDEBAR FOOTER - COPYRIGHT BESMINDO GROUP
+            |--------------------------------------------------------------------------
+            */
+
+            ->renderHook(
+                PanelsRenderHook::SIDEBAR_FOOTER,
+                fn (): string => view(
+                    'layouts.sidebar-footer'
+                )->render(),
+            )
 
             /*
             |--------------------------------------------------------------------------

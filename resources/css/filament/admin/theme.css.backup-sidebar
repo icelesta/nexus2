@@ -1,0 +1,3642 @@
+@import '../../../../vendor/filament/filament/resources/css/theme.css';
+
+/* Nexus 2.0 - Poppins Font Family */
+@font-face {
+    font-family: "Poppins";
+    src: url("../../../fonts/Poppins-Regular.ttf") format("truetype");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Poppins";
+    src: url("../../../fonts/Poppins-Medium.ttf") format("truetype");
+    font-weight: 500;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Poppins";
+    src: url("../../../fonts/Poppins-SemiBold.ttf") format("truetype");
+    font-weight: 600;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Poppins";
+    src: url("../../../fonts/Poppins-Bold.ttf") format("truetype");
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+}
+
+/* Nexus 2.0 - Global Filament Typography */
+html,
+body,
+.fi-body,
+.fi-layout,
+.fi-main,
+.fi-sidebar,
+.fi-topbar,
+.fi-modal,
+.fi-dropdown-panel,
+.fi-input-wrp,
+.fi-btn,
+.fi-ta,
+.fi-fo {
+    font-family: "Poppins", sans-serif !important;
+}
+
+@theme {
+    --font-sans: "Poppins", sans-serif;
+}
+
+/* Existing source declarations remain below */
+@source "../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php";
+@source "../../storage/framework/views/*.php";
+@source "../**/*.blade.php";
+@source "../**/*.js";
+
+
+@source '../../../../app/Filament/**/*';
+@source '../../../../resources/views/filament/**/*';
+
+
+/* Dashboard Full Width */
+
+.fi-main {
+    max-width: 100% !important;
+}
+
+.fi-page {
+    max-width: 100% !important;
+}
+
+.fi-page-content {
+    max-width: 100% !important;
+}
+
+.fi-wi {
+    width: 100% !important;
+}
+
+.fi-wi-widget {
+    width: 100% !important;
+}
+
+/* ==========================================
+   SIDEBAR GROUP TITLE
+========================================== */
+
+.fi-sidebar-group button span,
+.fi-sidebar-group-label {
+    text-transform: uppercase !important;
+    font-weight: 800 !important;
+    font-size: 11px !important;
+    letter-spacing: 0.12em;
+    color: #6b7280 !important;
+}
+
+/* ==========================================
+   NEXUS ERP SIDEBAR COMPACT
+========================================== */
+
+/* Jarak antar Group */
+.fi-sidebar-group {
+    margin-bottom: 0 !important;
+}
+
+/* Header Group */
+.fi-sidebar-group-label,
+.fi-sidebar-group button {
+    margin-bottom: 0 !important;
+    padding-bottom: 0 !important;
+}
+
+/* Container Group */
+.fi-sidebar-group-content {
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+}
+
+/* Jarak antar menu */
+.fi-sidebar-item {
+    margin-bottom: 0 !important;
+}
+
+/* Padding keseluruhan sidebar */
+.fi-sidebar-nav {
+    gap: 0.25rem !important;
+}
+
+/*
+|--------------------------------------------------------------------------
+| Nexus2 Menu Group Heading
+|--------------------------------------------------------------------------
+*/
+
+.fi-sidebar-group-label{
+
+    color:#c2410c !important;
+
+    font-weight:700;
+
+}
+
+/*
+|--------------------------------------------------------------------------
+| Sidebar Group
+|--------------------------------------------------------------------------
+*/
+
+.fi-sidebar-group{
+
+    margin-top:12px;
+
+}
+
+.fi-sidebar-group-label{
+
+    color:#ea580c !important;
+
+    font-weight:700;
+
+    letter-spacing:.12em;
+
+    text-transform:uppercase;
+
+}
+
+.fi-sidebar-item-label{
+
+    font-weight:500;
+
+}
+
+.fi-sidebar-item-active{
+
+    border-radius:10px;
+
+}
+
+
+/*
+|--------------------------------------------------------------------------
+| NEXUS ERP
+| Enterprise Image Hover Preview
+|--------------------------------------------------------------------------
+|
+| Golden Standard v2.0
+|
+| - Fix Filament clipping
+| - Hover always on top
+| - Enterprise shadow
+| - Smooth animation
+| - Ready for future Preview Card
+|
+*/
+
+/*--------------------------------------------------
+| Filament Table Overflow Fix
+--------------------------------------------------*/
+
+.fi-ta-content,
+.fi-ta-table,
+.fi-ta-table table,
+.fi-ta-record,
+.fi-ta-row,
+.fi-ta-cell,
+.fi-ta-image {
+    overflow: visible !important;
+}
+
+/*--------------------------------------------------
+| Stacking Context - UI Overlap Fix
+--------------------------------------------------*/
+
+/*
+ * Do not create a stacking context for every table row.
+ * This prevents hovered rows from unnecessarily covering
+ * floating menus, dropdowns and popovers.
+ *
+ * Business logic and table functionality are untouched.
+ */
+
+.fi-ta-row {
+    position: relative;
+    z-index: auto;
+}
+
+.fi-ta-row:hover {
+    z-index: auto;
+}
+
+/*--------------------------------------------------
+| Thumbnail
+--------------------------------------------------*/
+
+.fi-ta-image {
+
+    position: relative;
+
+    overflow: visible !important;
+
+}
+
+.fi-ta-image img {
+
+    display: block;
+
+    width: 42px;
+
+    height: 42px;
+
+    object-fit: cover;
+
+    border-radius: 8px;
+
+    cursor: zoom-in;
+
+    position: relative;
+
+    z-index: 5;
+
+    transition:
+
+        transform .25s ease,
+
+        box-shadow .25s ease,
+
+        border-radius .25s ease;
+
+}
+
+/*--------------------------------------------------
+| Enterprise Hover
+--------------------------------------------------*/
+
+.fi-ta-image img:hover {
+
+    transform: scale(3.2);
+
+    position: relative;
+
+    z-index: 999999;
+
+    border-radius: 10px;
+
+    box-shadow:
+
+        0 20px 40px rgba(0,0,0,.30),
+
+        0 10px 20px rgba(0,0,0,.20);
+
+}
+
+/*--------------------------------------------------
+| Prevent clipping from responsive wrappers
+--------------------------------------------------*/
+
+.fi-ta-ctn {
+
+    overflow: visible !important;
+
+}
+
+.fi-ta {
+
+    overflow: visible !important;
+
+}
+
+/*--------------------------------------------------
+| Responsive
+--------------------------------------------------*/
+
+@media (max-width: 1024px){
+
+    .fi-ta-image img:hover{
+
+        transform:scale(2.4);
+
+    }
+
+}
+
+/*
+|--------------------------------------------------------------------------
+| Nexus Enterprise Thumbnail
+|--------------------------------------------------------------------------
+*/
+
+.nexus-item-thumbnail{
+
+    display:flex;
+
+    justify-content:center;
+
+    align-items:center;
+
+    cursor:pointer;
+
+}
+
+.nexus-thumb{
+
+    width:46px;
+
+    height:46px;
+
+    object-fit:cover;
+
+    border-radius:8px;
+
+    border:1px solid #e5e7eb;
+
+    transition:all .20s ease;
+
+}
+
+.nexus-thumb:hover{
+
+    transform:scale(1.08);
+
+    box-shadow:0 4px 12px rgba(0,0,0,.18);
+
+}
+
+
+/*
+|--------------------------------------------------------------------------
+| Nexus Hover Event
+|--------------------------------------------------------------------------
+*/
+
+.nexus-item-thumbnail{
+
+    display:flex;
+
+    justify-content:center;
+
+    align-items:center;
+
+    width:58px;
+
+    height:58px;
+
+    transition:all .18s ease;
+
+}
+
+.nexus-thumb{
+
+    width:48px;
+
+    height:48px;
+
+    object-fit:cover;
+
+    border-radius:10px;
+
+    border:1px solid #e5e7eb;
+
+    transition:all .18s ease;
+
+}
+
+.nexus-item-thumbnail.is-hover .nexus-thumb{
+
+    transform:scale(1.12);
+
+    box-shadow:
+
+        0 10px 18px rgba(0,0,0,.20);
+
+    border-color:#f59e0b;
+
+}
+
+/*
+|--------------------------------------------------------------------------
+| NDS-001
+| Enterprise Smart Preview
+|--------------------------------------------------------------------------
+*/
+
+.nexus-preview-card{
+
+    position:fixed;
+
+    width:300px;
+
+    min-height:120px;
+
+    background:#ffffff;
+
+    border-radius:12px;
+
+    border:1px solid #e5e7eb;
+
+    box-shadow:
+
+        0 18px 40px rgba(0,0,0,.20);
+
+    overflow:hidden;
+
+    z-index:99999999;
+
+    opacity:0;
+
+    visibility:hidden;
+
+    transform:translateY(10px);
+
+    transition:
+
+        opacity .18s ease,
+
+        transform .18s ease,
+
+        visibility .18s;
+
+    pointer-events:none;
+
+}
+
+.nexus-preview-card.show{
+
+    opacity:1;
+
+    visibility:visible;
+
+    transform:translateY(0);
+
+}
+
+.nexus-preview-header{
+
+    padding:12px 16px;
+
+    background:#2563eb;
+
+    color:#fff;
+
+    font-size:14px;
+
+    font-weight:700;
+
+}
+
+.nexus-preview-content{
+
+    padding:18px;
+
+    font-size:13px;
+
+}
+
+/* ==========================================================================
+   Purchase Order - Section Header
+   ========================================================================== */
+
+.po-section .fi-section-header {
+    background-color: #f1f5f9 !important;
+    border-bottom: 1px solid #e2e8f0 !important;
+}
+
+.po-section .fi-section-header .fi-section-heading {
+    color: #334155 !important;
+}
+
+.po-section .fi-section-header .fi-section-description {
+    color: #64748b !important;
+}
+
+/* ==========================================================================
+   Purchase Order - Sticky Document Header
+   ========================================================================== */
+
+.po-document-header {
+    position: -webkit-sticky !important;
+    position: sticky !important;
+
+    top: 0 !important;
+
+    z-index: 50 !important;
+
+    width: 100%;
+
+    background-color: #ffffff;
+
+    isolation: isolate;
+
+    box-shadow:
+        0 2px 6px rgba(15, 23, 42, 0.08);
+}
+
+.po-document-header table {
+    width: 100%;
+}
+
+.fi-page.fi-resource-purchase-order-resource-purchase-orders
+.fi-grid-col:has(.po-document-header) {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    z-index: 40;
+}
+
+/* ==========================================================================
+   Nexus 2.0 - Purchase Order Section Header
+   ========================================================================== */
+
+.po-info-section,
+.po-section {
+    overflow: hidden;
+}
+
+/* Section header */
+.po-info-section .fi-section-header,
+.po-section .fi-section-header {
+    background: linear-gradient(
+        90deg,
+        rgba(239, 246, 255, 0.95),
+        rgba(248, 250, 252, 0.95)
+    );
+
+    border-bottom: 1px solid rgba(37, 99, 235, 0.08);
+}
+
+/* Section title */
+.po-info-section .fi-section-header-heading,
+.po-section .fi-section-header-heading {
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+/* Section description */
+.po-info-section .fi-section-header-description,
+.po-section .fi-section-header-description {
+    color: rgb(100 116 139);
+}
+
+/* Section icon */
+.po-info-section .fi-section-header-icon,
+.po-section .fi-section-header-icon {
+    color: rgb(37 99 235);
+}
+
+/* =========================================================
+| NEXUS 2.0 — GLOBAL TYPOGRAPHY COMPACT
+| Typography size only.
+| No layout / spacing / functional changes.
+========================================================= */
+
+/* Page Heading */
+.fi-header-heading {
+    font-size: 24px !important;
+}
+
+/* Page Description */
+.fi-header-description {
+    font-size: 13px !important;
+}
+
+/* Breadcrumb */
+.fi-breadcrumbs {
+    font-size: 12px !important;
+}
+
+.fi-breadcrumbs a,
+.fi-breadcrumbs span {
+    font-size: 12px !important;
+}
+
+/* Sidebar */
+.fi-sidebar-item-label {
+    font-size: 12px !important;
+}
+
+.fi-sidebar-group-label,
+.fi-sidebar-group button span {
+    font-size: 10px !important;
+}
+
+/* Table Header */
+.fi-ta-table thead th,
+.fi-ta-header-cell-label {
+    font-size: 12px !important;
+}
+
+/* Table Body */
+.fi-ta-table tbody td,
+.fi-ta-text-item,
+.fi-ta-text-item-label {
+    font-size: 12px !important;
+}
+
+/* Table Actions / Buttons */
+.fi-ta-actions .fi-btn,
+.fi-ta-record-actions .fi-btn,
+.fi-btn {
+    font-size: 12px !important;
+}
+
+/* Status Badge */
+.fi-badge {
+    font-size: 11px !important;
+}
+
+/* Form Label */
+.fi-fo-field-wrp-label,
+.fi-fo-field-wrp-label span {
+    font-size: 12px !important;
+}
+
+/* Form Input */
+.fi-input,
+.fi-select-input,
+.fi-fo-field-wrp input,
+.fi-fo-field-wrp textarea,
+.fi-fo-field-wrp select {
+    font-size: 12px !important;
+}
+
+/* Tabs */
+.fi-tabs-item {
+    font-size: 12px !important;
+}
+
+/* Modal */
+.fi-modal-heading {
+    font-size: 18px !important;
+}
+
+.fi-modal-content {
+    font-size: 12px !important;
+}
+
+/* Notification */
+.fi-notification-title {
+    font-size: 13px !important;
+}
+
+.fi-notification-body {
+    font-size: 12px !important;
+}
+/* Hide number input spinner - Chrome, Edge, Safari */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+/* Hide number input spinner - Firefox */
+input[type="number"] {
+    -moz-appearance: textfield;
+}
+
+
+/* =========================================================
+   NEXUS 2.0 — MATERIAL REQUISITION DESIGN SYSTEM
+   Scope: Material Requisition listing only
+   Visual changes only — no business logic changes
+========================================================= */
+
+.fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions {
+
+    --nexus-mr-navy: #172554;
+    --nexus-mr-indigo: #4338ca;
+    --nexus-mr-border: #e2e8f0;
+}
+
+/* PAGE HEADER */
+
+.fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions .fi-header {
+    background: linear-gradient(
+        110deg,
+        var(--nexus-mr-navy),
+        var(--nexus-mr-indigo)
+    ) !important;
+
+    border-radius: 12px;
+    padding: 22px 24px !important;
+    margin-bottom: 20px;
+}
+
+.fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions
+.fi-header-heading,
+.fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions
+.fi-header-description {
+    color: #ffffff !important;
+}
+
+.fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions
+.fi-header-description {
+    opacity: 0.85;
+}
+
+/* TRANSACTION FILTERS */
+
+.nexus-mr-transaction-filters {
+    border: 1px solid var(--nexus-mr-border);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+}
+
+.nexus-mr-transaction-filters > div:first-child {
+    border-color: transparent !important;
+}
+
+.nexus-mr-transaction-filters > div > div:first-child {
+    background: linear-gradient(
+        90deg,
+        var(--nexus-mr-navy),
+        var(--nexus-mr-indigo)
+    ) !important;
+}
+
+/* TABLE HEADER */
+
+.fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions
+.fi-ta-table thead th {
+    background: linear-gradient(
+        90deg,
+        var(--nexus-mr-navy),
+        var(--nexus-mr-indigo)
+    ) !important;
+
+    color: #ffffff !important;
+    border-color: rgba(255,255,255,0.12) !important;
+}
+
+.fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions
+.fi-ta-table thead th * {
+    color: #ffffff !important;
+}
+
+/* TABLE BODY */
+
+.fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions
+.fi-ta-table tbody tr {
+    border-bottom: 1px solid var(--nexus-mr-border);
+}
+
+.fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions
+.fi-ta-table tbody tr:hover {
+    background-color: #f8fafc !important;
+}
+
+/* TABLE CONTAINER */
+
+.fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions
+.fi-ta-ctn {
+    border: 1px solid var(--nexus-mr-border);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+/* ACTION BUTTON — retain existing warning color */
+
+.fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions
+.fi-ta-actions .fi-btn {
+    border-radius: 8px;
+}
+
+/* MR HEADER — CONTRAST REFINEMENT */
+
+.fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions
+.fi-header .fi-header-heading {
+    color: #ffffff !important;
+}
+
+.fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions
+.fi-header .fi-header-description {
+    color: rgba(255, 255, 255, 0.90) !important;
+    opacity: 1 !important;
+}
+
+.fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions
+.fi-breadcrumbs,
+.fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions
+.fi-breadcrumbs a,
+.fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions
+.fi-breadcrumbs span {
+    color: rgba(255, 255, 255, 0.82) !important;
+}
+
+.fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions
+.fi-breadcrumbs svg {
+    color: rgba(255, 255, 255, 0.75) !important;
+}
+
+/* MR — Force readable header description */
+
+.fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions
+.fi-header .fi-header-description,
+.fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions
+.fi-header .fi-header-description * {
+    color: #ffffff !important;
+    opacity: 1 !important;
+}
+
+/* MR — Breadcrumb contrast */
+
+.fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions
+.fi-breadcrumbs,
+.fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions
+.fi-breadcrumbs * {
+    color: rgba(255, 255, 255, 0.88) !important;
+}
+
+/* =========================================================
+   NEXUS MR — HEADER SUBHEADING CONTRAST FIX
+========================================================= */
+
+.fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions
+.fi-header-subheading {
+    color: #ffffff !important;
+    opacity: 0.92 !important;
+}
+/* =========================================================
+   NEXUS MR — RESPONSIVE FILTER GRID
+   Visual only — MR listing only
+========================================================= */
+
+.fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions
+.nexus-mr-transaction-filters {
+    width: 100%;
+    min-width: 0;
+}
+
+.fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions
+.nexus-mr-filter-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 14px;
+    width: 100%;
+}
+
+/* Tablet */
+@media (max-width: 1279px) {
+    .fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions
+    .nexus-mr-filter-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+/* Mobile */
+@media (max-width: 767px) {
+    .fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions
+    .nexus-mr-transaction-filters {
+        border-radius: 10px;
+    }
+
+    .fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions
+    .nexus-mr-filter-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+}
+
+/* Small mobile */
+@media (max-width: 479px) {
+    .fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions
+    .nexus-mr-filter-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* =========================================================
+   NEXUS MR — OIL & GAS HERO HEADER
+   Visual only
+========================================================= */
+
+.fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions
+.fi-header {
+    position: relative;
+    isolation: isolate;
+    min-height: 150px;
+    padding: 24px !important;
+    border-radius: 12px;
+
+    background-image:
+        linear-gradient(
+            90deg,
+            rgba(23, 37, 84, 0.98) 0%,
+            rgba(23, 37, 84, 0.88) 38%,
+            rgba(23, 37, 84, 0.35) 72%,
+            rgba(23, 37, 84, 0.12) 100%
+        ),
+        url('/images/nexus/mr-oilgas-banner.png') !important;
+
+    background-size: cover !important;
+    background-position: center right !important;
+    background-repeat: no-repeat !important;
+
+    box-shadow: 0 8px 22px rgba(15, 23, 42, 0.14);
+}
+
+/* Header text */
+.fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions
+.fi-header-heading,
+.fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions
+.fi-header-subheading {
+    color: #ffffff !important;
+}
+
+/* Responsive image positioning */
+@media (max-width: 767px) {
+    .fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions
+    .fi-header {
+        min-height: 130px;
+        padding: 18px !important;
+        background-position: 65% center !important;
+    }
+}
+
+/* =========================================================
+   NEXUS MR — PROFESSIONAL TABLE HEADER
+   Reference: MR table design concept
+   Scope: Material Requisition listing only
+   Visual only — no business logic changes
+========================================================= */
+
+.fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions
+.fi-ta-table thead th {
+    background: linear-gradient(
+        105deg,
+        #172554 0%,
+        #1e3a8a 55%,
+        #312e81 100%
+    ) !important;
+
+    color: #ffffff !important;
+    height: 42px;
+    padding: 10px 12px !important;
+
+    border-top: 0 !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14) !important;
+    border-right: 1px solid rgba(255, 255, 255, 0.10) !important;
+
+    vertical-align: middle;
+}
+
+/* Header labels */
+.fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions
+.fi-ta-table thead th,
+.fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions
+.fi-ta-table thead th * {
+    color: #ffffff !important;
+}
+
+/* Typography */
+.fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions
+.fi-ta-header-cell-label {
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.035em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+/* Sorting icons */
+.fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions
+.fi-ta-table thead th svg {
+    color: #dbeafe !important;
+    opacity: 0.95;
+}
+
+/* Sorting button */
+.fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions
+.fi-ta-table thead th button {
+    color: #ffffff !important;
+    font-weight: 700;
+}
+
+/* Select all checkbox */
+.fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions
+.fi-ta-table thead input[type="checkbox"] {
+    accent-color: #ffffff;
+}
+
+/* First and last header corners */
+.fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions
+.fi-ta-table thead th:first-child {
+    border-top-left-radius: 9px;
+}
+
+.fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions
+.fi-ta-table thead th:last-child {
+    border-top-right-radius: 9px;
+    border-right: 0 !important;
+}
+
+/* Keep header content vertically aligned */
+.fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions
+.fi-ta-table thead th > div {
+    align-items: center;
+}
+
+/* Tablet and mobile */
+@media (max-width: 767px) {
+    .fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions
+    .fi-ta-table thead th {
+        height: 40px;
+        padding: 9px 10px !important;
+    }
+
+    .fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions
+    .fi-ta-header-cell-label {
+        font-size: 10px !important;
+    }
+}
+
+/* =========================================================
+   NEXUS MR — SOLID TABLE HEADER
+   Match reference screenshot
+   Visual only
+========================================================= */
+
+.fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions
+.fi-ta-table thead th {
+    background: #123B82 !important;
+    background-image: none !important;
+
+    color: #ffffff !important;
+    border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+/* Header text */
+.fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions
+.fi-ta-table thead th,
+.fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions
+.fi-ta-table thead th * {
+    color: #ffffff !important;
+}
+
+/* Sorting icons */
+.fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions
+.fi-ta-table thead th svg {
+    color: #ffffff !important;
+}
+
+/* Header typography */
+.fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions
+.fi-ta-header-cell-label {
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.025em;
+    text-transform: none;
+}
+
+/* =========================================================
+   NEXUS MR — HEADER ICON
+   Visual only | Filament 5.6
+========================================================= */
+
+.fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions
+.fi-header-heading {
+    display: flex !important;
+    align-items: center !important;
+    gap: 16px !important;
+}
+
+/* Icon container */
+.fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions
+.fi-header-heading::before {
+    content: "";
+    display: inline-flex;
+    flex: 0 0 58px;
+    width: 58px;
+    height: 58px;
+
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-radius: 14px;
+
+    background-color: rgba(255, 255, 255, 0.14);
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 32px 32px;
+
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23ffffff' stroke-width='1.6'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19.5 14.25v-9A2.25 2.25 0 0 0 17.25 3h-10.5A2.25 2.25 0 0 0 4.5 5.25v13.5A2.25 2.25 0 0 0 6.75 21h6.75m-7.5-13.5h10.5m-10.5 4.5h10.5m-10.5 4.5h5.25m3.75 1.5 1.5 1.5 3-3'/%3E%3C/svg%3E");
+
+    box-shadow: 0 5px 14px rgba(15, 23, 42, 0.16);
+}
+
+/* Tablet */
+@media (max-width: 1024px) {
+    .fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions
+    .fi-header-heading::before {
+        flex-basis: 50px;
+        width: 50px;
+        height: 50px;
+        background-size: 28px 28px;
+    }
+}
+
+/* Mobile */
+@media (max-width: 640px) {
+    .fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions
+    .fi-header-heading {
+        gap: 12px !important;
+        font-size: 20px !important;
+    }
+
+    .fi-page.fi-resource-list-records-page.fi-resource-purchase-requisitions
+    .fi-header-heading::before {
+        flex-basis: 44px;
+        width: 44px;
+        height: 44px;
+        border-radius: 11px;
+        background-size: 24px 24px;
+    }
+}
+
+/* =========================================================
+   NEXUS 2.0 — ASSIGNMENT MR DESIGN SYSTEM
+   Scope: Assignment Material Requisition listing only
+   Visual only — no business logic changes
+========================================================= */
+
+.fi-page:has(.nexus-amr-transaction-filters) {
+    --nexus-amr-navy: #172554;
+    --nexus-amr-indigo: #4338ca;
+    --nexus-amr-border: #e2e8f0;
+}
+
+/* =========================================================
+   PAGE HEADER
+========================================================= */
+
+.fi-page:has(.nexus-amr-transaction-filters) .fi-header {
+    position: relative;
+    isolation: isolate;
+    min-height: 150px;
+    padding: 24px !important;
+    border-radius: 12px;
+    margin-bottom: 20px;
+
+    background-image:
+        linear-gradient(
+            90deg,
+            rgba(23, 37, 84, 0.98) 0%,
+            rgba(23, 37, 84, 0.88) 38%,
+            rgba(23, 37, 84, 0.35) 72%,
+            rgba(23, 37, 84, 0.12) 100%
+        ),
+        url('/images/nexus/mr-oilgas-banner.png');
+
+    background-size: cover;
+    background-position: center right;
+    background-repeat: no-repeat;
+
+    box-shadow: 0 8px 22px rgba(15, 23, 42, 0.14);
+}
+
+/* Header title and description */
+
+.fi-page:has(.nexus-amr-transaction-filters)
+.fi-header-heading,
+.fi-page:has(.nexus-amr-transaction-filters)
+.fi-header-description,
+.fi-page:has(.nexus-amr-transaction-filters)
+.fi-header-subheading {
+    color: #ffffff !important;
+}
+
+.fi-page:has(.nexus-amr-transaction-filters)
+.fi-header-description {
+    opacity: 0.9 !important;
+}
+
+/* Breadcrumb */
+
+.fi-page:has(.nexus-amr-transaction-filters)
+.fi-breadcrumbs,
+.fi-page:has(.nexus-amr-transaction-filters)
+.fi-breadcrumbs * {
+    color: rgba(255, 255, 255, 0.88) !important;
+}
+
+/* Header icon */
+
+.fi-page:has(.nexus-amr-transaction-filters)
+.fi-header-heading {
+    display: flex !important;
+    align-items: center !important;
+    gap: 16px !important;
+}
+
+.fi-page:has(.nexus-amr-transaction-filters)
+.fi-header-heading::before {
+    content: "";
+    display: inline-flex;
+    flex: 0 0 58px;
+    width: 58px;
+    height: 58px;
+
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-radius: 14px;
+
+    background-color: rgba(255, 255, 255, 0.14);
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 32px 32px;
+
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23ffffff' stroke-width='1.6'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M9 5.25h6m-6 3h6m-6 3h6m-9 8.25h12A2.25 2.25 0 0 0 20.25 17.25V6.75A2.25 2.25 0 0 0 18 4.5h-1.5V3h-9v1.5H6A2.25 2.25 0 0 0 3.75 6.75v10.5A2.25 2.25 0 0 0 6 19.5Z'/%3E%3C/svg%3E");
+
+    box-shadow: 0 5px 14px rgba(15, 23, 42, 0.16);
+}
+
+/* =========================================================
+   TRANSACTION FILTER PANEL
+========================================================= */
+
+.nexus-amr-transaction-filters {
+    width: 100%;
+    min-width: 0;
+    border: 1px solid var(--nexus-amr-border);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+}
+
+.nexus-amr-transaction-filters > div:first-child {
+    border-color: transparent !important;
+}
+
+.nexus-amr-transaction-filters > div > div:first-child {
+    background: linear-gradient(
+        90deg,
+        var(--nexus-amr-navy),
+        var(--nexus-amr-indigo)
+    ) !important;
+}
+
+/* Filter grid */
+
+.nexus-amr-transaction-filters .grid.min-w-0.items-end {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 14px;
+    width: 100%;
+}
+
+.nexus-amr-transaction-filters select,
+.nexus-amr-transaction-filters input {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+/* =========================================================
+   TABLE
+========================================================= */
+
+.fi-page:has(.nexus-amr-transaction-filters)
+.fi-ta-ctn {
+    border: 1px solid var(--nexus-amr-border);
+    border-radius: 12px;
+}
+
+.fi-page:has(.nexus-amr-transaction-filters)
+.fi-ta-table thead th {
+    background: #123B82 !important;
+    background-image: none !important;
+    color: #ffffff !important;
+    height: 42px;
+    padding: 10px 12px !important;
+    border-color: rgba(255, 255, 255, 0.14) !important;
+    vertical-align: middle;
+}
+
+.fi-page:has(.nexus-amr-transaction-filters)
+.fi-ta-table thead th,
+.fi-page:has(.nexus-amr-transaction-filters)
+.fi-ta-table thead th * {
+    color: #ffffff !important;
+}
+
+.fi-page:has(.nexus-amr-transaction-filters)
+.fi-ta-header-cell-label {
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.025em;
+}
+
+.fi-page:has(.nexus-amr-transaction-filters)
+.fi-ta-table thead th svg {
+    color: #ffffff !important;
+}
+
+.fi-page:has(.nexus-amr-transaction-filters)
+.fi-ta-table tbody tr {
+    border-bottom: 1px solid var(--nexus-amr-border);
+}
+
+.fi-page:has(.nexus-amr-transaction-filters)
+.fi-ta-table tbody tr:hover {
+    background-color: #f8fafc !important;
+}
+
+/* Actions button */
+
+.fi-page:has(.nexus-amr-transaction-filters)
+.fi-ta-actions .fi-btn,
+.fi-page:has(.nexus-amr-transaction-filters)
+.fi-ta-record-actions .fi-btn {
+    border-radius: 8px;
+}
+
+/* =========================================================
+   RESPONSIVE
+========================================================= */
+
+/* Tablet */
+
+@media (max-width: 1279px) {
+    .nexus-amr-transaction-filters .grid.min-w-0.items-end {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+/* Mobile */
+
+@media (max-width: 767px) {
+    .fi-page:has(.nexus-amr-transaction-filters) .fi-header {
+        min-height: 130px;
+        padding: 18px !important;
+        background-position: 65% center;
+    }
+
+    .fi-page:has(.nexus-amr-transaction-filters)
+    .fi-header-heading::before {
+        flex-basis: 44px;
+        width: 44px;
+        height: 44px;
+        border-radius: 11px;
+        background-size: 24px 24px;
+    }
+
+    .fi-page:has(.nexus-amr-transaction-filters)
+    .fi-header-heading {
+        gap: 12px !important;
+        font-size: 20px !important;
+    }
+
+    .nexus-amr-transaction-filters {
+        border-radius: 10px;
+    }
+
+    .nexus-amr-transaction-filters .grid.min-w-0.items-end {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+}
+
+/* Small mobile */
+
+@media (max-width: 479px) {
+    .nexus-amr-transaction-filters .grid.min-w-0.items-end {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* =========================================================
+   NEXUS 2.0 — DIRECT MARKETS DESIGN SYSTEM
+   Scope: Direct Markets listing only
+   Visual only — no business logic changes
+========================================================= */
+
+.fi-page:has(.nexus-dm-transaction-filters) {
+    --nexus-dm-navy: #172554;
+    --nexus-dm-indigo: #4338ca;
+    --nexus-dm-border: #e2e8f0;
+}
+
+/* PAGE HEADER */
+
+.fi-page:has(.nexus-dm-transaction-filters) .fi-header {
+    position: relative;
+    isolation: isolate;
+    min-height: 150px;
+    padding: 24px !important;
+    border-radius: 12px;
+    margin-bottom: 20px;
+
+    background-image:
+        linear-gradient(
+            90deg,
+            rgba(23, 37, 84, 0.98) 0%,
+            rgba(23, 37, 84, 0.88) 38%,
+            rgba(23, 37, 84, 0.35) 72%,
+            rgba(23, 37, 84, 0.12) 100%
+        ),
+        url('/images/nexus/mr-oilgas-banner.png');
+
+    background-size: cover;
+    background-position: center right;
+    background-repeat: no-repeat;
+
+    box-shadow: 0 8px 22px rgba(15, 23, 42, 0.14);
+}
+
+/* HEADER TEXT */
+
+.fi-page:has(.nexus-dm-transaction-filters)
+.fi-header-heading,
+.fi-page:has(.nexus-dm-transaction-filters)
+.fi-header-description,
+.fi-page:has(.nexus-dm-transaction-filters)
+.fi-header-subheading {
+    color: #ffffff !important;
+}
+
+.fi-page:has(.nexus-dm-transaction-filters)
+.fi-header-description {
+    opacity: 0.9 !important;
+}
+
+/* BREADCRUMB */
+
+.fi-page:has(.nexus-dm-transaction-filters)
+.fi-breadcrumbs,
+.fi-page:has(.nexus-dm-transaction-filters)
+.fi-breadcrumbs * {
+    color: rgba(255, 255, 255, 0.88) !important;
+}
+
+/* HEADER ICON */
+
+.fi-page:has(.nexus-dm-transaction-filters)
+.fi-header-heading {
+    display: flex !important;
+    align-items: center !important;
+    gap: 16px !important;
+}
+
+.fi-page:has(.nexus-dm-transaction-filters)
+.fi-header-heading::before {
+    content: "";
+    display: inline-flex;
+    flex: 0 0 58px;
+    width: 58px;
+    height: 58px;
+
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-radius: 14px;
+
+    background-color: rgba(255, 255, 255, 0.14);
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 32px 32px;
+
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23ffffff' stroke-width='1.6'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M3 7.5h18M5.25 7.5v12h13.5v-12M8.25 7.5V5.25A2.25 2.25 0 0 1 10.5 3h3a2.25 2.25 0 0 1 2.25 2.25V7.5M8.25 12h7.5m-7.5 3h7.5'/%3E%3C/svg%3E");
+
+    box-shadow: 0 5px 14px rgba(15, 23, 42, 0.16);
+}
+
+/* TRANSACTION FILTERS */
+
+.nexus-dm-transaction-filters {
+    width: 100%;
+    min-width: 0;
+    border: 1px solid var(--nexus-dm-border);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+}
+
+.nexus-dm-transaction-filters > div:first-child {
+    border-color: transparent !important;
+}
+
+.nexus-dm-transaction-filters > div > div:first-child {
+    background: linear-gradient(
+        90deg,
+        var(--nexus-dm-navy),
+        var(--nexus-dm-indigo)
+    ) !important;
+}
+
+.nexus-dm-transaction-filters .grid.min-w-0.items-end {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 14px;
+    width: 100%;
+}
+
+.nexus-dm-transaction-filters select,
+.nexus-dm-transaction-filters input {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+/* TABLE */
+
+.fi-page:has(.nexus-dm-transaction-filters)
+.fi-ta-ctn {
+    border: 1px solid var(--nexus-dm-border);
+    border-radius: 12px;
+}
+
+.fi-page:has(.nexus-dm-transaction-filters)
+.fi-ta-table thead th {
+    background: #123B82 !important;
+    background-image: none !important;
+    color: #ffffff !important;
+    height: 42px;
+    padding: 10px 12px !important;
+    border-color: rgba(255, 255, 255, 0.14) !important;
+    vertical-align: middle;
+}
+
+.fi-page:has(.nexus-dm-transaction-filters)
+.fi-ta-table thead th,
+.fi-page:has(.nexus-dm-transaction-filters)
+.fi-ta-table thead th * {
+    color: #ffffff !important;
+}
+
+.fi-page:has(.nexus-dm-transaction-filters)
+.fi-ta-header-cell-label {
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.025em;
+}
+
+.fi-page:has(.nexus-dm-transaction-filters)
+.fi-ta-table thead th svg {
+    color: #ffffff !important;
+}
+
+.fi-page:has(.nexus-dm-transaction-filters)
+.fi-ta-table tbody tr {
+    border-bottom: 1px solid var(--nexus-dm-border);
+}
+
+.fi-page:has(.nexus-dm-transaction-filters)
+.fi-ta-table tbody tr:hover {
+    background-color: #f8fafc !important;
+}
+
+/* ACTIONS */
+
+.fi-page:has(.nexus-dm-transaction-filters)
+.fi-ta-actions .fi-btn,
+.fi-page:has(.nexus-dm-transaction-filters)
+.fi-ta-record-actions .fi-btn {
+    border-radius: 8px;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 1279px) {
+    .nexus-dm-transaction-filters .grid.min-w-0.items-end {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 767px) {
+    .fi-page:has(.nexus-dm-transaction-filters) .fi-header {
+        min-height: 130px;
+        padding: 18px !important;
+        background-position: 65% center;
+    }
+
+    .fi-page:has(.nexus-dm-transaction-filters)
+    .fi-header-heading::before {
+        flex-basis: 44px;
+        width: 44px;
+        height: 44px;
+        border-radius: 11px;
+        background-size: 24px 24px;
+    }
+
+    .fi-page:has(.nexus-dm-transaction-filters)
+    .fi-header-heading {
+        gap: 12px !important;
+        font-size: 20px !important;
+    }
+
+    .nexus-dm-transaction-filters {
+        border-radius: 10px;
+    }
+
+    .nexus-dm-transaction-filters .grid.min-w-0.items-end {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+}
+
+@media (max-width: 479px) {
+    .nexus-dm-transaction-filters .grid.min-w-0.items-end {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* =========================================================
+   NEXUS 2.0 — ASSIGNMENT DIRECT MARKETS DESIGN SYSTEM
+   Scope: ADM listing only
+   Visual only — no business logic changes
+========================================================= */
+
+.fi-page:has(.nexus-adm-transaction-filters) {
+    --nexus-adm-navy: #172554;
+    --nexus-adm-indigo: #4338ca;
+    --nexus-adm-border: #e2e8f0;
+}
+
+/* PAGE HEADER */
+
+.fi-page:has(.nexus-adm-transaction-filters) .fi-header {
+    position: relative;
+    isolation: isolate;
+    min-height: 150px;
+    padding: 24px !important;
+    border-radius: 12px;
+    margin-bottom: 20px;
+
+    background-image:
+        linear-gradient(
+            90deg,
+            rgba(23, 37, 84, 0.98) 0%,
+            rgba(23, 37, 84, 0.88) 38%,
+            rgba(23, 37, 84, 0.35) 72%,
+            rgba(23, 37, 84, 0.12) 100%
+        ),
+        url('/images/nexus/mr-oilgas-banner.png');
+
+    background-size: cover;
+    background-position: center right;
+    background-repeat: no-repeat;
+
+    box-shadow: 0 8px 22px rgba(15, 23, 42, 0.14);
+}
+
+/* HEADER TEXT */
+
+.fi-page:has(.nexus-adm-transaction-filters)
+.fi-header-heading,
+.fi-page:has(.nexus-adm-transaction-filters)
+.fi-header-description,
+.fi-page:has(.nexus-adm-transaction-filters)
+.fi-header-subheading {
+    color: #ffffff !important;
+}
+
+.fi-page:has(.nexus-adm-transaction-filters)
+.fi-header-description {
+    opacity: 0.9 !important;
+}
+
+/* BREADCRUMB */
+
+.fi-page:has(.nexus-adm-transaction-filters)
+.fi-breadcrumbs,
+.fi-page:has(.nexus-adm-transaction-filters)
+.fi-breadcrumbs * {
+    color: rgba(255, 255, 255, 0.88) !important;
+}
+
+/* HEADER ICON */
+
+.fi-page:has(.nexus-adm-transaction-filters)
+.fi-header-heading {
+    display: flex !important;
+    align-items: center !important;
+    gap: 16px !important;
+}
+
+.fi-page:has(.nexus-adm-transaction-filters)
+.fi-header-heading::before {
+    content: "";
+    display: inline-flex;
+    flex: 0 0 58px;
+    width: 58px;
+    height: 58px;
+
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-radius: 14px;
+
+    background-color: rgba(255, 255, 255, 0.14);
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 32px 32px;
+
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23ffffff' stroke-width='1.6'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M9 5.25h6m-6 3h6m-6 3h6m-9 8.25h12A2.25 2.25 0 0 0 20.25 17.25V6.75A2.25 2.25 0 0 0 18 4.5h-1.5V3h-9v1.5H6A2.25 2.25 0 0 0 3.75 6.75v10.5A2.25 2.25 0 0 0 6 19.5Z'/%3E%3C/svg%3E");
+
+    box-shadow: 0 5px 14px rgba(15, 23, 42, 0.16);
+}
+
+/* TRANSACTION FILTERS */
+
+.nexus-adm-transaction-filters {
+    width: 100%;
+    min-width: 0;
+    border: 1px solid var(--nexus-adm-border);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+}
+
+.nexus-adm-transaction-filters > div:first-child {
+    border-color: transparent !important;
+}
+
+.nexus-adm-transaction-filters > div > div:first-child {
+    background: linear-gradient(
+        90deg,
+        var(--nexus-adm-navy),
+        var(--nexus-adm-indigo)
+    ) !important;
+}
+
+.nexus-adm-transaction-filters .grid.min-w-0.items-end {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 14px;
+    width: 100%;
+}
+
+.nexus-adm-transaction-filters select,
+.nexus-adm-transaction-filters input {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+/* TABLE */
+
+.fi-page:has(.nexus-adm-transaction-filters)
+.fi-ta-ctn {
+    border: 1px solid var(--nexus-adm-border);
+    border-radius: 12px;
+}
+
+.fi-page:has(.nexus-adm-transaction-filters)
+.fi-ta-table thead th {
+    background: #123B82 !important;
+    background-image: none !important;
+    color: #ffffff !important;
+    height: 42px;
+    padding: 10px 12px !important;
+    border-color: rgba(255, 255, 255, 0.14) !important;
+    vertical-align: middle;
+}
+
+.fi-page:has(.nexus-adm-transaction-filters)
+.fi-ta-table thead th,
+.fi-page:has(.nexus-adm-transaction-filters)
+.fi-ta-table thead th * {
+    color: #ffffff !important;
+}
+
+.fi-page:has(.nexus-adm-transaction-filters)
+.fi-ta-header-cell-label {
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.025em;
+}
+
+.fi-page:has(.nexus-adm-transaction-filters)
+.fi-ta-table thead th svg {
+    color: #ffffff !important;
+}
+
+.fi-page:has(.nexus-adm-transaction-filters)
+.fi-ta-table tbody tr {
+    border-bottom: 1px solid var(--nexus-adm-border);
+}
+
+.fi-page:has(.nexus-adm-transaction-filters)
+.fi-ta-table tbody tr:hover {
+    background-color: #f8fafc !important;
+}
+
+/* ACTIONS */
+
+.fi-page:has(.nexus-adm-transaction-filters)
+.fi-ta-actions .fi-btn,
+.fi-page:has(.nexus-adm-transaction-filters)
+.fi-ta-record-actions .fi-btn {
+    border-radius: 8px;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 1279px) {
+    .nexus-adm-transaction-filters .grid.min-w-0.items-end {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 767px) {
+    .fi-page:has(.nexus-adm-transaction-filters) .fi-header {
+        min-height: 130px;
+        padding: 18px !important;
+        background-position: 65% center;
+    }
+
+    .fi-page:has(.nexus-adm-transaction-filters)
+    .fi-header-heading::before {
+        flex-basis: 44px;
+        width: 44px;
+        height: 44px;
+        border-radius: 11px;
+        background-size: 24px 24px;
+    }
+
+    .fi-page:has(.nexus-adm-transaction-filters)
+    .fi-header-heading {
+        gap: 12px !important;
+        font-size: 20px !important;
+    }
+
+    .nexus-adm-transaction-filters {
+        border-radius: 10px;
+    }
+
+    .nexus-adm-transaction-filters .grid.min-w-0.items-end {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+}
+
+@media (max-width: 479px) {
+    .nexus-adm-transaction-filters .grid.min-w-0.items-end {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* =========================================================
+   NEXUS 2.0 — GENERATE PURCHASE ORDER DESIGN SYSTEM
+   Scope: Generate PO listing only
+   Visual only — no business logic changes
+========================================================= */
+
+.fi-page.fi-resource-list-records-page:has(
+    .fi-ta-ctn
+) {
+    /* No global styling here */
+}
+
+/* Header */
+
+.fi-page:has(.fi-header-heading)
+.fi-header {
+    /* Header styling is scoped below using the page class */
+}
+
+.fi-page:has(.fi-ta-ctn) {
+    --nexus-gpo-navy: #172554;
+    --nexus-gpo-indigo: #4338ca;
+    --nexus-gpo-border: #e2e8f0;
+}
+
+/* Generate PO page identification:
+   Uses the Generate PO page heading as its anchor. */
+
+.fi-page:has(.fi-header-heading)
+.fi-header-heading:has(+ .fi-header-subheading) {
+    /* Keep existing Filament heading structure */
+}
+
+/* Table */
+
+.fi-page:has(.fi-ta-ctn)
+.fi-ta-ctn {
+    border-radius: 12px;
+}
+
+/* Header cells */
+
+.fi-page:has(.fi-ta-ctn)
+.fi-ta-table thead th {
+    background: #123B82 !important;
+    background-image: none !important;
+    color: #ffffff !important;
+    height: 42px;
+    padding: 10px 12px !important;
+    border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+.fi-page:has(.fi-ta-ctn)
+.fi-ta-table thead th,
+.fi-page:has(.fi-ta-ctn)
+.fi-ta-table thead th * {
+    color: #ffffff !important;
+}
+
+.fi-page:has(.fi-ta-ctn)
+.fi-ta-table tbody tr {
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.fi-page:has(.fi-ta-ctn)
+.fi-ta-table tbody tr:hover {
+    background-color: #f8fafc !important;
+}
+
+/* =========================================================
+   NEXUS 2.0 — GENERATE PURCHASE ORDER
+   FULL NEXUS STANDARD
+   Scope: Generate PO List Page only
+   Visual only — no business logic changes
+========================================================= */
+
+body.nexus-generate-po-page {
+    --nexus-gpo-navy: #172554;
+    --nexus-gpo-indigo: #4338ca;
+    --nexus-gpo-border: #e2e8f0;
+}
+
+/* =========================================================
+   HEADER
+========================================================= */
+
+body.nexus-generate-po-page .fi-header {
+    position: relative;
+    isolation: isolate;
+    min-height: 150px;
+    padding: 24px !important;
+    margin-bottom: 20px;
+    border-radius: 12px;
+
+    background-image:
+        linear-gradient(
+            90deg,
+            rgba(23, 37, 84, 0.98) 0%,
+            rgba(23, 37, 84, 0.88) 38%,
+            rgba(23, 37, 84, 0.35) 72%,
+            rgba(23, 37, 84, 0.12) 100%
+        ),
+        url('/images/nexus/mr-oilgas-banner.png');
+
+    background-size: cover;
+    background-position: center right;
+    background-repeat: no-repeat;
+
+    box-shadow: 0 8px 22px rgba(15, 23, 42, 0.14);
+}
+
+/* Header title */
+
+body.nexus-generate-po-page .fi-header-heading {
+    display: flex !important;
+    align-items: center !important;
+    gap: 16px !important;
+    color: #ffffff !important;
+}
+
+/* Header description */
+
+body.nexus-generate-po-page .fi-header-description,
+body.nexus-generate-po-page .fi-header-subheading {
+    color: rgba(255, 255, 255, 0.90) !important;
+}
+
+/* Breadcrumb */
+
+body.nexus-generate-po-page .fi-breadcrumbs,
+body.nexus-generate-po-page .fi-breadcrumbs * {
+    color: rgba(255, 255, 255, 0.88) !important;
+}
+
+/* Generate PO icon */
+
+body.nexus-generate-po-page .fi-header-heading::before {
+    content: "";
+    display: inline-flex;
+    flex: 0 0 58px;
+    width: 58px;
+    height: 58px;
+
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-radius: 14px;
+
+    background-color: rgba(255, 255, 255, 0.14);
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 32px 32px;
+
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23ffffff' stroke-width='1.6'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M7.5 3.75h6.75L19.5 9v10.5A1.5 1.5 0 0 1 18 21H6a1.5 1.5 0 0 1-1.5-1.5v-14A1.75 1.75 0 0 1 6.25 3.75H7.5Zm6.75 0V9h5.25M8.25 13.5h7.5m-7.5 3h7.5m-3.75-6v6'/%3E%3C/svg%3E");
+
+    box-shadow: 0 5px 14px rgba(15, 23, 42, 0.16);
+}
+
+/* =========================================================
+   TABLE CONTAINER
+========================================================= */
+
+body.nexus-generate-po-page .fi-ta-ctn {
+    border: 1px solid var(--nexus-gpo-border);
+    border-radius: 12px;
+}
+
+/* Table header */
+
+body.nexus-generate-po-page .fi-ta-table thead th {
+    height: 44px;
+    padding: 10px 14px !important;
+
+    background: #123B82 !important;
+    background-image: none !important;
+
+    color: #ffffff !important;
+    border-color: rgba(255, 255, 255, 0.14) !important;
+    vertical-align: middle;
+}
+
+body.nexus-generate-po-page .fi-ta-table thead th,
+body.nexus-generate-po-page .fi-ta-table thead th * {
+    color: #ffffff !important;
+}
+
+body.nexus-generate-po-page .fi-ta-header-cell-label {
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.025em;
+}
+
+/* Table rows */
+
+body.nexus-generate-po-page .fi-ta-table tbody tr {
+    border-bottom: 1px solid var(--nexus-gpo-border);
+    transition: background-color 0.15s ease;
+}
+
+body.nexus-generate-po-page .fi-ta-table tbody tr:hover {
+    background-color: #f8fafc !important;
+}
+
+/* Table cell spacing */
+
+body.nexus-generate-po-page .fi-ta-table tbody td {
+    padding-top: 13px !important;
+    padding-bottom: 13px !important;
+}
+
+/* =========================================================
+   OPEN ACTION
+========================================================= */
+
+body.nexus-generate-po-page .fi-ta-record-actions .fi-btn,
+body.nexus-generate-po-page .fi-ta-actions .fi-btn {
+    min-height: 36px;
+    border-radius: 8px !important;
+    background: #fbbf24 !important;
+    border-color: #fbbf24 !important;
+    color: #78350f !important;
+    font-weight: 600;
+}
+
+body.nexus-generate-po-page .fi-ta-record-actions .fi-btn:hover,
+body.nexus-generate-po-page .fi-ta-actions .fi-btn:hover {
+    background: #f59e0b !important;
+    border-color: #f59e0b !important;
+    color: #78350f !important;
+}
+
+/* =========================================================
+   EMPTY STATE
+========================================================= */
+
+body.nexus-generate-po-page .fi-ta-empty-state {
+    padding-top: 40px;
+    padding-bottom: 40px;
+}
+
+/* =========================================================
+   RESPONSIVE
+========================================================= */
+
+@media (max-width: 1024px) {
+    body.nexus-generate-po-page .fi-header {
+        min-height: 140px;
+        padding: 20px !important;
+    }
+
+    body.nexus-generate-po-page .fi-header-heading::before {
+        flex-basis: 50px;
+        width: 50px;
+        height: 50px;
+        background-size: 28px 28px;
+    }
+}
+
+@media (max-width: 767px) {
+    body.nexus-generate-po-page .fi-header {
+        min-height: 125px;
+        padding: 18px !important;
+        background-position: 65% center;
+    }
+
+    body.nexus-generate-po-page .fi-header-heading {
+        gap: 12px !important;
+        font-size: 20px !important;
+    }
+
+    body.nexus-generate-po-page .fi-header-heading::before {
+        flex-basis: 44px;
+        width: 44px;
+        height: 44px;
+        border-radius: 11px;
+        background-size: 24px 24px;
+    }
+
+    body.nexus-generate-po-page .fi-ta-content-ctn {
+        overflow-x: auto !important;
+    }
+
+    body.nexus-generate-po-page .fi-ta-table {
+        min-width: 760px;
+    }
+}
+
+/* =========================================================
+   NEXUS 2.0 — PURCHASE ORDER DESIGN SYSTEM
+   Full Nexus Standard
+   Scope: Purchase Order List only
+   Visual only — no business logic changes
+========================================================= */
+
+body.nexus-purchase-order-page {
+    --nexus-po-navy: #172554;
+    --nexus-po-indigo: #4338ca;
+    --nexus-po-border: #e2e8f0;
+}
+
+/* =========================================================
+   PAGE HEADER
+========================================================= */
+
+body.nexus-purchase-order-page .fi-header {
+    position: relative;
+    isolation: isolate;
+    min-height: 150px;
+    padding: 24px !important;
+    margin-bottom: 20px;
+    border-radius: 12px;
+
+    background-image:
+        linear-gradient(
+            90deg,
+            rgba(23, 37, 84, 0.98) 0%,
+            rgba(23, 37, 84, 0.88) 38%,
+            rgba(23, 37, 84, 0.35) 72%,
+            rgba(23, 37, 84, 0.12) 100%
+        ),
+        url('/images/nexus/purchase-order-oilgas-banner.png');
+
+    background-size: cover;
+    background-position: center right;
+    background-repeat: no-repeat;
+
+    box-shadow: 0 8px 22px rgba(15, 23, 42, 0.14);
+}
+
+/* Header title */
+
+body.nexus-purchase-order-page .fi-header-heading {
+    display: flex !important;
+    align-items: center !important;
+    gap: 16px !important;
+    color: #ffffff !important;
+}
+
+/* Header icon */
+
+body.nexus-purchase-order-page .fi-header-heading::before {
+    content: "";
+    display: inline-flex;
+    flex: 0 0 58px;
+    width: 58px;
+    height: 58px;
+
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-radius: 14px;
+
+    background-color: rgba(255, 255, 255, 0.14);
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 32px 32px;
+
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23ffffff' stroke-width='1.6'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M3.75 5.25h16.5v13.5H3.75zM7.5 8.25h9m-9 3h9m-9 3h5.25M6 3v2.25m12-2.25v2.25'/%3E%3C/svg%3E");
+
+    box-shadow: 0 5px 14px rgba(15, 23, 42, 0.16);
+}
+
+/* Header description */
+
+body.nexus-purchase-order-page .fi-header-description,
+body.nexus-purchase-order-page .fi-header-subheading {
+    color: rgba(255, 255, 255, 0.90) !important;
+}
+
+/* Breadcrumb */
+
+body.nexus-purchase-order-page .fi-breadcrumbs,
+body.nexus-purchase-order-page .fi-breadcrumbs * {
+    color: rgba(255, 255, 255, 0.88) !important;
+}
+
+/* =========================================================
+   TRANSACTION FILTERS
+========================================================= */
+
+.nexus-po-transaction-filters {
+    width: 100%;
+    min-width: 0;
+    border: 1px solid var(--nexus-po-border);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+}
+
+.nexus-po-transaction-filters > div:first-child {
+    border-color: transparent !important;
+}
+
+.nexus-po-transaction-filters > div > div:first-child {
+    background: linear-gradient(
+        90deg,
+        var(--nexus-po-navy),
+        var(--nexus-po-indigo)
+    ) !important;
+}
+
+.nexus-po-transaction-filters .grid.min-w-0.items-end {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 14px;
+    width: 100%;
+}
+
+.nexus-po-transaction-filters input,
+.nexus-po-transaction-filters select {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+/* =========================================================
+   PURCHASE ORDER TABLE
+========================================================= */
+
+body.nexus-purchase-order-page .fi-ta-ctn {
+    border: 1px solid var(--nexus-po-border);
+    border-radius: 12px;
+}
+
+body.nexus-purchase-order-page .fi-ta-table thead th {
+    height: 44px;
+    padding: 10px 14px !important;
+
+    background: #123B82 !important;
+    background-image: none !important;
+
+    color: #ffffff !important;
+    border-color: rgba(255, 255, 255, 0.14) !important;
+    vertical-align: middle;
+}
+
+body.nexus-purchase-order-page .fi-ta-table thead th,
+body.nexus-purchase-order-page .fi-ta-table thead th * {
+    color: #ffffff !important;
+}
+
+body.nexus-purchase-order-page .fi-ta-header-cell-label {
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.025em;
+}
+
+body.nexus-purchase-order-page .fi-ta-table tbody tr {
+    border-bottom: 1px solid var(--nexus-po-border);
+    transition: background-color 0.15s ease;
+}
+
+body.nexus-purchase-order-page .fi-ta-table tbody tr:hover {
+    background-color: #f8fafc !important;
+}
+
+body.nexus-purchase-order-page .fi-ta-table tbody td {
+    padding-top: 13px !important;
+    padding-bottom: 13px !important;
+}
+
+/* =========================================================
+   ACTION GROUP
+   Preserve original Filament actions and permissions.
+========================================================= */
+
+body.nexus-purchase-order-page .fi-ta-record-actions .fi-btn,
+body.nexus-purchase-order-page .fi-ta-actions .fi-btn {
+    border-radius: 8px !important;
+}
+
+/* Action Group trigger */
+
+body.nexus-purchase-order-page .fi-ta-record-actions > .fi-dropdown-trigger .fi-btn,
+body.nexus-purchase-order-page .fi-ta-record-actions > button {
+    background: #fbbf24 !important;
+    border-color: #fbbf24 !important;
+    color: #78350f !important;
+}
+
+/* =========================================================
+   RESPONSIVE
+========================================================= */
+
+@media (max-width: 1279px) {
+    .nexus-po-transaction-filters .grid.min-w-0.items-end {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 767px) {
+    body.nexus-purchase-order-page .fi-header {
+        min-height: 130px;
+        padding: 18px !important;
+        background-position: 65% center;
+    }
+
+    body.nexus-purchase-order-page .fi-header-heading {
+        gap: 12px !important;
+        font-size: 20px !important;
+    }
+
+    body.nexus-purchase-order-page .fi-header-heading::before {
+        flex-basis: 44px;
+        width: 44px;
+        height: 44px;
+        border-radius: 11px;
+        background-size: 24px 24px;
+    }
+
+    .nexus-po-transaction-filters .grid.min-w-0.items-end {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    body.nexus-purchase-order-page .fi-ta-content-ctn {
+        overflow-x: auto !important;
+    }
+
+    body.nexus-purchase-order-page .fi-ta-table {
+        min-width: 1100px;
+    }
+}
+
+@media (max-width: 479px) {
+    .nexus-po-transaction-filters .grid.min-w-0.items-end {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* =========================================================
+   NEXUS 2.0 — STORE REQUEST ITEMS
+   Enterprise Color-Coded Form Design
+   Scope: Store Request Create / Edit only
+   Visual only — no business logic changes
+========================================================= */
+
+.nexus-sr-items-section {
+    --sr-green: #087B45;
+    --sr-green-light: #DDF3E5;
+    --sr-blue-light: #DCEEFF;
+    --sr-orange-light: #FFF0DC;
+    --sr-border: #D7E5DC;
+}
+
+/* MAIN STORE REQUEST ITEMS HEADER */
+
+.nexus-sr-items-section > .fi-section-header {
+    background: linear-gradient(
+        100deg,
+        #087B45 0%,
+        #0B8F52 65%,
+        #146B45 100%
+    ) !important;
+
+    border-bottom: 0 !important;
+    padding: 16px 20px !important;
+}
+
+.nexus-sr-items-section > .fi-section-header
+.fi-section-header-heading,
+.nexus-sr-items-section > .fi-section-header
+.fi-section-header-description,
+.nexus-sr-items-section > .fi-section-header
+.fi-section-header-icon {
+    color: #FFFFFF !important;
+}
+
+.nexus-sr-items-section > .fi-section-header
+.fi-section-header-heading {
+    font-weight: 700 !important;
+}
+
+.nexus-sr-items-section > .fi-section-header
+.fi-section-header-description {
+    opacity: .90;
+}
+
+/* MAIN SECTION CONTAINER */
+
+.nexus-sr-items-section {
+    border: 1px solid var(--sr-border) !important;
+    border-radius: 12px !important;
+    overflow: hidden;
+    box-shadow: 0 3px 12px rgba(15, 60, 35, .06);
+}
+
+/* REPEATER ITEM CARD */
+
+.nexus-sr-items-repeater .fi-fo-repeater-item {
+    border: 1px solid #CFE4D5 !important;
+    border-radius: 11px !important;
+    overflow: hidden;
+    margin-bottom: 12px;
+    box-shadow: 0 2px 7px rgba(15, 60, 35, .045);
+}
+
+/* REPEATER ITEM HEADER */
+
+.nexus-sr-items-repeater .fi-fo-repeater-item-header {
+    background: linear-gradient(
+        90deg,
+        #DDF3E5,
+        #ECF8EF
+    ) !important;
+
+    border-bottom: 1px solid #C8E5D1 !important;
+}
+
+/* SUBSECTION COMMON HEADER */
+
+.nexus-sr-items-repeater
+.nexus-sr-item-info .fi-section-header,
+.nexus-sr-items-repeater
+.nexus-sr-price-info .fi-section-header,
+.nexus-sr-items-repeater
+.nexus-sr-accounting-info .fi-section-header {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    flex-wrap: wrap;
+    gap: 10px !important;
+    min-height: 40px;
+    padding: 8px 14px !important;
+    border-bottom: 0 !important;
+}
+
+/* TITLE AND DESCRIPTION — ONE ROW */
+
+.nexus-sr-items-repeater
+.nexus-sr-item-info .fi-section-header-heading,
+.nexus-sr-items-repeater
+.nexus-sr-price-info .fi-section-header-heading,
+.nexus-sr-items-repeater
+.nexus-sr-accounting-info .fi-section-header-heading {
+    font-size: 14px !important;
+    font-weight: 700 !important;
+    white-space: nowrap;
+}
+
+.nexus-sr-items-repeater
+.nexus-sr-item-info .fi-section-header-description,
+.nexus-sr-items-repeater
+.nexus-sr-price-info .fi-section-header-description,
+.nexus-sr-items-repeater
+.nexus-sr-accounting-info .fi-section-header-description {
+    margin: 0 !important;
+    padding-left: 12px;
+    border-left: 2px solid currentColor;
+    font-size: 11px !important;
+    opacity: .85;
+}
+
+/* 01 — ITEM INFORMATION */
+
+.nexus-sr-items-repeater
+.nexus-sr-item-info .fi-section-header {
+    background: #DDF3E5 !important;
+}
+
+.nexus-sr-items-repeater
+.nexus-sr-item-info .fi-section-header-heading,
+.nexus-sr-items-repeater
+.nexus-sr-item-info .fi-section-header-icon,
+.nexus-sr-items-repeater
+.nexus-sr-item-info .fi-section-header-description {
+    color: #075B35 !important;
+}
+
+/* 02 — PRICE INFORMATION */
+
+.nexus-sr-items-repeater
+.nexus-sr-price-info .fi-section-header {
+    background: #DCEEFF !important;
+}
+
+.nexus-sr-items-repeater
+.nexus-sr-price-info .fi-section-header-heading,
+.nexus-sr-items-repeater
+.nexus-sr-price-info .fi-section-header-icon,
+.nexus-sr-items-repeater
+.nexus-sr-price-info .fi-section-header-description {
+    color: #124B85 !important;
+}
+
+/* 03 — ACCOUNTING INFORMATION */
+
+.nexus-sr-items-repeater
+.nexus-sr-accounting-info .fi-section-header {
+    background: #FFF0DC !important;
+}
+
+.nexus-sr-items-repeater
+.nexus-sr-accounting-info .fi-section-header-heading,
+.nexus-sr-items-repeater
+.nexus-sr-accounting-info .fi-section-header-icon,
+.nexus-sr-items-repeater
+.nexus-sr-accounting-info .fi-section-header-description {
+    color: #914500 !important;
+}
+
+/* SECTION BODY */
+
+.nexus-sr-items-repeater
+.nexus-sr-item-info .fi-section-content,
+.nexus-sr-items-repeater
+.nexus-sr-price-info .fi-section-content,
+.nexus-sr-items-repeater
+.nexus-sr-accounting-info .fi-section-content {
+    background: #FFFFFF;
+}
+
+/* AVAILABLE STOCK HIGHLIGHT */
+
+.nexus-sr-items-repeater
+input[id$="available_stock"] {
+    background-color: #E7F7E9 !important;
+    border-color: #B8DFC2 !important;
+    font-weight: 700 !important;
+}
+
+/* TOTAL AMOUNT EMPHASIS */
+
+.nexus-sr-items-repeater
+input[id$="total_amount_display"] {
+    background-color: #DDF5E3 !important;
+    border-color: #A8DDB7 !important;
+    color: #075B35 !important;
+    font-weight: 700 !important;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 767px) {
+    .nexus-sr-items-repeater
+    .fi-section-header {
+        align-items: flex-start !important;
+    }
+
+    .nexus-sr-items-repeater
+    .fi-section-header-description {
+        padding-left: 0;
+        border-left: 0;
+        flex-basis: 100%;
+    }
+}
+
+/* =========================================================
+   NEXUS 2.0 — STORE REQUEST HEADER DESIGN
+   Scope: Header menus only
+   No field, layout, or workflow changes
+========================================================= */
+
+/* MAIN STORE REQUEST ITEMS HEADER */
+
+.nexus-sr-items-section .fi-section-header {
+    background: linear-gradient(
+        100deg,
+        #075B35 0%,
+        #087B45 58%,
+        #0B9854 100%
+    ) !important;
+
+    border: 0 !important;
+    padding: 18px 22px !important;
+}
+
+.nexus-sr-items-section .fi-section-header-heading,
+.nexus-sr-items-section .fi-section-header-description,
+.nexus-sr-items-section .fi-section-header-icon {
+    color: #FFFFFF !important;
+}
+
+.nexus-sr-items-section .fi-section-header-heading {
+    font-size: 18px !important;
+    font-weight: 700 !important;
+}
+
+.nexus-sr-items-section .fi-section-header-description {
+    color: #E5F7EC !important;
+}
+
+/* REQUEST ITEMS LABEL */
+
+.nexus-sr-items-repeater > .fi-fo-repeater-header {
+    color: #075B35 !important;
+    font-weight: 700 !important;
+}
+
+/* INDIVIDUAL REQUEST ITEM HEADER */
+
+.nexus-sr-items-repeater .fi-fo-repeater-item {
+    border: 1px solid #A8D9B8 !important;
+    border-radius: 10px !important;
+    overflow: hidden;
+    margin-bottom: 12px;
+}
+
+.nexus-sr-items-repeater .fi-fo-repeater-item-header {
+    background: linear-gradient(
+        90deg,
+        #DDF3E5 0%,
+        #EDF9F0 100%
+    ) !important;
+
+    border-bottom: 1px solid #B8DEC4 !important;
+    min-height: 52px;
+}
+
+/* ITEM LABEL */
+
+.nexus-sr-items-repeater .fi-fo-repeater-item-header,
+.nexus-sr-items-repeater .fi-fo-repeater-item-header * {
+    color: #123B27;
+}
+
+.nexus-sr-items-repeater .fi-fo-repeater-item-header {
+    font-weight: 700;
+}
+
+/* DELETE ACTION */
+
+.nexus-sr-items-repeater .fi-fo-repeater-item-header
+.fi-color-danger {
+    color: #DC2626 !important;
+}
+
+/* COLLAPSE ACTION */
+
+.nexus-sr-items-repeater .fi-fo-repeater-item-header
+.fi-icon-btn {
+    border-radius: 8px !important;
+}
+
+/* SUBMENU HEADER — ITEM INFORMATION */
+
+.nexus-sr-items-repeater
+.nexus-sr-item-info .fi-section-header {
+    background: #DDF3E5 !important;
+    border-radius: 7px !important;
+}
+
+/* SUBMENU HEADER — PRICE INFORMATION */
+
+.nexus-sr-items-repeater
+.nexus-sr-price-info .fi-section-header {
+    background: #DCEEFF !important;
+    border-radius: 7px !important;
+}
+
+/* SUBMENU HEADER — ACCOUNTING INFORMATION */
+
+.nexus-sr-items-repeater
+.nexus-sr-accounting-info .fi-section-header {
+    background: #FFF0DC !important;
+    border-radius: 7px !important;
+}
+
+/* NUMBERING — COLLAPSED REQUEST ITEM HEADERS */
+
+.nexus-sr-items-repeater {
+    counter-reset: nexus-sr-item;
+}
+
+.nexus-sr-items-repeater .fi-fo-repeater-item {
+    counter-increment: nexus-sr-item;
+}
+
+.nexus-sr-items-repeater .fi-fo-repeater-item-header {
+    display: flex !important;
+    align-items: center !important;
+    gap: 14px !important;
+    padding: 8px 12px !important;
+}
+
+/* GREEN NUMBER BADGE */
+
+.nexus-sr-items-repeater .fi-fo-repeater-item-header::before {
+    content: counter(nexus-sr-item, decimal-leading-zero);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 76px;
+    height: 44px;
+    border-radius: 9px;
+    background: linear-gradient(135deg, #10A653, #087B45);
+    color: #FFFFFF !important;
+    font-size: 20px;
+    font-weight: 800;
+}
+
+/* ITEM LABEL */
+
+.nexus-sr-items-repeater .fi-fo-repeater-item-header-label {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex: 1 1 auto;
+    min-width: 0;
+    color: #10251B !important;
+    font-size: 17px !important;
+    font-weight: 800 !important;
+}
+
+/* CUBE ICON BEFORE ITEM NAME */
+
+.nexus-sr-items-repeater
+.fi-fo-repeater-item-header-label::before {
+    content: "";
+    display: inline-block;
+    flex: 0 0 38px;
+    width: 38px;
+    height: 38px;
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: contain;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23087B45' stroke-width='1.8'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='m12 3 9 5-9 5-9-5 9-5Z M3 8v8l9 5 9-5V8 M12 13v8 M7.5 5.5l9 5'/%3E%3C/svg%3E");
+}
+
+/* VERTICAL SEPARATOR */
+
+.nexus-sr-items-repeater
+.fi-fo-repeater-item-header-label {
+    border-left: 2px solid #42A66A;
+    padding-left: 14px;
+}
+
+/* SUBMENU HEADER TEXT AND ICON COLORS */
+
+/* ITEM INFORMATION — GREEN */
+
+.nexus-sr-items-repeater
+.nexus-sr-item-info .fi-section-header-heading,
+.nexus-sr-items-repeater
+.nexus-sr-item-info .fi-section-header-description,
+.nexus-sr-items-repeater
+.nexus-sr-item-info .fi-section-header-icon {
+    color: #075B35 !important;
+}
+
+/* PRICE INFORMATION — BLUE */
+
+.nexus-sr-items-repeater
+.nexus-sr-price-info .fi-section-header-heading,
+.nexus-sr-items-repeater
+.nexus-sr-price-info .fi-section-header-description,
+.nexus-sr-items-repeater
+.nexus-sr-price-info .fi-section-header-icon {
+    color: #124B85 !important;
+}
+
+/* ACCOUNTING INFORMATION — ORANGE */
+
+.nexus-sr-items-repeater
+.nexus-sr-accounting-info .fi-section-header-heading,
+.nexus-sr-items-repeater
+.nexus-sr-accounting-info .fi-section-header-description,
+.nexus-sr-items-repeater
+.nexus-sr-accounting-info .fi-section-header-icon {
+    color: #914500 !important;
+}
+
+/* STORE REQUEST — ITEM INFORMATION HEADER INLINE */
+
+.nexus-sr-item-info .fi-section-header {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+}
+
+.nexus-sr-item-info .fi-section-header-text {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    flex-wrap: nowrap !important;
+    gap: 12px !important;
+    width: 100%;
+}
+
+.nexus-sr-item-info .fi-section-header-heading {
+    display: inline-block !important;
+    white-space: nowrap !important;
+    margin: 0 !important;
+}
+
+.nexus-sr-item-info .fi-section-header-description {
+    display: inline-block !important;
+    white-space: nowrap !important;
+    margin: 0 !important;
+    padding-left: 12px !important;
+    border-left: 2px solid #087B45 !important;
+}
+/* =========================================================
+   AMR VIEW - INFORMATION SECTION
+   Assignment Information & Material Requisition Information
+   ========================================================= */
+
+.amr-nexus-info-section .fi-section-header {
+    background: linear-gradient(
+        90deg,
+        #102B55 0%,
+        #173F7C 58%,
+        #302F91 100%
+    ) !important;
+
+    padding: 16px 20px !important;
+    border-radius: 10px 10px 0 0 !important;
+    border-bottom: none !important;
+}
+
+.amr-nexus-info-section .fi-section-header-heading {
+    color: #ffffff !important;
+    font-weight: 700 !important;
+    font-size: 15px !important;
+}
+
+.amr-nexus-info-section .fi-section-header-description {
+    color: #e2e8f0 !important;
+}
+
+.amr-nexus-info-section .fi-section-content {
+    background: #ffffff !important;
+    padding: 20px !important;
+}
+
+.amr-nexus-info-section {
+    border-radius: 10px !important;
+    overflow: hidden !important;
+    border: 1px solid #dbe3ef !important;
+    box-shadow: 0 2px 5px rgba(15, 23, 42, 0.06) !important;
+}
+
+    /* =====================================================
+       AMR ASSIGNMENT ITEMS - MATCH MR TABLE DESIGN
+       ===================================================== */
+
+    .amr-assignment-grid .amr-table-scroll {
+        width: 100%;
+        overflow-x: auto;
+        overflow-y: auto;
+        max-height: 500px;
+        background: #FFFFFF;
+    }
+
+    .amr-assignment-grid table {
+        width: max-content;
+        min-width: 100%;
+        table-layout: auto !important;
+        border-collapse: collapse !important;
+        font-size: 12px;
+    }
+
+    /* NAVY TABLE HEADER */
+    .amr-assignment-grid thead {
+        background: #17366B !important;
+        color: #FFFFFF !important;
+    }
+
+    .amr-assignment-grid thead tr {
+        background: #17366B !important;
+        color: #FFFFFF !important;
+    }
+
+    .amr-assignment-grid thead th {
+        background: #17366B !important;
+        color: #FFFFFF !important;
+        border: 1px solid #315184 !important;
+        padding: 10px 12px !important;
+        font-size: 10px !important;
+        font-weight: 800 !important;
+        text-transform: uppercase;
+        letter-spacing: .035em;
+        white-space: nowrap;
+        vertical-align: middle;
+    }
+
+    /* TABLE BODY */
+    .amr-assignment-grid tbody {
+        background: #FFFFFF !important;
+    }
+
+    .amr-assignment-grid tbody tr {
+        background: #FFFFFF;
+        transition: background .15s ease;
+    }
+
+    .amr-assignment-grid tbody tr:hover {
+        background: #F3F7FC !important;
+    }
+
+    .amr-assignment-grid tbody td {
+        border: 1px solid #DCE3ED !important;
+        padding: 8px 10px !important;
+        color: #263449;
+        font-size: 11px;
+        line-height: 1.45;
+        vertical-align: middle;
+    }
+
+    /* AMOUNT */
+    .amr-assignment-grid tbody td:last-child {
+        font-weight: 700;
+    }
+
+    /* SUMMARY FOOTER */
+    .amr-assignment-grid .amr-items-summary {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px 20px;
+        padding: 12px 16px;
+        border-top: 1px solid #DCE3ED;
+        background: #F8FAFD;
+        font-size: 11px;
+    }
+
+    .amr-assignment-grid .amr-items-summary-values {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px 24px;
+    }
+
+    .amr-assignment-grid .amr-summary-value {
+        color: #1D4ED8;
+        font-weight: 800;
+    }
+
+    /* SCROLLBAR */
+    .amr-assignment-grid .amr-table-scroll::-webkit-scrollbar {
+        height: 12px;
+        width: 8px;
+    }
+
+    .amr-assignment-grid .amr-table-scroll::-webkit-scrollbar-track {
+        background: #E5E7EB;
+    }
+
+    .amr-assignment-grid .amr-table-scroll::-webkit-scrollbar-thumb {
+        background: #B8C3D1;
+        border-radius: 8px;
+    }
+
+    .amr-assignment-grid .amr-table-scroll::-webkit-scrollbar-thumb:hover {
+        background: #8797AB;
+    }
+
+    @media (max-width: 767px) {
+        .amr-assignment-grid .amr-items-summary {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+    }
+
+
+/* Generate PO - Purchase Order Generation */
+.nexus-po-generation-section .fi-section-header {
+    background: linear-gradient(
+        105deg,
+        #102B55 0%,
+        #173F7C 58%,
+        #302F91 100%
+    ) !important;
+
+    background-color: #173F7C !important;
+    padding: 15px 20px !important;
+    border-radius: 11px 11px 0 0;
+}
+
+.nexus-po-generation-section .fi-section-header-heading {
+    color: #FFFFFF !important;
+    font-size: 15px !important;
+    font-weight: 800 !important;
+}
+
+.nexus-po-generation-section .fi-section-header-description {
+    color: #DBEAFE !important;
+    font-size: 11px !important;
+    font-weight: 500 !important;
+    opacity: 1 !important;
+}
+
+.nexus-po-generation-section .fi-section-header .fi-icon {
+    color: #FFFFFF !important;
+}
+
+
+/* ==========================================================================
+   NEXUS 2.0 — PURCHASE ORDER UI STANDARD
+   General Information
+   Supplier Information
+   Shipping To
+
+   Reference: MR / AMR / DM General Information
+   UI ONLY — Preserve all form behavior
+   ========================================================================== */
+
+
+/* ==========================================================================
+   1. MAIN SECTION CONTAINER
+   ========================================================================== */
+
+.po-general-information,
+.po-general-information.fi-section {
+    width: 100% !important;
+    overflow: hidden !important;
+    border: 1px solid #DCE3ED !important;
+    border-radius: 12px !important;
+    background: #FFFFFF !important;
+    box-shadow: 0 2px 6px rgba(15, 42, 85, .07) !important;
+}
+
+
+
+/* ==========================================================================
+   3. MAIN SECTION BODY
+   ========================================================================== */
+
+.po-general-information > .fi-section-content {
+    padding: 10px !important;
+    background: #FFFFFF !important;
+}
+
+
+/* ==========================================================================
+   4. INNER PANELS
+   Purchase Order Information
+   Reference Information
+   Supplier Information
+   Shipping To
+   ========================================================================== */
+
+.po-general-information .po-general-information-panel {
+    min-width: 0 !important;
+    overflow: hidden !important;
+    border: 1px solid #DCE3ED !important;
+    border-radius: 10px !important;
+    background: #FFFFFF !important;
+    box-shadow: 0 1px 3px rgba(15, 42, 85, .06) !important;
+}
+
+
+
+/* ==========================================================================
+   6. INNER PANEL BODY
+   ========================================================================== */
+
+.po-general-information .po-general-information-panel > .fi-section-content {
+    padding: 6px 12px 8px !important;
+    background: #FFFFFF !important;
+    color: #263449 !important;
+}
+
+
+/* ==========================================================================
+   7. INFORMATION ROWS — PLACEHOLDER / INFOLIST
+   Compact Label : Value layout
+   ========================================================================== */
+
+/* Nested schema spacing */
+.po-general-information .po-general-information-panel .fi-sc-has-gap {
+    gap: 2px !important;
+    row-gap: 2px !important;
+}
+
+/* Individual information row */
+.po-general-information .po-general-information-panel .fi-in-entry {
+    display: grid !important;
+    grid-template-columns: minmax(0, 210px) minmax(0, 1fr) !important;
+    grid-auto-flow: row !important;
+    align-items: start !important;
+    column-gap: 8px !important;
+    row-gap: 0 !important;
+    padding: 1px 0 !important;
+    margin: 0 !important;
+    min-width: 0 !important;
+    line-height: 1.3 !important;
+}
+
+/* Label column */
+.po-general-information .po-general-information-panel .fi-in-entry > .fi-in-entry-label-col {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: flex-start !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+/* Value column */
+.po-general-information .po-general-information-panel .fi-in-entry > .fi-in-entry-content-col {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+/* Field labels */
+.po-general-information .po-general-information-panel .fi-in-entry-label {
+    color: #263449 !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    line-height: 1.3 !important;
+}
+
+/* Colon separator */
+.po-general-information .po-general-information-panel .fi-in-entry-label-col::after {
+    content: ":" !important;
+    color: #263449 !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    line-height: 1.3 !important;
+    flex-shrink: 0 !important;
+    margin-left: 6px !important;
+}
+
+/* Field values */
+.po-general-information .po-general-information-panel .fi-in-entry-content,
+.po-general-information .po-general-information-panel .fi-in-text-item {
+    color: #263449 !important;
+    font-size: 12px !important;
+    font-weight: 400 !important;
+    line-height: 1.3 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+
+/* ==========================================================================
+   8. EDITABLE FORM FIELDS
+   Expected Delivery Date / Delivery Time / Remarks
+   ========================================================================== */
+
+.po-general-information .po-general-information-panel .fi-fo-field-wrp {
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 1px 0 !important;
+    row-gap: 2px !important;
+}
+
+/* Editable labels */
+.po-general-information .po-general-information-panel .fi-fo-field-wrp-label label {
+    color: #263449 !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    line-height: 1.3 !important;
+}
+
+/* Editable field content */
+.po-general-information .po-general-information-panel .fi-fo-field-wrp-content,
+.po-general-information .po-general-information-panel .fi-fo-field-wrp-body {
+    min-width: 0 !important;
+    margin: 0 !important;
+}
+
+/* Inputs and textareas */
+.po-general-information .po-general-information-panel input,
+.po-general-information .po-general-information-panel textarea {
+    font-size: 12px !important;
+}
+
+
+/* ==========================================================================
+   9. SUPPLIER & SHIPPING SECTION
+   Reuse the same visual standard.
+   ========================================================================== */
+
+.po-supplier-shipping {
+    width: 100% !important;
+}
+
+.po-supplier-shipping > .fi-section-content {
+    padding: 10px !important;
+    background: #FFFFFF !important;
+}
+
+/* Supplier and Shipping panels */
+.po-supplier-shipping .po-supplier-panel,
+.po-supplier-shipping .po-shipping-panel {
+    min-width: 0 !important;
+    height: 100% !important;
+}
+
+/* Compact information rows */
+.po-supplier-shipping .fi-in-entry {
+    padding: 1px 0 !important;
+    margin: 0 !important;
+}
+
+.po-supplier-shipping .fi-in-entry-label {
+    color: #263449 !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+}
+
+.po-supplier-shipping .fi-in-entry-content,
+.po-supplier-shipping .fi-in-text-item {
+    color: #263449 !important;
+    font-size: 12px !important;
+    line-height: 1.3 !important;
+}
+
+
+/* ==========================================================================
+   10. RESPONSIVE
+   ========================================================================== */
+
+@media (max-width: 767px) {
+
+    .po-general-information > .fi-section-content {
+        padding: 8px !important;
+    }
+
+    .po-general-information .po-general-information-panel > .fi-section-content {
+        padding: 6px 10px !important;
+    }
+
+    .po-general-information .po-general-information-panel .fi-in-entry {
+        grid-template-columns: minmax(0, 135px) minmax(0, 1fr) !important;
+        column-gap: 6px !important;
+    }
+
+    .po-supplier-shipping > .fi-section-content {
+        padding: 8px !important;
+    }
+}
+
+/* ==========================================================================
+   NEXUS 2.0 — PURCHASE ORDER HEADER COLOR FIX
+   Main Header : Navy Gradient
+   Sub Header  : Light Blue Gradient
+   Text        : High Contrast
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   MAIN HEADER — NAVY GRADIENT
+   General Information
+   Supplier & Shipping Information
+   -------------------------------------------------------------------------- */
+
+.po-general-information .fi-section-header,
+.po-supplier-shipping .fi-section-header {
+    background: linear-gradient(
+        105deg,
+        #102B55 0%,
+        #173F7C 55%,
+        #302F91 100%
+    ) !important;
+
+    border: 0 !important;
+    border-bottom: 0 !important;
+    min-height: 58px !important;
+    padding: 10px 18px !important;
+}
+
+/* Main header title */
+.po-general-information .fi-section-header .fi-section-header-heading,
+.po-supplier-shipping .fi-section-header .fi-section-header-heading {
+    color: #FFFFFF !important;
+    font-weight: 800 !important;
+}
+
+/* Main header description */
+.po-general-information .fi-section-header .fi-section-header-description,
+.po-supplier-shipping .fi-section-header .fi-section-header-description {
+    color: #DBEAFE !important;
+}
+
+/* Main header icon */
+.po-general-information .fi-section-header .fi-section-header-icon,
+.po-supplier-shipping .fi-section-header .fi-section-header-icon {
+    color: #FFFFFF !important;
+}
+
+
+/* --------------------------------------------------------------------------
+   SUB HEADER — LIGHT BLUE GRADIENT
+   Purchase Order Information
+   Reference Information
+   Supplier Information
+   Shipping To
+   -------------------------------------------------------------------------- */
+
+.po-general-information .po-general-information-panel .fi-section-header,
+.po-supplier-shipping .po-general-information-panel .fi-section-header,
+.po-supplier-shipping .po-supplier-panel .fi-section-header,
+.po-supplier-shipping .po-shipping-panel .fi-section-header {
+    background: linear-gradient(
+        90deg,
+        #E5EFFD 0%,
+        #DCE8FA 100%
+    ) !important;
+
+    border: 0 !important;
+    border-bottom: 1px solid #D5E2F5 !important;
+    min-height: 42px !important;
+    padding: 8px 14px !important;
+}
+
+/* Sub-header title */
+.po-general-information .po-general-information-panel .fi-section-header .fi-section-header-heading,
+.po-supplier-shipping .po-general-information-panel .fi-section-header .fi-section-header-heading,
+.po-supplier-shipping .po-supplier-panel .fi-section-header .fi-section-header-heading,
+.po-supplier-shipping .po-shipping-panel .fi-section-header .fi-section-header-heading {
+    color: #17345F !important;
+    font-size: 13px !important;
+    font-weight: 800 !important;
+}
+
+/* Sub-header description */
+.po-general-information .po-general-information-panel .fi-section-header .fi-section-header-description,
+.po-supplier-shipping .po-general-information-panel .fi-section-header .fi-section-header-description,
+.po-supplier-shipping .po-supplier-panel .fi-section-header .fi-section-header-description,
+.po-supplier-shipping .po-shipping-panel .fi-section-header .fi-section-header-description {
+    color: #64748B !important;
+    font-size: 11px !important;
+    font-weight: 400 !important;
+}
+
+/* Sub-header icon */
+.po-general-information .po-general-information-panel .fi-section-header .fi-section-header-icon,
+.po-supplier-shipping .po-general-information-panel .fi-section-header .fi-section-header-icon,
+.po-supplier-shipping .po-supplier-panel .fi-section-header .fi-section-header-icon,
+.po-supplier-shipping .po-shipping-panel .fi-section-header .fi-section-header-icon {
+    color: #173F7C !important;
+}
+
+/* --------------------------------------------------------------------------
+   PANEL BODY — WHITE
+   -------------------------------------------------------------------------- */
+
+.po-general-information .po-general-information-panel .fi-section-content,
+.po-supplier-shipping .po-general-information-panel .fi-section-content,
+.po-supplier-shipping .po-supplier-panel .fi-section-content,
+.po-supplier-shipping .po-shipping-panel .fi-section-content {
+    background: #FFFFFF !important;
+    color: #263449 !important;
+}
+
+/* ==========================================================================
+   NEXUS 2.0 — PURCHASE ORDER SUPPORTING DOCUMENTS
+   Standard: Nexus Navy / Light Blue / White
+   UI ONLY
+   ========================================================================== */
+
+/* Main section */
+.po-supporting-documents {
+    width: 100% !important;
+    overflow: hidden !important;
+    border: 1px solid #DCE3ED !important;
+    border-radius: 12px !important;
+    background: #FFFFFF !important;
+    box-shadow: 0 2px 6px rgba(15, 42, 85, .07) !important;
+}
+
+/* Main header — Navy gradient */
+.po-supporting-documents .fi-section-header {
+    min-height: 58px !important;
+    padding: 10px 18px !important;
+    background: linear-gradient(
+        105deg,
+        #102B55 0%,
+        #173F7C 55%,
+        #302F91 100%
+    ) !important;
+    border: 0 !important;
+}
+
+.po-supporting-documents .fi-section-header-heading,
+.po-supporting-documents .fi-section-header-icon {
+    color: #FFFFFF !important;
+}
+
+.po-supporting-documents .fi-section-header-description {
+    color: #DBEAFE !important;
+}
+
+/* Section body */
+.po-supporting-documents .fi-section-content {
+    padding: 12px !important;
+    background: #FFFFFF !important;
+}
+
+/* Documents label */
+.po-supporting-documents .fi-fo-field-wrp-label label {
+    color: #263449 !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+}
+
+/* Table wrapper */
+.po-supporting-documents-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid #DCE3ED;
+    border-radius: 9px;
+    background: #FFFFFF;
+}
+
+/* Table */
+.po-supporting-documents-table {
+    width: 100%;
+    min-width: 760px;
+    border-collapse: separate;
+    border-spacing: 0;
+    background: #FFFFFF;
+    text-align: left;
+}
+
+/* Solid navy table header */
+.po-supporting-documents-table thead th {
+    padding: 12px 14px;
+    background: #173F7C;
+    color: #FFFFFF;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    white-space: nowrap;
+    border-bottom: 1px solid #102B55;
+}
+
+/* First and last header corners */
+.po-supporting-documents-table thead th:first-child {
+    border-top-left-radius: 7px;
+}
+
+.po-supporting-documents-table thead th:last-child {
+    border-top-right-radius: 7px;
+}
+
+/* Table body cells */
+.po-supporting-documents-table tbody td {
+    padding: 12px 14px;
+    background: #FFFFFF;
+    color: #263449;
+    font-size: 12px;
+    line-height: 1.5;
+    border-bottom: 1px solid #E5EAF1;
+    vertical-align: middle;
+}
+
+/* Document name */
+.po-supporting-documents-table tbody td:first-child {
+    font-weight: 700;
+    color: #17345F;
+}
+
+/* Remove last row border */
+.po-supporting-documents-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+/* Subtle row hover */
+.po-supporting-documents-table tbody tr:hover td {
+    background: #F5F8FD;
+}
+
+/* Action links */
+.po-supporting-documents-table tbody a {
+    color: #B7791F !important;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.po-supporting-documents-table tbody a:hover {
+    color: #173F7C !important;
+    text-decoration: underline;
+}
+
+/* Document type badge */
+.po-supporting-documents-table tbody td:nth-child(2) span {
+    display: inline-flex;
+    padding: 4px 8px;
+    border-radius: 5px;
+    background: #FFF7E6;
+    color: #A65B00;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+/* Empty document message */
+.po-supporting-documents .text-gray-500 {
+    color: #64748B !important;
+}
+
+/* Responsive */
+@media (max-width: 767px) {
+    .po-supporting-documents .fi-section-content {
+        padding: 8px !important;
+    }
+
+    .po-supporting-documents-table {
+        min-width: 700px;
+    }
+
+    .po-supporting-documents-table thead th,
+    .po-supporting-documents-table tbody td {
+        padding: 10px;
+    }
+}
+
+/* ==========================================================================
+   PO INFORMATION — TABLE STYLE INLINE FORM
+   ========================================================================== */
+
+.po-info-section .fi-fo-field-wrp {
+    display: grid !important;
+    grid-template-columns: minmax(0, 200px) minmax(0, 1fr) !important;
+    align-items: center !important;
+    column-gap: 8px !important;
+    row-gap: 0 !important;
+    margin: 0 !important;
+    padding: 3px 0 !important;
+    min-width: 0 !important;
+}
+
+.po-info-section .fi-fo-field-wrp-label {
+    min-width: 0 !important;
+    margin: 0 !important;
+}
+
+.po-info-section .fi-fo-field-wrp-label label {
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    line-height: 1.4 !important;
+    color: #263449 !important;
+}
+
+.po-info-section .fi-fo-field-wrp-label::after {
+    content: ":" !important;
+    float: right !important;
+    margin-left: 6px !important;
+    font-weight: 700 !important;
+    color: #263449 !important;
+}
+
+.po-info-section .fi-fo-field-wrp-body {
+    min-width: 0 !important;
+    margin: 0 !important;
+}
+
+.po-info-section .fi-fo-field-wrp-content {
+    min-width: 0 !important;
+}
+
+.po-info-section .fi-in-entry {
+    padding: 0 !important;
+    margin: 0 !important;
+}
+
+.po-info-section .fi-fo-field-wrp input {
+    width: 100% !important;
+    font-size: 12px !important;
+}
+
+@media (max-width: 767px) {
+    .po-info-section .fi-fo-field-wrp {
+        grid-template-columns: minmax(0, 135px) minmax(0, 1fr) !important;
+        column-gap: 6px !important;
+    }
+}

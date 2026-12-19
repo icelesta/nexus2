@@ -1,0 +1,63 @@
+warning: in the working copy of 'app/Filament/Resources/ApprovalMasterResource/Schemas/ApprovalMasterForm.php', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'app/Filament/Resources/AssignmentDirectMarketResource/Pages/ViewAssignmentDirectMarket.php', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'app/Filament/Resources/GeneratePurchaseOrderResource/Pages/ListGeneratePurchaseOrders.php', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'app/Filament/Resources/PurchaseOrderResource/Pages/ListPurchaseOrders.php', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'app/Filament/Resources/PurchaseOrderResource/PurchaseOrderResource.php', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'app/Filament/Resources/PurchaseOrderResource/Tables/PurchaseOrdersTable.php', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'app/Filament/Resources/PurchaseRequisitions/Actions/PurchaseRequisitionItemActions.php', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'app/Filament/Resources/PurchaseRequisitions/Schemas/PurchaseRequisitionForm.php', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'app/Filament/Resources/PurchaseRequisitions/Schemas/PurchaseRequisitionView.php', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'app/Filament/Resources/StoreRequests/Pages/EditStoreRequest.php', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'app/Filament/Resources/StoreRequests/Schemas/StoreRequestForm.php', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'app/Filament/Widgets/Approval/MyPendingApprovalsWidget.php', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'app/Http/Controllers/NotificationController.php', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'app/Livewire/Purchasing/GoodsReceiptItemsGrid.php', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'app/Notifications/ApprovalNotification.php', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'app/Services/Inventory/StoreRequestAuditService.php', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'app/Services/Notifications/NotificationService.php', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'resources/views/components/purchasing/goods-receipt-items-grid.blade.php', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'resources/views/filament/components/global-transaction-filters.blade.php', CRLF will be replaced by LF the next time Git touches it
+warning: in the working copy of 'resources/views/filament/pages/calendar.blade.php', CRLF will be replaced by LF the next time Git touches it
+app/Filament/Resources/PurchaseRequisitions/Schemas/PurchaseRequisitionForm.php:169: trailing whitespace.
+[32m+[m[41m                      [m
+app/Filament/Resources/StoreRequests/Pages/ViewStoreRequest.php:285: trailing whitespace.
+[32m+[m[41m                [m
+app/Filament/Resources/StoreRequests/Schemas/StoreRequestForm.php:222: trailing whitespace.
+[32m+[m[32m                                    ->columnSpan(3),[m[41m                                    [m
+app/Models/StoreRequest.php:149: trailing whitespace.
+[32m+[m[32m    }[m[41m    [m
+app/Models/StoreRequestItem.php:122: trailing whitespace.
+[32m+[m[32m    }[m[41m    [m
+app/Notifications/ApprovalNotification.php:222: trailing whitespace.
+[32m+[m[41m    [m
+app/Services/Approval/ApprovalTransactionService.php:1518: trailing whitespace.
+[32m+[m[41m                [m
+app/Services/Approval/ApprovalTransactionService.php:1724: trailing whitespace.
+[32m+[m[32m                }[m[41m                [m
+app/Services/Approval/ApprovalTransactionService.php:2400: trailing whitespace.
+[32m+[m[41m        [m
+app/Services/Approval/ApprovalTransactionService.php:2434: trailing whitespace.
+[32m+[m[32m    }[m[41m    [m
+app/Services/Approval/ApprovalTransactionService.php:2516: trailing whitespace.
+[32m+[m[32m    }[m[41m    [m
+app/Services/Inventory/StoreRequestItemService.php:224: trailing whitespace.
+[32m+[m[32m    }[m[41m    [m
+app/Services/Inventory/StoreRequestService.php:159: trailing whitespace.
+[32m+[m[32m            );[m[41m            [m
+app/Services/Inventory/StoreRequestService.php:517: trailing whitespace.
+[32m+[m[32m        );[m[41m        [m
+app/Services/Inventory/StoreRequestService.php:602: trailing whitespace.
+[32m+[m[41m    [m
+app/Services/Notifications/NotificationService.php:329: trailing whitespace.
+[32m+[m[32m                    ),[m[41m                    [m
+resources/css/filament/admin/theme.css:2403: new blank line at EOF.
+resources/views/filament/components/global-transaction-filters.blade.php:24: trailing whitespace.
+[32m+[m[32m        }}[m[41m      [m
+resources/views/filament/components/global-transaction-filters.blade.php:30: trailing whitespace.
+[32m+[m[41m          [m
+resources/views/filament/components/global-transaction-filters.blade.php:141: trailing whitespace.
+[32m+[m[32m                        }}"[m[41m                        [m
+routes/web.php:166: trailing whitespace.
+[32m+[m[32m            ->name('admin.store-requests.goods-issues.signature');[m[41m            [m
+routes/web.php:278: trailing whitespace.
+[32m+[m[32m        ->middleware(['web', 'auth']);[m[41m     [m

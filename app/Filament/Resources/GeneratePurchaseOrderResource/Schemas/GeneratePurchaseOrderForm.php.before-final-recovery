@@ -1,0 +1,1339 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filament\Resources\GeneratePurchaseOrderResource\Schemas;
+
+use App\Models\AssignmentMaterialRequisition;
+use App\Models\ApprovalTransaction;
+use App\Services\Purchasing\GeneratePurchaseOrderEligibilityService;
+
+use Filament\Forms\Components\Placeholder;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
+use Illuminate\Support\HtmlString;
+
+class GeneratePurchaseOrderForm
+{
+    public static function configure(
+        Schema $schema
+    ): Schema {
+
+        return $schema
+            ->columns(1)
+
+            ->components([
+
+                /*
+                |--------------------------------------------------------------------------
+                | DOCUMENT INFORMATION
+                |--------------------------------------------------------------------------
+                */
+
+                Placeholder::make('purchase_order_generation')
+                    ->hiddenLabel()
+                    ->content(
+                        fn (
+                            ?AssignmentMaterialRequisition $record
+                        ): HtmlString =>
+                            self::renderPurchaseOrderGeneration($record)
+                    )
+                    ->columnSpanFull(),
+
+
+                /*
+                |--------------------------------------------------------------------------
+                | APPROVAL WORKFLOW
+                |--------------------------------------------------------------------------
+                */
+
+                Placeholder::make('approval_timeline')
+                    ->hiddenLabel()
+                    ->content(
+                        fn (
+                            ?AssignmentMaterialRequisition $record
+                        ): HtmlString =>
+                            self::renderApprovalTimeline($record)
+                    )
+                    ->columnSpanFull(),
+
+                /*
+                |--------------------------------------------------------------------------
+                | ASSIGNMENT ITEMS
+                |--------------------------------------------------------------------------
+                */
+
+                Section::make(
+                    'Assignment Items'
+                )
+                    ->description(
+                        'Read-only snapshot from the Assignment Material Requisition.'
+                    )
+                    ->schema([
+
+                        Placeholder::make(
+                            'assignment_items'
+                        )
+                            ->label('')
+                            ->content(
+                                fn (
+                                    ?AssignmentMaterialRequisition $record
+                                ): HtmlString =>
+                                    self::renderItems(
+                                        $record
+                                    )
+                            ),
+
+                    ]),
+
+
+                /*
+                |--------------------------------------------------------------------------
+                | SUPPORTING DOCUMENTS
+                |--------------------------------------------------------------------------
+                */
+
+                Section::make('Supporting Documents')
+                    ->description(
+                        'Supplier quotations and other supporting documents for this Assignment Material Requisition.'
+                    )
+                    ->schema([
+
+                        Placeholder::make('supporting_documents')
+                            ->label('Documents')
+                            ->content(
+                                fn (
+                                    ?AssignmentMaterialRequisition $record
+                                ): HtmlString => self::renderSupportingDocuments(
+                                    $record
+                                )
+                            ),
+
+                    ])
+                    ->collapsible(),
+
+                /*
+                |--------------------------------------------------------------------------
+                | ELIGIBILITY
+                |--------------------------------------------------------------------------
+                */
+
+                Section::make(
+                    'Generate PO Eligibility'
+                )
+                    ->description(
+                        'Purchase Order generation is controlled by the server-side eligibility gate.'
+                    )
+                    ->schema([
+
+                        Placeholder::make(
+                            'eligibility'
+                        )
+                            ->label('')
+                            ->content(
+                                fn (
+                                    ?AssignmentMaterialRequisition $record
+                                ): HtmlString =>
+                                    self::renderEligibility(
+                                        $record
+                                    )
+                            ),
+
+                    ]),
+
+            ]);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Approval Transaction
+    |--------------------------------------------------------------------------
+    */
+
+    protected static function getApprovalTransaction(
+        ?AssignmentMaterialRequisition $record
+    ): ?ApprovalTransaction {
+
+        if (! $record) {
+            return null;
+        }
+
+        return ApprovalTransaction::query()
+            ->with([
+                'approvalMaster.steps.role',
+                'steps',
+            ])
+            ->where(
+                'document_type',
+                'MATERIAL_REQUISITION'
+            )
+            ->where(
+                'document_id',
+                $record->purchase_requisition_id
+            )
+            ->latest('id')
+            ->first();
+    }
+
+    protected static function renderPurchaseOrderGeneration(
+        ?AssignmentMaterialRequisition $record
+    ): HtmlString {
+        $fields = [
+            'AMR No.' => $record?->document_no,
+            'MR No.' => $record?->purchaseRequisition?->pr_no,
+            'MR Status' => $record?->purchaseRequisition?->status,
+            'AMR Status' => $record?->status,
+            'Remark' => $record?->remarks,
+        ];
+
+        $html = '
+            <div style="
+                width:100%;
+                overflow:hidden;
+                border:1px solid #DCE3ED;
+                border-radius:12px;
+                background:#FFFFFF;
+                box-shadow:0 2px 5px rgba(15, 23, 42, 0.05);
+            ">
+                <div style="
+                    display:flex;
+                    align-items:center;
+                    gap:12px;
+                    min-height:58px;
+                    padding:10px 18px;
+                    background:linear-gradient(105deg,#102B55 0%,#173F7C 55%,#302F91 100%);
+                    color:#FFFFFF;
+                ">
+                    <div style="
+                        display:flex;
+                        align-items:center;
+                        justify-content:center;
+                        width:38px;
+                        height:38px;
+                        flex-shrink:0;
+                        border:1px solid rgba(255,255,255,.3);
+                        border-radius:9px;
+                        background:rgba(255,255,255,.12);
+                        font-size:19px;
+                    ">▤</div>
+
+                    <div>
+                        <div style="
+                            font-size:15px;
+                            font-weight:800;
+                            line-height:1.4;
+                        ">Purchase Order Generation</div>
+
+                        <div style="
+                            margin-top:2px;
+                            color:#DBEAFE;
+                            font-size:11px;
+                        ">Assignment Material Requisition information and generation reference.</div>
+                    </div>
+                </div>
+
+                <div style="
+                    display:grid;
+                    grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));
+                    gap:14px;
+                    padding:18px;
+                ">
+        ';
+
+        foreach ($fields as $label => $value) {
+            $html .= '
+                <div style="min-width:0;">
+                    <div style="
+                        margin-bottom:7px;
+                        color:#475569;
+                        font-size:11px;
+                        font-weight:700;
+                    ">' . e($label) . '</div>
+
+                    <div style="
+                        display:flex;
+                        align-items:center;
+                        min-height:42px;
+                        width:100%;
+                        box-sizing:border-box;
+                        padding:10px 12px;
+                        border:1px solid #DCE3ED;
+                        border-radius:7px;
+                        background:#F7F9FC;
+                        color:#263449;
+                        font-size:12px;
+                        font-weight:600;
+                        line-height:1.5;
+                        overflow-wrap:anywhere;
+                    ">' . e($value ?: '-') . '</div>
+                </div>
+            ';
+        }
+
+        $html .= '
+                </div>
+            </div>
+        ';
+
+        return new HtmlString($html);
+    }
+
+    protected static function renderApprovalTimeline(
+        ?AssignmentMaterialRequisition $record
+    ): HtmlString {
+
+        $transaction = self::getApprovalTransaction($record);
+
+        $header = '
+            <div style="
+                display:flex;
+                align-items:center;
+                gap:12px;
+                min-height:54px;
+                padding:9px 18px;
+                background:linear-gradient(105deg,#102B55 0%,#173F7C 55%,#302F91 100%);
+            ">
+                <div style="
+                    display:flex;
+                    align-items:center;
+                    justify-content:center;
+                    width:38px;
+                    height:38px;
+                    flex:0 0 38px;
+                    border:1px solid rgba(255,255,255,.24);
+                    border-radius:9px;
+                    background:rgba(255,255,255,.10);
+                    color:#FFFFFF;
+                ">
+                    <svg xmlns="http://www.w3.org/2000/svg"
+                         viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="1.8"
+                         style="width:25px;height:25px;">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                              d="M9 12.75 11.25 15 15 9.75"/>
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                              d="M12 3.75 19.5 6v5.25c0 4.5-3.15 7.5-7.5 9-4.35-1.5-7.5-4.5-7.5-9V6L12 3.75Z"/>
+                    </svg>
+                </div>
+
+                <div>
+                    <div style="color:#FFFFFF;font-size:15px;font-weight:800;line-height:1.35;">
+                        Approval Workflow
+                    </div>
+                    <div style="margin-top:2px;color:#DBEAFE;font-size:11px;line-height:1.35;">
+                        Approval levels and decision history from the Material Requisition transaction.
+                    </div>
+                </div>
+            </div>
+        ';
+
+        $containerStart = '
+            <div style="
+                width:100%;
+                overflow:hidden;
+                border:1px solid #DCE3ED;
+                border-radius:12px;
+                background:#FFFFFF;
+                box-shadow:0 2px 6px rgba(15,42,85,.07);
+            ">
+        ';
+
+        if (! $transaction) {
+            return new HtmlString(
+                $containerStart
+                . $header
+                . '<div style="padding:24px 16px;color:#6B7280;font-size:12px;text-align:center;">
+                    No approval transaction found.
+                </div></div>'
+            );
+        }
+
+        $masterSteps = $transaction
+            ->approvalMaster
+            ?->steps
+            ?->sortBy('approval_level')
+            ?? collect();
+
+        $transactionSteps = $transaction
+            ->steps
+            ->keyBy('approval_level');
+
+        $rows = '';
+
+        foreach ($masterSteps as $masterStep) {
+
+            $level = (int) $masterStep->approval_level;
+            $step = $transactionSteps->get($level);
+
+            if ($step) {
+
+                $status = strtoupper((string) $step->status);
+
+                $roleName = $step->role_name
+                    ?? $masterStep->role?->name
+                    ?? 'Unknown';
+
+                $statusClass = self::approvalStatusClass($status);
+
+                $actedAt = $step->acted_at
+                    ? \App\Support\Timezone\UserTimezone::format(
+                        $step->acted_at,
+                        'd M Y H:i'
+                    )
+                    : '-';
+
+                $approvedBy = $step->approved_by
+                    ? optional(
+                        \App\Models\User::find($step->approved_by)
+                    )->name
+                    : '-';
+
+                $rows .= '
+                    <div style="
+                        display:flex;
+                        align-items:flex-start;
+                        gap:12px;
+                        padding:15px 18px;
+                        border-bottom:1px solid #E5E7EB;
+                        background:#FFFFFF;
+                    ">
+                        <div style="
+                            width:11px;
+                            height:11px;
+                            flex:0 0 11px;
+                            margin-top:5px;
+                            border-radius:50%;
+                            background:' . (
+                                $status === 'APPROVED' ? '#22C55E'
+                                : ($status === 'REJECTED' ? '#EF4444'
+                                : ($status === 'PENDING' ? '#F59E0B' : '#9CA3AF'))
+                            ) . ';
+                        "></div>
+
+                        <div style="flex:1;min-width:0;">
+                            <div style="
+                                display:flex;
+                                align-items:center;
+                                justify-content:space-between;
+                                flex-wrap:wrap;
+                                gap:8px;
+                            ">
+                                <div style="color:#263449;font-size:12px;font-weight:800;">
+                                    Level ' . $level . ' — ' . e($roleName) . '
+                                </div>
+
+                                <span class="' . e($statusClass['badge']) . '"
+                                      style="
+                                        display:inline-block;
+                                        padding:4px 10px;
+                                        border-radius:20px;
+                                        font-size:10px;
+                                        font-weight:800;
+                                        white-space:nowrap;
+                                      ">
+                                    ' . e($status) . '
+                                </span>
+                            </div>
+
+                            <div style="
+                                display:grid;
+                                grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+                                gap:8px 18px;
+                                margin-top:12px;
+                                color:#6B7280;
+                                font-size:11px;
+                                line-height:1.5;
+                            ">
+                                <div>
+                                    <strong style="color:#475569;">Approved By:</strong>
+                                    ' . e($approvedBy) . '
+                                </div>
+
+                                <div>
+                                    <strong style="color:#475569;">Acted At:</strong>
+                                    ' . e($actedAt) . '
+                                </div>
+
+                                <div style="overflow-wrap:anywhere;">
+                                    <strong style="color:#475569;">Remarks:</strong>
+                                    ' . e($step->remarks ?? '-') . '
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                ';
+
+            } else {
+
+                $roleName = $masterStep->role?->name ?? 'Unknown';
+
+                $rows .= '
+                    <div style="
+                        display:flex;
+                        align-items:flex-start;
+                        gap:12px;
+                        padding:15px 18px;
+                        border-bottom:1px solid #E5E7EB;
+                        background:#F7F9FC;
+                    ">
+                        <div style="
+                            width:11px;
+                            height:11px;
+                            flex:0 0 11px;
+                            margin-top:5px;
+                            border-radius:50%;
+                            background:#CBD5E1;
+                        "></div>
+
+                        <div style="flex:1;min-width:0;">
+                            <div style="
+                                display:flex;
+                                align-items:center;
+                                justify-content:space-between;
+                                flex-wrap:wrap;
+                                gap:8px;
+                            ">
+                                <div style="color:#475569;font-size:12px;font-weight:800;">
+                                    Level ' . $level . ' — ' . e($roleName) . '
+                                </div>
+
+                                <span style="
+                                    display:inline-block;
+                                    padding:4px 10px;
+                                    border-radius:20px;
+                                    background:#E5E7EB;
+                                    color:#64748B;
+                                    font-size:10px;
+                                    font-weight:800;
+                                ">
+                                    NOT ACTIVATED
+                                </span>
+                            </div>
+
+                            <div style="margin-top:10px;color:#64748B;font-size:11px;">
+                                This approval level will be activated by the AMR submission workflow.
+                            </div>
+                        </div>
+                    </div>
+                ';
+            }
+        }
+
+        $transactionStatus = strtoupper((string) $transaction->status);
+
+        return new HtmlString(
+            $containerStart
+            . $header
+            . '
+                <div style="
+                    display:flex;
+                    align-items:center;
+                    justify-content:space-between;
+                    flex-wrap:wrap;
+                    gap:10px;
+                    padding:12px 18px;
+                    border-bottom:1px solid #DCE3ED;
+                    background:#F7F9FC;
+                ">
+                    <div>
+                        <div style="
+                            color:#6B7280;
+                            font-size:10px;
+                            font-weight:700;
+                            letter-spacing:.04em;
+                            text-transform:uppercase;
+                        ">
+                            Approval Transaction
+                        </div>
+                        <div style="
+                            margin-top:3px;
+                            color:#263449;
+                            font-size:12px;
+                            font-weight:800;
+                        ">
+                            ' . e($transaction->document_no ?? '-') . '
+                        </div>
+                    </div>
+
+                    <span style="
+                        padding:5px 11px;
+                        border:1px solid #CBD5E1;
+                        border-radius:20px;
+                        background:#FFFFFF;
+                        color:#334155;
+                        font-size:10px;
+                        font-weight:800;
+                    ">
+                        ' . e($transactionStatus) . '
+                    </span>
+                </div>
+
+                <div>' . $rows . '</div>
+            </div>
+        '
+        );
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Eligibility
+    |--------------------------------------------------------------------------
+    */
+
+    protected static function renderItems(
+        ?AssignmentMaterialRequisition $record
+    ): HtmlString {
+
+        if (! $record) {
+            return new HtmlString(
+                '<div class="text-sm text-gray-500">
+                    No assignment found.
+                </div>'
+            );
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | Load Assignment Items
+        |--------------------------------------------------------------------------
+        | Follow the same relationships used by AssignmentItemsGrid.
+        */
+
+        $items = $record->items()
+            ->with([
+                'purchaseRequisitionItem.item',
+                'purchaseRequisitionItem.uom',
+                'purchaseRequisitionItem.allocationJournal',
+                'supplier',
+                'tax',
+            ])
+            ->orderBy('id')
+            ->get();
+
+        if ($items->isEmpty()) {
+            return new HtmlString(
+                '<div class="rounded-lg border border-dashed
+                    border-gray-300 px-4 py-6 text-center
+                    text-sm text-gray-500 dark:border-gray-700">
+                    No assignment items found.
+                </div>'
+            );
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | Summary Calculations
+        |--------------------------------------------------------------------------
+        | Use existing Assignment values.
+        | No financial recalculation.
+        */
+
+        $totalLines = $items->count();
+
+        $totalRequestedQty = (float) $items->sum(
+            fn ($item) => (float) (
+                $item->purchaseRequisitionItem?->quantity ?? 0
+            )
+        );
+
+        $totalAssignedQty = (float) $items->sum('assigned_qty');
+
+        $totalAmount = (float) $items->sum(
+            fn ($item) => (float) $item->grand_total
+        );
+
+        /*
+        |--------------------------------------------------------------------------
+        | Table Rows
+        |--------------------------------------------------------------------------
+        */
+
+        $rows = '';
+
+        foreach ($items as $index => $item) {
+
+            $purchaseItem = $item->purchaseRequisitionItem;
+
+            $itemCode = $purchaseItem?->item?->item_code ?? '-';
+
+            $itemName = $purchaseItem?->item?->item_name ?? '-';
+
+            $description = $purchaseItem?->remarks ?? '-';
+
+            $uom = $purchaseItem?->uom?->uom_name ?? '-';
+
+            $journal = $purchaseItem?->allocationJournal?->display_name ?? '-';
+
+            $requestedQty = number_format(
+                (float) ($purchaseItem?->quantity ?? 0),
+                2
+            );
+
+            $assignedQty = number_format(
+                (float) $item->assigned_qty,
+                2
+            );
+
+            $supplierName = $item->supplier?->supplier_name ?? '-';
+
+            $unitPrice = number_format(
+                (float) $item->unit_price,
+                2
+            );
+
+            $discountPercent = number_format(
+                (float) $item->discount_percent,
+                2
+            );
+
+            $discountAmount = number_format(
+                (float) $item->discount_amount,
+                2
+            );
+
+            $taxName = $item->tax_name
+                ?? $item->tax?->tax_name
+                ?? '-';
+
+            $taxPercent = number_format(
+                (float) $item->tax_percent,
+                2
+            );
+
+            $taxAmount = number_format(
+                (float) $item->tax_amount,
+                2
+            );
+
+            $grandTotal = number_format(
+                (float) $item->grand_total,
+                2
+            );
+
+            $rows .= '
+                <tr class="transition-colors hover:bg-gray-50
+                    dark:hover:bg-gray-800/50">
+
+                    <td class="border border-gray-300 px-2 py-2
+                        text-center text-xs dark:border-gray-700">
+                        '.($index + 1).'
+                    </td>
+
+                    <td class="border border-gray-300 px-2 py-2
+                        text-center text-xs dark:border-gray-700">
+                        '.e($itemCode).'
+                    </td>
+
+                    <td class="border border-gray-300 px-2 py-2
+                        text-xs whitespace-nowrap dark:border-gray-700">
+                        '.e($itemName).'
+                    </td>
+
+                    <td class="border border-gray-300 px-2 py-2
+                        text-xs dark:border-gray-700">
+                        '.e($description).'
+                    </td>
+
+                    <td class="border border-gray-300 px-2 py-2
+                        text-center text-xs dark:border-gray-700">
+                        '.e($uom).'
+                    </td>
+
+                    <td class="border border-gray-300 px-2 py-2
+                        text-xs whitespace-nowrap dark:border-gray-700">
+                        '.e($journal).'
+                    </td>
+
+                    <td class="border border-gray-300 px-2 py-2
+                        text-right text-xs dark:border-gray-700">
+                        '.$requestedQty.'
+                    </td>
+
+                    <td class="border border-gray-300 px-2 py-2
+                        text-right text-xs dark:border-gray-700">
+                        '.$assignedQty.'
+                    </td>
+
+                    <td class="border border-gray-300 px-2 py-2
+                        text-xs whitespace-nowrap dark:border-gray-700">
+                        '.e($supplierName).'
+                    </td>
+
+                    <td class="border border-gray-300 px-2 py-2
+                        text-right text-xs whitespace-nowrap dark:border-gray-700">
+                        Rp. '.$unitPrice.'
+                    </td>
+
+                    <td class="border border-gray-300 px-2 py-2
+                        text-right text-xs dark:border-gray-700">
+                        '.$discountPercent.' %
+                    </td>
+
+                    <td class="border border-gray-300 px-2 py-2
+                        text-right text-xs whitespace-nowrap dark:border-gray-700">
+                        Rp '.$discountAmount.'
+                    </td>
+
+                    <td class="border border-gray-300 px-2 py-2
+                        text-xs whitespace-nowrap dark:border-gray-700">
+                        '.e($taxName).'
+                    </td>
+
+                    <td class="border border-gray-300 px-2 py-2
+                        text-right text-xs dark:border-gray-700">
+                        '.$taxPercent.' %
+                    </td>
+
+                    <td class="border border-gray-300 px-2 py-2
+                        text-right text-xs whitespace-nowrap dark:border-gray-700">
+                        Rp '.$taxAmount.'
+                    </td>
+
+                    <td class="border border-gray-300 px-2 py-2
+                        text-right text-xs font-bold text-blue-700
+                        whitespace-nowrap dark:border-gray-700">
+                        Rp '.$grandTotal.'
+                    </td>
+
+                </tr>
+            ';
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | Render Table
+        |--------------------------------------------------------------------------
+        */
+
+        return new HtmlString(
+
+            '
+            <div class="overflow-x-auto rounded-lg
+                border border-gray-200 dark:border-gray-700">
+
+                <table class="w-full min-w-[1650px]
+                    border-collapse">
+
+                    <thead>
+                        <tr class="bg-gray-100 dark:bg-gray-800">
+
+                            <th class="border border-gray-300 px-2 py-2
+                                text-center text-xs font-semibold
+                                uppercase dark:border-gray-700">
+                                #
+                            </th>
+
+                            <th class="border border-gray-300 px-2 py-2
+                                text-center text-xs font-semibold
+                                uppercase dark:border-gray-700">
+                                Item Code
+                            </th>
+
+                            <th class="border border-gray-300 px-2 py-2
+                                text-left text-xs font-semibold
+                                uppercase dark:border-gray-700">
+                                Item Name
+                            </th>
+
+                            <th class="border border-gray-300 px-2 py-2
+                                text-left text-xs font-semibold
+                                uppercase dark:border-gray-700">
+                                Description
+                            </th>
+
+                            <th class="border border-gray-300 px-2 py-2
+                                text-center text-xs font-semibold
+                                uppercase dark:border-gray-700">
+                                UOM
+                            </th>
+
+                            <th class="border border-gray-300 px-2 py-2
+                                text-center text-xs font-semibold
+                                uppercase dark:border-gray-700">
+                                Journal (COA)
+                            </th>
+
+                            <th class="border border-gray-300 px-2 py-2
+                                text-center text-xs font-semibold
+                                uppercase dark:border-gray-700">
+                                Requested
+                            </th>
+
+                            <th class="border border-gray-300 px-2 py-2
+                                text-center text-xs font-semibold
+                                uppercase dark:border-gray-700">
+                                Assigned
+                            </th>
+
+                            <th class="border border-gray-300 px-2 py-2
+                                text-left text-xs font-semibold
+                                uppercase dark:border-gray-700">
+                                Supplier
+                            </th>
+
+                            <th class="border border-gray-300 px-2 py-2
+                                text-right text-xs font-semibold
+                                uppercase dark:border-gray-700">
+                                Unit Price
+                            </th>
+
+                            <th class="border border-gray-300 px-2 py-2
+                                text-right text-xs font-semibold
+                                uppercase dark:border-gray-700">
+                                Disc %
+                            </th>
+
+                            <th class="border border-gray-300 px-2 py-2
+                                text-right text-xs font-semibold
+                                uppercase dark:border-gray-700">
+                                Disc Amt
+                            </th>
+
+                            <th class="border border-gray-300 px-2 py-2
+                                text-left text-xs font-semibold
+                                uppercase dark:border-gray-700">
+                                Tax
+                            </th>
+
+                            <th class="border border-gray-300 px-2 py-2
+                                text-right text-xs font-semibold
+                                uppercase dark:border-gray-700">
+                                Tax %
+                            </th>
+
+                            <th class="border border-gray-300 px-2 py-2
+                                text-right text-xs font-semibold
+                                uppercase dark:border-gray-700">
+                                Tax Amt
+                            </th>
+
+                            <th class="border border-gray-300 px-2 py-2
+                                text-right text-xs font-semibold
+                                uppercase dark:border-gray-700">
+                                Grand Total
+                            </th>
+
+                        </tr>
+                    </thead>
+
+                    <tbody class="bg-white dark:bg-gray-900">
+                        '.$rows.'
+                    </tbody>
+
+                </table>
+
+                <div class="flex min-w-[1650px] items-center
+                    justify-between gap-8 border-t border-gray-200
+                    bg-gray-50 px-5 py-3 text-xs
+                    dark:border-gray-700 dark:bg-gray-800">
+
+                    <div class="whitespace-nowrap">
+                        <span class="text-gray-500">
+                            Total Lines :
+                        </span>
+                        <strong class="text-blue-700">
+                            '.$totalLines.'
+                        </strong>
+                    </div>
+
+                    <div class="flex items-center gap-8 whitespace-nowrap">
+
+                        <div>
+                            <span class="text-gray-500">
+                                Requested Qty :
+                            </span>
+                            <strong class="text-blue-700">
+                                '.number_format($totalRequestedQty, 2).'
+                            </strong>
+                        </div>
+
+                        <div>
+                            <span class="text-gray-500">
+                                Assigned Qty :
+                            </span>
+                            <strong class="text-blue-700">
+                                '.number_format($totalAssignedQty, 2).'
+                            </strong>
+                        </div>
+
+                        <div>
+                            <span class="text-gray-500">
+                                Total Amount :
+                            </span>
+                            <strong class="text-blue-700">
+                                Rp '.number_format($totalAmount, 2).'
+                            </strong>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+            '
+        );
+    }
+    protected static function renderEligibility(
+        ?AssignmentMaterialRequisition $record
+    ): HtmlString {
+
+        if (! $record) {
+            return new HtmlString(
+                '<div class="text-sm text-gray-500">
+                    Eligibility cannot be evaluated.
+                </div>'
+            );
+        }
+
+        $result = app(
+            GeneratePurchaseOrderEligibilityService::class
+        )->evaluate(
+            (int) $record->getKey()
+        );
+
+        $checks = [];
+
+        /*
+        |--------------------------------------------------------------------------
+        | Approval
+        |--------------------------------------------------------------------------
+        */
+
+        $checks[] = [
+            'label' =>
+                'MR Approval',
+
+            'passed' =>
+                (bool) (
+                    $result['approval']['required_steps_passed']
+                    ?? false
+                ),
+
+            'detail' =>
+                self::approvalEligibilityDetail(
+                    $result
+                ),
+        ];
+
+        /*
+        |--------------------------------------------------------------------------
+        | Items
+        |--------------------------------------------------------------------------
+        */
+
+        $checks[] = [
+            'label' =>
+                'Assignment Items',
+
+            'passed' =>
+                (bool) (
+                    $result['items']['passed']
+                    ?? false
+                ),
+
+            'detail' =>
+                implode(
+                    ', ',
+                    $result['items']['errors']
+                    ?? []
+                )
+                ?: 'Items valid',
+        ];
+
+        /*
+        |--------------------------------------------------------------------------
+        | Supplier
+        |--------------------------------------------------------------------------
+        */
+
+        $checks[] = [
+            'label' =>
+                'Supplier',
+
+            'passed' =>
+                (bool) (
+                    $result['supplier']['passed']
+                    ?? false
+                ),
+
+            'detail' =>
+                implode(
+                    ', ',
+                    $result['supplier']['errors']
+                    ?? []
+                )
+                ?: 'Supplier valid',
+        ];
+
+        /*
+        |--------------------------------------------------------------------------
+        | Existing PO
+        |--------------------------------------------------------------------------
+        */
+
+        $checks[] = [
+            'label' =>
+                'Existing Purchase Order',
+
+            'passed' =>
+                (bool) (
+                    $result['purchase_order']['passed']
+                    ?? false
+                ),
+
+            'detail' =>
+                ($result['purchase_order']['exists'] ?? false)
+                    ? 'Purchase Order already exists'
+                    : 'No Purchase Order exists',
+        ];
+
+        $rows = '';
+
+        foreach ($checks as $check) {
+
+            $passed = $check['passed'];
+
+            $icon =
+                $passed
+                    ? '✓'
+                    : '🔒';
+
+            $badge =
+                $passed
+                    ? 'bg-green-50 text-green-700'
+                    : 'bg-amber-50 text-amber-700';
+
+            $rows .= '
+                <div class="flex items-center justify-between gap-4 border-b border-gray-100 py-3 last:border-0 dark:border-gray-800">
+
+                    <div class="flex items-center gap-3">
+
+                        <div class="text-base">
+                            '.$icon.'
+                        </div>
+
+                        <div>
+                            <div class="text-sm font-medium text-gray-900 dark:text-white">
+                                '.e($check['label']).'
+                            </div>
+
+                            <div class="mt-1 text-xs text-gray-500">
+                                '.e($check['detail']).'
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <div class="rounded-full px-3 py-1 text-xs font-semibold '.$badge.'">
+                        '.(
+                            $passed
+                                ? 'PASSED'
+                                : 'BLOCKED'
+                        ).'
+                    </div>
+
+                </div>
+            ';
+        }
+
+        $eligible =
+            (bool) (
+                $result['eligible']
+                ?? false
+            );
+
+        return new HtmlString(
+            '
+            <div class="rounded-lg border border-gray-200 dark:border-gray-700">
+
+                <div class="divide-y divide-gray-100 px-4 dark:divide-gray-800">
+                    '.$rows.'
+                </div>
+
+                <div class="border-t border-gray-200 bg-gray-50 px-4 py-4 dark:border-gray-700 dark:bg-gray-800">
+
+                    <div class="flex items-center justify-between">
+
+                        <div>
+                            <div class="text-xs font-medium uppercase tracking-wide text-gray-500">
+                                Overall Eligibility
+                            </div>
+
+                            <div class="mt-1 text-base font-semibold '.(
+                                $eligible
+                                    ? 'text-green-600'
+                                    : 'text-amber-600'
+                            ).'">
+                                '.(
+                                    $eligible
+                                        ? 'READY TO GENERATE PO'
+                                        : 'NOT ELIGIBLE'
+                                ).'
+                            </div>
+                        </div>
+
+                        <div class="text-2xl">
+                            '.(
+                                $eligible
+                                    ? '✓'
+                                    : '🔒'
+                            ).'
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+            '
+        );
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Approval Eligibility Detail
+    |--------------------------------------------------------------------------
+    */
+
+    protected static function approvalEligibilityDetail(
+        array $result
+    ): string {
+
+        $steps =
+            $result['approval']['required_steps']
+            ?? [];
+
+        if (! $steps) {
+            return 'No approval step information available.';
+        }
+
+        return collect($steps)
+            ->map(
+                fn (array $step): string =>
+                    'L'
+                    .($step['approval_level'] ?? '?')
+                    .' '
+                    .($step['role_name'] ?? 'Unknown')
+                    .' = '
+                    .($step['status'] ?? 'UNKNOWN')
+            )
+            ->implode(' | ');
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Status Classes
+    |--------------------------------------------------------------------------
+    */
+
+    protected static function approvalStatusClass(
+        string $status
+    ): array {
+
+        return match ($status) {
+
+            'APPROVED' => [
+                'dot' =>
+                    'bg-green-500',
+
+                'badge' =>
+                    'bg-green-50 text-green-700',
+            ],
+
+            'PENDING' => [
+                'dot' =>
+                    'bg-amber-500',
+
+                'badge' =>
+                    'bg-amber-50 text-amber-700',
+            ],
+
+            'REJECTED' => [
+                'dot' =>
+                    'bg-red-500',
+
+                'badge' =>
+                    'bg-red-50 text-red-700',
+            ],
+
+            default => [
+                'dot' =>
+                    'bg-gray-400',
+
+                'badge' =>
+                    'bg-gray-100 text-gray-600',
+            ],
+
+        };
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | SUPPORTING DOCUMENTS
+    |--------------------------------------------------------------------------
+    */
+
+    Placeholder::make('supporting_documents')
+        ->hiddenLabel()
+        ->content(
+            fn (
+                ?AssignmentMaterialRequisition $record
+            ): HtmlString =>
+                self::renderSupportingDocuments($record)
+        )
+        ->columnSpanFull(),
+
+    /*
+    |--------------------------------------------------------------------------
+    | ASSIGNMENT ITEMS
+    |--------------------------------------------------------------------------
+    */
+
+    Placeholder::make('assignment_items')
+        ->hiddenLabel()
+        ->content(
+            fn (
+                ?AssignmentMaterialRequisition $record
+            ): HtmlString =>
+                self::renderItems($record)
+        )
+        ->columnSpanFull(),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Information Box
+    |--------------------------------------------------------------------------
+    */
+
+    protected static function renderInfoBox(
+        ?string $value
+    ): HtmlString {
+
+        return new HtmlString(
+            '<div style="
+                display:flex;
+                align-items:center;
+                min-height:42px;
+                width:100%;
+                min-width:0;
+                box-sizing:border-box;
+                padding:10px 12px;
+                border:1px solid #DCE3ED;
+                border-radius:7px;
+                background:#F7F9FC;
+                color:#263449;
+                font-size:12px;
+                font-weight:600;
+                line-height:1.5;
+                overflow-wrap:anywhere;
+            ">'
+            . e($value ?: '-')
+            . '</div>'
+        );
+    }
+
+
+}

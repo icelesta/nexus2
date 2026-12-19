@@ -1,0 +1,3561 @@
+===== FILAMENT VERSION =====
+[32mname[39m     : filament/filament
+[32mdescrip.[39m : A collection of full-stack components for accelerated Laravel app development.
+[32mkeywords[39m : 
+[32mversions[39m : [32m* v5.6.7[39m
+[32mreleased[39m : 2026-06-08, 5 months ago
+[32mtype[39m     : library
+[32mlicense[39m  : MIT License (MIT) (OSI approved) https://spdx.org/licenses/MIT.html#licenseText
+[32mhomepage[39m : https://github.com/filamentphp/filament
+[32msource[39m   : [git] [33mhttps://github.com/filamentphp/panels.git[39m 2b6bfa9888e0bcba8c2a7dfbdfe913cab72cfe6a
+[32mdist[39m     : [zip] [33mhttps://api.github.com/repos/filamentphp/panels/zipball/2b6bfa9888e0bcba8c2a7dfbdfe913cab72cfe6a[39m 2b6bfa9888e0bcba8c2a7dfbdfe913cab72cfe6a
+[32mpath[39m     : D:\Master UX Nexus\nexus2\vendor\filament\filament
+[32mnames[39m    : filament/filament
+
+[32msupport[39m
+[33missues[39m : https://github.com/filamentphp/filament/issues
+[33msource[39m : https://github.com/filamentphp/filament
+
+[32mautoload[39m
+[33mfiles[39m
+[33mpsr-4[39m
+Filament\ => src
+
+[32mrequires[39m
+chillerlan/php-qrcode [33m^5.0[39m
+filament/actions [33mself.version[39m
+filament/forms [33mself.version[39m
+filament/infolists [33mself.version[39m
+filament/notifications [33mself.version[39m
+filament/schemas [33mself.version[39m
+filament/support [33mself.version[39m
+filament/tables [33mself.version[39m
+filament/widgets [33mself.version[39m
+php [33m^8.2[39m
+pragmarx/google2fa [33m^8.0|^9.0[39m
+pragmarx/google2fa-qrcode [33m^3.0|^4.0[39m
+===== LIVEWIRE VERSION =====
+[32mname[39m     : livewire/livewire
+[32mdescrip.[39m : A front-end framework for Laravel.
+[32mkeywords[39m : 
+[32mversions[39m : [32m* v4.3.1[39m
+[32mreleased[39m : 2026-06-02, 6 months ago
+[32mtype[39m     : library
+[32mlicense[39m  : MIT License (MIT) (OSI approved) https://spdx.org/licenses/MIT.html#licenseText
+[32mhomepage[39m : 
+[32msource[39m   : [git] [33mhttps://github.com/livewire/livewire.git[39m 6a9dd03f45a4b200abfd0ff644745b23fa7baaaa
+[32mdist[39m     : [zip] [33mhttps://api.github.com/repos/livewire/livewire/zipball/6a9dd03f45a4b200abfd0ff644745b23fa7baaaa[39m 6a9dd03f45a4b200abfd0ff644745b23fa7baaaa
+[32mpath[39m     : D:\Master UX Nexus\nexus2\vendor\livewire\livewire
+[32mnames[39m    : livewire/livewire
+
+[32msupport[39m
+[33missues[39m : https://github.com/livewire/livewire/issues
+[33msource[39m : https://github.com/livewire/livewire/tree/v4.3.1
+
+[32mautoload[39m
+[33mfiles[39m
+[33mpsr-4[39m
+Livewire\ => src/
+
+[32mrequires[39m
+illuminate/database [33m^10.0|^11.0|^12.0|^13.0[39m
+illuminate/routing [33m^10.0|^11.0|^12.0|^13.0[39m
+illuminate/support [33m^10.0|^11.0|^12.0|^13.0[39m
+illuminate/validation [33m^10.0|^11.0|^12.0|^13.0[39m
+laravel/prompts [33m^0.1.24|^0.2|^0.3[39m
+league/mime-type-detection [33m^1.9[39m
+php [33m^8.1[39m
+symfony/console [33m^6.0|^7.0|^8.0[39m
+symfony/http-kernel [33m^6.2|^7.0|^8.0[39m
+
+[32mrequires (dev)[39m
+calebporzio/sushi [33m^2.1[39m
+laravel/framework [33m^10.15.0|^11.0|^12.0|^13.0[39m
+mockery/mockery [33m^1.3.1[39m
+orchestra/testbench [33m^8.21.0|^9.0|^10.0|^11.0[39m
+orchestra/testbench-dusk [33m^8.24|^9.1|^10.0|^11.0[39m
+phpunit/phpunit [33m^10.4|^11.5|^12.5[39m
+psy/psysh [33m^0.11.22|^0.12[39m
+
+========== app/Filament/Resources/GoodsIssues/GoodsIssueResource.php ==========
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filament\Resources\GoodsIssues;
+
+use App\Filament\Resources\GoodsIssues\Pages\ListGoodsIssues;
+use App\Filament\Resources\GoodsIssues\Tables\GoodsIssueTable;
+use App\Models\GoodsIssue;
+
+use App\Filament\Resources\GoodsIssues\Pages\CreateGoodsIssue;
+use App\Filament\Resources\GoodsIssues\Schemas\GoodsIssueForm;
+use Filament\Schemas\Schema;
+
+use BackedEnum;
+use Filament\Resources\Resource;
+use Filament\Tables\Table;
+use UnitEnum;
+
+use App\Filament\Resources\GoodsIssues\Pages\ViewGoodsIssue;
+use App\Filament\Resources\GoodsIssues\Schemas\GoodsIssueInfolist;
+use App\Filament\Resources\GoodsIssues\Pages\EditGoodsIssue;
+
+class GoodsIssueResource extends Resource
+{
+    protected static ?string $model = GoodsIssue::class;
+
+    protected static string|BackedEnum|null $navigationIcon =
+        'heroicon-o-clipboard-document-check';
+
+    protected static ?string $navigationLabel =
+        'Goods Issue';
+
+    protected static UnitEnum|string|null $navigationGroup =
+        'Inventory Control';
+
+    protected static ?int $navigationSort = 2;
+
+    protected static ?string $recordTitleAttribute =
+        'gi_no';
+
+    public static function table(Table $table): Table
+    {
+        return GoodsIssueTable::configure($table);
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => ListGoodsIssues::route('/'),
+            'create' => CreateGoodsIssue::route('/create'),
+            'view' => ViewGoodsIssue::route('/{record}'),
+            'edit' => EditGoodsIssue::route('/{record}/edit'),
+        ];
+    }
+
+    public static function form(Schema $schema): Schema
+    {
+        return GoodsIssueForm::configure($schema);
+    }
+
+    public static function infolist(Schema $schema): Schema
+    {
+        return GoodsIssueInfolist::configure($schema);
+    }
+
+}
+========== app/Filament/Resources/GoodsIssues/Pages/CreateGoodsIssue.php ==========
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filament\Resources\GoodsIssues\Pages;
+
+use App\Filament\Resources\GoodsIssues\GoodsIssueResource;
+use App\Services\Inventory\GoodsIssueService;
+use Filament\Resources\Pages\CreateRecord;
+use Illuminate\Database\Eloquent\Model;
+
+class CreateGoodsIssue extends CreateRecord
+{
+    protected static string $resource =
+        GoodsIssueResource::class;
+
+    protected function handleRecordCreation(array $data): Model
+    {
+        return app(GoodsIssueService::class)
+            ->createFromStoreRequest(
+                (int) $data['store_request_id'],
+                array_values($data['items'] ?? []),
+                (int) auth()->id(),
+                $data['remarks'] ?? null,
+            );
+    }
+
+    protected function getRedirectUrl(): string
+    {
+        return static::getResource()::getUrl('index');
+    }
+}
+========== app/Filament/Resources/GoodsIssues/Pages/EditGoodsIssue.php ==========
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filament\Resources\GoodsIssues\Pages;
+
+use App\Filament\Resources\GoodsIssues\GoodsIssueResource;
+use App\Models\GoodsIssue;
+use App\Services\Inventory\GoodsIssueService;
+use Filament\Resources\Pages\EditRecord;
+use Illuminate\Database\Eloquent\Model;
+
+class EditGoodsIssue extends EditRecord
+{
+    protected static string $resource = GoodsIssueResource::class;
+
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        /** @var GoodsIssue $record */
+        $record = $this->getRecord();
+
+        $record->loadMissing([
+            'items.storeRequestItem.item',
+            'items.storeRequestItem.uom',
+        ]);
+
+        $data['items'] = $record->items
+            ->map(function ($giItem): array {
+                $srItem = $giItem->storeRequestItem;
+
+                return [
+                    'store_request_item_id' => $giItem->store_request_item_id,
+
+                    'item_display' => sprintf(
+                        '%s - %s',
+                        $srItem?->item?->item_code ?? '-',
+                        $srItem?->item?->item_name ?? '-',
+                    ),
+
+                    'uom_display' =>
+                        $srItem?->uom?->uom_code
+                        ?? $srItem?->uom?->uom_name
+                        ?? '-',
+
+                    'request_qty' => $srItem?->request_qty ?? 0,
+
+                    'issued_qty' => $srItem?->issued_qty ?? 0,
+
+                    'outstanding_qty' =>
+                        $srItem?->outstanding_qty ?? 0,
+
+                    'issue_qty' => $giItem->issue_qty,
+
+                    'remarks' => $giItem->remarks,
+                ];
+            })
+            ->values()
+            ->all();
+
+        return $data;
+    }
+
+    protected function handleRecordUpdate(
+        Model $record,
+        array $data,
+    ): Model {
+        return app(GoodsIssueService::class)->update(
+            (int) $record->id,
+            array_values($data['items'] ?? []),
+            (int) auth()->id(),
+            $data['remarks'] ?? null,
+        );
+    }
+
+    protected function getRedirectUrl(): string
+    {
+        return static::getResource()::getUrl('view', [
+            'record' => $this->getRecord(),
+        ]);
+    }
+}
+========== app/Filament/Resources/GoodsIssues/Pages/ListGoodsIssues.php ==========
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filament\Resources\GoodsIssues\Pages;
+
+use App\Filament\Resources\GoodsIssues\GoodsIssueResource;
+use App\Filament\Support\Concerns\HasGlobalTransactionFilters;
+use App\Models\Branch;
+use App\Models\GoodsIssue;
+use Filament\Resources\Pages\ListRecords;
+use Filament\Actions\CreateAction;
+
+class ListGoodsIssues extends ListRecords
+{
+    use HasGlobalTransactionFilters;
+
+    protected static string $resource =
+        GoodsIssueResource::class;
+
+    public function getGlobalTransactionStatusOptions(): array
+    {
+        return [
+            GoodsIssue::STATUS_DRAFT =>
+                GoodsIssue::STATUS_DRAFT,
+
+            GoodsIssue::STATUS_COMPLETED =>
+                GoodsIssue::STATUS_COMPLETED,
+
+            GoodsIssue::STATUS_CANCELLED =>
+                GoodsIssue::STATUS_CANCELLED,
+        ];
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            CreateAction::make('createGoodsIssue')
+                ->label('Create Goods Issue')
+                ->icon('heroicon-o-plus')
+                ->url(
+                    fn (): string =>
+                        GoodsIssueResource::getUrl('create')
+                )
+                ->visible(
+                    fn (): bool =>
+                        auth()->user()?->isSuperAdmin()
+                        || auth()->user()?->can('Create:GoodsIssue')
+                ),
+        ];
+    }
+
+    public function mount(): void
+    {
+        parent::mount();
+
+        $this->initializeGlobalTransactionFilters();
+    }
+
+    protected function getDefaultGlobalDepartmentFilter(): ?int
+    {
+        return null;
+    }
+
+    public function getGlobalBranchOptionsProperty(): array
+    {
+        $user = auth()->user();
+
+        if (! $user) {
+            return [];
+        }
+
+        $query = Branch::query()
+            ->orderBy('branch_name');
+
+        if (! $user->isSuperAdmin()) {
+            if (! $user->branch_id) {
+                return [];
+            }
+
+            $query->whereKey($user->branch_id);
+        }
+
+        return $query
+            ->pluck('branch_name', 'id')
+            ->all();
+    }
+}
+========== app/Filament/Resources/GoodsIssues/Pages/ViewGoodsIssue.php ==========
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filament\Resources\GoodsIssues\Pages;
+
+use App\Filament\Resources\GoodsIssues\GoodsIssueResource;
+use Filament\Actions\Action;
+use Filament\Resources\Pages\ViewRecord;
+use Filament\Schemas\Schema;
+
+class ViewGoodsIssue extends ViewRecord
+{
+    protected static string $resource = GoodsIssueResource::class;
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('edit')
+                ->label('Edit Goods Issue')
+                ->icon('heroicon-o-pencil-square')
+                ->color('warning')
+                ->url(
+                    fn (): string =>
+                        static::getResource()::getUrl('edit', [
+                            'record' => $this->getRecord(),
+                        ])
+                )
+                ->visible(
+                    fn (): bool =>
+                        auth()->user()?->can(
+                            'update',
+                            $this->getRecord()
+                        ) ?? false
+                ),
+
+            Action::make('backToList')
+                ->label('Back to Goods Issues')
+                ->icon('heroicon-o-arrow-left')
+                ->url(
+                    fn (): string =>
+                        static::getResource()::getUrl('index')
+                ),
+        ];
+    }
+
+    public function content(Schema $schema): Schema
+    {
+        return $schema
+            ->columns(1)
+            ->components([
+                $this->getInfolistContentComponent(),
+            ]);
+    }
+}
+========== app/Filament/Resources/GoodsIssues/Schemas/GoodsIssueForm.php ==========
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filament\Resources\GoodsIssues\Schemas;
+
+use App\Models\GoodsIssue;
+use App\Models\StoreRequest;
+use App\Models\StoreRequestItem;
+use App\Models\User;
+use App\Services\Inventory\GoodsIssueAccessService;
+use Filament\Forms\Components\Hidden;
+use Filament\Forms\Components\Repeater;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Set;
+use Filament\Schemas\Schema;
+use Illuminate\Database\Eloquent\Builder;
+
+class GoodsIssueForm
+{
+    public static function configure(Schema $schema): Schema
+    {
+        return $schema
+            ->columns(1)
+            ->components([
+                Section::make('Goods Issue Information')
+                    ->description(
+                        'Create Goods Issue from an approved Store Request.'
+                    )
+                    ->schema([
+                        Grid::make(2)
+                            ->schema([
+                                TextInput::make('gi_no')
+                                    ->label('GI Number')
+                                    ->disabled()
+                                    ->dehydrated(false)
+                                    ->placeholder('Generated automatically'),
+
+                                Select::make('store_request_id')
+                                    ->label('Source Store Request')
+                                    ->options(
+                                        fn (): array => self::getEligibleStoreRequests()
+                                    )
+                                    ->searchable()
+                                    ->preload()
+                                    ->live()
+                                    ->required()
+                                    ->disabled(
+                                        fn (?GoodsIssue $record): bool =>
+                                            $record !== null
+                                    )
+                                    ->afterStateUpdated(
+                                        function ($state, $set): void {
+                                            self::loadStoreRequestItems(
+                                                $state,
+                                                $set,
+                                            );
+                                        }
+                                    ),
+
+                                Textarea::make('remarks')
+                                    ->label('GI Remarks')
+                                    ->rows(3)
+                                    ->maxLength(5000)
+                                    ->columnSpanFull(),
+                            ]),
+                    ])
+                    ->columnSpanFull(),
+
+                Section::make('Goods Issue Items')
+                    ->description(
+                        'Issue quantities must not exceed the outstanding quantities of the selected Store Request.'
+                    )
+                    ->schema([
+                        Repeater::make('items')
+                            ->label('Items')
+                            ->schema([
+                                Hidden::make('store_request_item_id')
+                                    ->required()
+                                    ->visible(
+                                        fn (?GoodsIssue $record): bool =>
+                                            $record === null
+                                    ),
+
+                                Select::make('store_request_item_id')
+                                    ->label('Select Store Request Item')
+                                    ->searchable()
+                                    ->required()
+                                    ->columnSpanFull()
+                                    ->visible(
+                                        fn (?GoodsIssue $record): bool =>
+                                            $record !== null
+                                    )
+                                    ->options(
+                                        fn (?GoodsIssue $record): array =>
+                                            self::getStoreRequestItemOptions(
+                                                $record?->store_request_id
+                                            )
+                                    )
+                                    ->disableOptionsWhenSelectedInSiblingRepeaterItems()
+                                    ->live()
+                                    ->afterStateUpdated(
+                                        function (Set $set, $state): void {
+                                            self::loadSelectedStoreRequestItem(
+                                                $state,
+                                                $set,
+                                            );
+                                        }
+                                    ),
+
+                                TextInput::make('item_display')
+                                    ->label('Item')
+                                    ->disabled()
+                                    ->dehydrated(false)
+                                    ->columnSpan(3),
+
+                                TextInput::make('uom_display')
+                                    ->label('UOM')
+                                    ->disabled()
+                                    ->dehydrated(false)
+                                    ->columnSpan(1),
+
+                                TextInput::make('request_qty')
+                                    ->label('Request Qty')
+                                    ->numeric()
+                                    ->disabled()
+                                    ->dehydrated(false)
+                                    ->columnSpan(2),
+
+                                TextInput::make('issued_qty')
+                                    ->label('Previously Issued')
+                                    ->numeric()
+                                    ->disabled()
+                                    ->dehydrated(false)
+                                    ->columnSpan(2),
+
+                                TextInput::make('outstanding_qty')
+                                    ->label('Outstanding Qty')
+                                    ->numeric()
+                                    ->disabled()
+                                    ->dehydrated(false)
+                                    ->columnSpan(2),
+
+                                TextInput::make('issue_qty')
+                                    ->label('Issue Qty')
+                                    ->numeric()
+                                    ->minValue(0.0001)
+                                    ->maxValue(
+                                        fn ($get): ?float =>
+                                            filled($get('outstanding_qty'))
+                                                ? (float) $get('outstanding_qty')
+                                                : null
+                                    )
+                                    ->step(0.0001)
+                                    ->required()
+                                    ->columnSpan(2),
+
+                                Textarea::make('remarks')
+                                    ->label('Item Remarks')
+                                    ->rows(1)
+                                    ->autosize()
+                                    ->maxLength(5000)
+                                    ->columnSpanFull(),
+                            ])
+                            ->columns(12)
+                            ->defaultItems(0)
+                            ->minItems(1)
+                            ->addable(
+                                fn (?GoodsIssue $record): bool =>
+                                    $record !== null
+                            )
+                            ->deletable(
+                                fn (?GoodsIssue $record): bool =>
+                                    $record !== null
+                            )
+                            ->reorderable(false)
+                            ->columnSpanFull(),
+                    ])
+                    ->columnSpanFull(),
+            ]);
+    }
+
+    protected static function getEligibleStoreRequests(): array
+    {
+        $actor = auth()->user();
+
+        if (! $actor instanceof User) {
+            return [];
+        }
+
+        if (
+            ! $actor->isSuperAdmin()
+            && (
+                ! $actor->is_active
+                || ! $actor->company_id
+                || ! $actor->branch_id
+            )
+        ) {
+            return [];
+        }
+
+        $query = StoreRequest::query()
+            ->with([
+                'warehouse.branch',
+                'department',
+            ])
+            ->whereIn('status', [
+                StoreRequest::STATUS_APPROVED,
+                StoreRequest::STATUS_PARTIALLY_ISSUED,
+            ])
+            ->whereHas(
+                'warehouse',
+                fn (Builder $query) =>
+                    $query->where('is_active', true)
+            )
+            ->whereHas(
+                'warehouse.branch',
+                fn (Builder $query) =>
+                    $query->where('is_active', true)
+            );
+
+        if (! $actor->isSuperAdmin()) {
+            $query
+                ->where('company_id', $actor->company_id)
+                ->whereHas(
+                    'warehouse',
+                    fn (Builder $query) =>
+                        $query
+                            ->where('company_id', $actor->company_id)
+                            ->where('branch_id', $actor->branch_id)
+                );
+        }
+
+        $accessService = app(GoodsIssueAccessService::class);
+
+        return $query
+            ->orderByDesc('sr_date')
+            ->get()
+            ->filter(
+                fn (StoreRequest $storeRequest): bool =>
+                    $accessService->canOperateStoreRequest(
+                        $storeRequest,
+                        $actor
+                    )
+            )
+            ->mapWithKeys(
+                fn (StoreRequest $storeRequest): array => [
+                    $storeRequest->id => sprintf(
+                        '%s | %s | %s',
+                        $storeRequest->sr_no,
+                        $storeRequest->warehouse?->branch?->branch_name ?? '-',
+                        $storeRequest->warehouse?->warehouse_name ?? '-',
+                    ),
+                ]
+            )
+            ->all();
+    }
+
+    protected static function getStoreRequestItemOptions(
+        mixed $storeRequestId,
+    ): array {
+        $actor = auth()->user();
+
+        if (
+            ! $actor instanceof User
+            || ! filled($storeRequestId)
+        ) {
+            return [];
+        }
+
+        $storeRequest = StoreRequest::query()
+            ->with([
+                'warehouse.branch',
+                'items.item',
+                'items.uom',
+            ])
+            ->find((int) $storeRequestId);
+
+        if (
+            ! $storeRequest
+            || ! app(GoodsIssueAccessService::class)
+                ->canOperateStoreRequest($storeRequest, $actor)
+            || ! in_array($storeRequest->status, [
+                StoreRequest::STATUS_APPROVED,
+                StoreRequest::STATUS_PARTIALLY_ISSUED,
+            ], true)
+        ) {
+            return [];
+        }
+
+        return $storeRequest->items
+            ->mapWithKeys(
+                fn ($item): array => [
+                    $item->id => sprintf(
+                        '%s - %s | Outstanding: %s',
+                        $item->item?->item_code ?? '-',
+                        $item->item?->item_name ?? '-',
+                        number_format(
+                            (float) $item->outstanding_qty,
+                            4,
+                            '.',
+                            ''
+                        ),
+                    ),
+                ]
+            )
+            ->all();
+    }
+
+    protected static function loadSelectedStoreRequestItem(
+        mixed $storeRequestItemId,
+        Set $set,
+    ): void {
+        $set('item_display', null);
+        $set('uom_display', null);
+        $set('request_qty', null);
+        $set('issued_qty', null);
+        $set('outstanding_qty', null);
+        $set('issue_qty', null);
+        $set('remarks', null);
+
+        $actor = auth()->user();
+
+        if (
+            ! $actor instanceof User
+            || ! filled($storeRequestItemId)
+        ) {
+            return;
+        }
+
+        // Resolve the selected Store Request Item directly by its own ID.
+        // This avoids relying on relative Repeater state paths to find the parent SR.
+        $item = StoreRequestItem::query()
+            ->with([
+                'storeRequest.warehouse.branch',
+                'item',
+                'uom',
+            ])
+            ->find((int) $storeRequestItemId);
+
+        $storeRequest = $item?->storeRequest;
+
+        if (
+            ! $item
+            || ! $storeRequest
+            || ! app(GoodsIssueAccessService::class)
+                ->canOperateStoreRequest($storeRequest, $actor)
+            || ! in_array($storeRequest->status, [
+                StoreRequest::STATUS_APPROVED,
+                StoreRequest::STATUS_PARTIALLY_ISSUED,
+            ], true)
+            || (float) $item->outstanding_qty <= 0
+        ) {
+            return;
+        }
+
+        $set(
+            'item_display',
+            sprintf(
+                '%s - %s',
+                $item->item?->item_code ?? '-',
+                $item->item?->item_name ?? '-',
+            )
+        );
+
+        $set(
+            'uom_display',
+            $item->uom?->uom_code
+                ?? $item->uom?->uom_name
+                ?? '-'
+        );
+
+        $set('request_qty', $item->request_qty);
+        $set('issued_qty', $item->issued_qty);
+        $set('outstanding_qty', $item->outstanding_qty);
+        $set('issue_qty', $item->outstanding_qty);
+    }
+
+    protected static function loadStoreRequestItems(
+        mixed $storeRequestId,
+        callable $set,
+    ): void {
+        $set('items', []);
+
+        if (! filled($storeRequestId)) {
+            return;
+        }
+
+        $actor = auth()->user();
+
+        if (! $actor instanceof User) {
+            return;
+        }
+
+        $storeRequest = StoreRequest::query()
+            ->with([
+                'warehouse.branch',
+                'items.item',
+                'items.uom',
+            ])
+            ->find((int) $storeRequestId);
+
+        if (
+            ! $storeRequest
+            || ! app(GoodsIssueAccessService::class)
+                ->canOperateStoreRequest($storeRequest, $actor)
+            || ! in_array($storeRequest->status, [
+                StoreRequest::STATUS_APPROVED,
+                StoreRequest::STATUS_PARTIALLY_ISSUED,
+            ], true)
+        ) {
+            return;
+        }
+
+        $items = $storeRequest->items
+            ->filter(
+                fn ($item): bool =>
+                    (float) $item->outstanding_qty > 0
+            )
+            ->map(
+                fn ($item): array => [
+                    'store_request_item_id' => $item->id,
+                    'item_display' => sprintf(
+                        '%s - %s',
+                        $item->item?->item_code ?? '-',
+                        $item->item?->item_name ?? '-',
+                    ),
+                    'uom_display' =>
+                        $item->uom?->uom_code
+                        ?? $item->uom?->uom_name
+                        ?? '-',
+                    'request_qty' => $item->request_qty,
+                    'issued_qty' => $item->issued_qty,
+                    'outstanding_qty' => $item->outstanding_qty,
+                    'issue_qty' => $item->outstanding_qty,
+                    'remarks' => null,
+                ]
+            )
+            ->values()
+            ->all();
+
+        $set('items', $items);
+    }
+}
+
+========== app/Filament/Resources/GoodsIssues/Schemas/GoodsIssueInfolist.php ==========
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filament\Resources\GoodsIssues\Schemas;
+
+use App\Models\GoodsIssue;
+use Filament\Infolists\Components\TextEntry;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\View;
+use Filament\Schemas\Schema;
+
+class GoodsIssueInfolist
+{
+    public static function configure(Schema $schema): Schema
+    {
+        return $schema
+            ->components([
+
+                Section::make('Goods Issue Information')
+                    ->icon('heroicon-o-clipboard-document-check')
+                    ->schema([
+                        Grid::make(12)->schema([
+                            TextEntry::make('gi_no')
+                                ->label('GI Number')
+                                ->columnSpan(4),
+
+                            TextEntry::make('gi_date')
+                                ->label('GI Date')
+                                ->date('d M Y')
+                                ->columnSpan(4),
+
+                            TextEntry::make('status')
+                                ->label('Status')
+                                ->badge()
+                                ->color(fn (string $state): string => match ($state) {
+                                    GoodsIssue::STATUS_DRAFT => 'gray',
+                                    GoodsIssue::STATUS_COMPLETED => 'success',
+                                    GoodsIssue::STATUS_CANCELLED => 'danger',
+                                    default => 'gray',
+                                })
+                                ->columnSpan(4),
+
+                            TextEntry::make('warehouse.branch.branch_name')
+                                ->label('Branch')
+                                ->placeholder('-')
+                                ->columnSpan(4),
+
+                            TextEntry::make('department.department_name')
+                                ->label('Department')
+                                ->placeholder('-')
+                                ->columnSpan(4),
+
+                            TextEntry::make('warehouse.warehouse_name')
+                                ->label('Warehouse')
+                                ->placeholder('-')
+                                ->columnSpan(4),
+
+                            TextEntry::make('storeRequest.sr_no')
+                                ->label('Source Store Request')
+                                ->placeholder('-')
+                                ->columnSpan(6),
+
+                            TextEntry::make('createdBy.name')
+                                ->label('Created By')
+                                ->placeholder('-')
+                                ->columnSpan(6),
+
+                            TextEntry::make('remarks')
+                                ->label('GI Remarks')
+                                ->placeholder('-')
+                                ->columnSpanFull(),
+                        ]),
+                    ])
+                    ->columnSpanFull(),
+
+                View::make(
+                    'filament.resources.goods-issues.view-items'
+                )->columnSpanFull(),
+
+                View::make(
+                    'filament.resources.goods-issues.view-activity-history'
+                )->columnSpanFull(),
+
+            ]);
+    }
+}
+========== app/Filament/Resources/GoodsIssues/Tables/GoodsIssueTable.php ==========
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filament\Resources\GoodsIssues\Tables;
+
+use App\Filament\Resources\GoodsIssues\Pages\ListGoodsIssues;
+use App\Filament\Resources\GoodsIssues\GoodsIssueResource;
+use App\Models\GoodsIssue;
+use App\Services\Inventory\GoodsIssueAccessService;
+use App\Services\Inventory\GoodsIssueService;
+use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
+use Filament\Forms\Components\Textarea;
+use Filament\Notifications\Notification;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+
+
+class GoodsIssueTable
+{
+    public static function configure(Table $table): Table
+    {
+        return $table
+            ->header(
+                fn ($livewire) => view(
+                    'filament.components.global-transaction-filters',
+                    [
+                        'livewire' => $livewire,
+                    ]
+                )
+            )
+
+            ->modifyQueryUsing(
+                function (
+                    Builder $query,
+                    ListGoodsIssues $livewire,
+                ): Builder {
+                    $user = auth()->user();
+
+                    if (! $user) {
+                        return $query->whereRaw('1 = 0');
+                    }
+
+                    $query = app(GoodsIssueAccessService::class)
+                        ->applyVisibility($query, $user);
+
+                    if (! $livewire->canUseGlobalTransactionFilters()) {
+                        return $query;
+                    }
+
+                    if ($livewire->globalBranchFilter !== null) {
+                        $query->whereHas(
+                            'warehouse',
+                            fn (Builder $warehouseQuery) =>
+                                $warehouseQuery->where(
+                                    'branch_id',
+                                    $livewire->globalBranchFilter
+                                )
+                        );
+                    }
+
+                    if ($livewire->globalDepartmentFilter !== null) {
+                        $query->where(
+                            'goods_issues.department_id',
+                            $livewire->globalDepartmentFilter
+                        );
+                    }
+
+                    if (filled($livewire->globalDateFrom)) {
+                        $query->whereDate(
+                            'goods_issues.gi_date',
+                            '>=',
+                            $livewire->globalDateFrom
+                        );
+                    }
+
+                    if (filled($livewire->globalDateTo)) {
+                        $query->whereDate(
+                            'goods_issues.gi_date',
+                            '<=',
+                            $livewire->globalDateTo
+                        );
+                    }
+
+                    if (filled($livewire->globalStatusFilter)) {
+                        $query->where(
+                            'goods_issues.status',
+                            $livewire->globalStatusFilter
+                        );
+                    }
+
+                    return $query;
+                }
+            )
+
+            ->defaultSort('gi_date', 'desc')
+
+            ->columns([
+
+                TextColumn::make('gi_no')
+                    ->label('GI Number')
+                    ->weight('bold')
+                    ->copyable()
+                    ->tooltip('Click to copy GI Number')
+                    ->searchable()
+                    ->sortable(),
+
+                TextColumn::make('warehouse.branch.branch_name')
+                    ->label('Branch')
+                    ->searchable()
+                    ->sortable()
+                    ->placeholder('-'),
+
+                TextColumn::make('department.department_name')
+                    ->label('Department')
+                    ->searchable()
+                    ->sortable()
+                    ->placeholder('-'),
+
+                TextColumn::make('storeRequest.sr_no')
+                    ->label('Store Request')
+                    ->searchable()
+                    ->sortable()
+                    ->placeholder('-'),
+
+                TextColumn::make('warehouse.warehouse_name')
+                    ->label('Warehouse')
+                    ->searchable()
+                    ->sortable()
+                    ->placeholder('-'),
+
+                TextColumn::make('gi_date')
+                    ->label('GI Date')
+                    ->date('d M Y')
+                    ->sortable()
+                    ->placeholder('-'),
+
+                TextColumn::make('items_count')
+                    ->counts('items')
+                    ->label('Items')
+                    ->badge()
+                    ->color('primary')
+                    ->alignCenter(),
+
+                TextColumn::make('status')
+                    ->label('Status')
+                    ->badge()
+                    ->color(fn (string $state): string => match ($state) {
+                        GoodsIssue::STATUS_DRAFT => 'gray',
+                        GoodsIssue::STATUS_COMPLETED => 'success',
+                        GoodsIssue::STATUS_CANCELLED => 'danger',
+                        default => 'gray',
+                    })
+                    ->sortable(),
+
+                TextColumn::make('createdBy.name')
+                    ->label('Created By')
+                    ->toggleable(isToggledHiddenByDefault: true)
+                    ->sortable()
+                    ->placeholder('-'),
+
+            ])
+
+            /*
+             * Record Actions
+             */
+
+            ->recordActions([
+
+                ActionGroup::make([
+
+                    /*
+                     * VIEW
+                     */
+                    Action::make('view')
+                        ->label('View')
+                        ->icon('heroicon-o-eye')
+                        ->color('info')
+                        ->url(
+                            fn (GoodsIssue $record): string =>
+                                GoodsIssueResource::getUrl('view', [
+                                    'record' => $record,
+                                ])
+                        )
+                        ->visible(
+                            fn (GoodsIssue $record): bool =>
+                                auth()->user()?->can('view', $record) ?? false
+                        ),
+
+                    /*
+                     * EDIT
+                     */
+                    Action::make('edit')
+                        ->label('Edit')
+                        ->icon('heroicon-o-pencil-square')
+                        ->color('warning')
+                        ->url(
+                            fn (GoodsIssue $record): string =>
+                                GoodsIssueResource::getUrl('edit', [
+                                    'record' => $record,
+                                ])
+                        )
+                        ->visible(
+                            fn (GoodsIssue $record): bool =>
+                                auth()->user()?->can('update', $record) ?? false
+                        ),
+
+                    /*
+                     * CANCEL
+                     */
+                    Action::make('cancel')
+                        ->label('Cancel')
+                        ->icon('heroicon-o-x-circle')
+                        ->color('danger')
+                        ->schema([
+                            Textarea::make('cancellation_reason')
+                                ->label('Cancellation Reason')
+                                ->placeholder(
+                                    'Enter the reason for cancelling this Goods Issue...'
+                                )
+                                ->rows(3)
+                                ->maxLength(5000)
+                                ->required(),
+                        ])
+                        ->modalHeading('Cancel Goods Issue')
+                        ->modalDescription(
+                            'This action will permanently change the document status to CANCELLED. This operation cannot be undone.'
+                        )
+                        ->modalSubmitActionLabel('Confirm Cancellation')
+                        ->modalCancelActionLabel('Keep Draft')
+                        ->action(
+                            function (
+                                GoodsIssue $record,
+                                array $data,
+                            ): void {
+                                app(GoodsIssueService::class)->cancel(
+                                    (int) $record->id,
+                                    (string) $data['cancellation_reason'],
+                                    (int) auth()->id(),
+                                );
+
+                                Notification::make()
+                                    ->success()
+                                    ->title('Goods Issue Cancelled')
+                                    ->body(
+                                        "Goods Issue {$record->gi_no} has been cancelled successfully."
+                                    )
+                                    ->send();
+                            }
+                        )
+                        ->visible(
+                            fn (GoodsIssue $record): bool =>
+                                auth()->user()?->can('cancel', $record) ?? false
+                        ),
+
+                ])
+                    ->label('Actions')
+                    ->icon('heroicon-m-ellipsis-vertical')
+                    ->button()
+                    ->color('warning'),
+
+            ])
+
+            ->toolbarActions([]);
+    }
+}
+========== app/Models/GoodsIssue.php ==========
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
+
+class GoodsIssue extends Model
+{
+    protected $table = 'goods_issues';
+
+    /*
+    |--------------------------------------------------------------------------
+    | Workflow Status
+    |--------------------------------------------------------------------------
+    */
+
+    public const STATUS_DRAFT = 'DRAFT';
+
+    public const STATUS_COMPLETED = 'COMPLETED';
+
+    public const STATUS_CANCELLED = 'CANCELLED';
+
+    /*
+    |--------------------------------------------------------------------------
+    | Mass Assignment
+    |--------------------------------------------------------------------------
+    */
+
+    protected $fillable = [
+        'uuid',
+        'gi_no',
+
+        'company_id',
+        'department_id',
+        'warehouse_id',
+        'store_request_id',
+
+        'gi_date',
+        'status',
+        'remarks',
+
+        'completed_by',
+        'completed_at',
+
+        'cancelled_by',
+        'cancelled_at',
+        'cancellation_reason',
+
+        'created_by',
+        'updated_by',
+    ];
+
+    /*
+    |--------------------------------------------------------------------------
+    | Attribute Casting
+    |--------------------------------------------------------------------------
+    */
+
+    protected function casts(): array
+    {
+        return [
+            'company_id' => 'integer',
+            'department_id' => 'integer',
+            'warehouse_id' => 'integer',
+            'store_request_id' => 'integer',
+
+            'completed_by' => 'integer',
+            'completed_at' => 'datetime',
+
+            'cancelled_by' => 'integer',
+            'cancelled_at' => 'datetime',
+
+            'created_by' => 'integer',
+            'updated_by' => 'integer',
+
+            'gi_date' => 'date',
+
+            'created_at' => 'datetime',
+            'updated_at' => 'datetime',
+        ];
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Model Events
+    |--------------------------------------------------------------------------
+    */
+
+    protected static function booted(): void
+    {
+        static::creating(function (self $goodsIssue): void {
+            if (empty($goodsIssue->uuid)) {
+                $goodsIssue->uuid = (string) Str::uuid();
+            }
+        });
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Relationships
+    |--------------------------------------------------------------------------
+    */
+
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(Company::class);
+    }
+
+    public function department(): BelongsTo
+    {
+        return $this->belongsTo(Department::class);
+    }
+
+    public function warehouse(): BelongsTo
+    {
+        return $this->belongsTo(Warehouse::class);
+    }
+
+    public function storeRequest(): BelongsTo
+    {
+        return $this->belongsTo(
+            StoreRequest::class,
+            'store_request_id'
+        );
+    }
+
+    public function completedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'completed_by');
+    }
+
+    public function cancelledBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'cancelled_by');
+    }
+
+    public function createdBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function updatedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'updated_by');
+    }
+
+    public function items(): HasMany
+    {
+        return $this->hasMany(
+            GoodsIssueItem::class,
+            'goods_issue_id'
+        );
+    }
+
+    public function audits(): HasMany
+    {
+        return $this->hasMany(
+            GoodsIssueAudit::class,
+            'goods_issue_id'
+        )->orderBy('created_at');
+    }
+
+    public function stockMovements(): HasMany
+    {
+        return $this->hasMany(
+            InventoryStockMovement::class,
+            'goods_issue_id'
+        );
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Query Scopes
+    |--------------------------------------------------------------------------
+    */
+
+    public function scopeDraft(Builder $query): Builder
+    {
+        return $query->where('status', self::STATUS_DRAFT);
+    }
+
+    public function scopeCompleted(Builder $query): Builder
+    {
+        return $query->where('status', self::STATUS_COMPLETED);
+    }
+
+    public function scopeCancelled(Builder $query): Builder
+    {
+        return $query->where('status', self::STATUS_CANCELLED);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Workflow Helpers
+    |--------------------------------------------------------------------------
+    */
+
+    public function isDraft(): bool
+    {
+        return $this->status === self::STATUS_DRAFT;
+    }
+
+    public function isCompleted(): bool
+    {
+        return $this->status === self::STATUS_COMPLETED;
+    }
+
+    public function isCancelled(): bool
+    {
+        return $this->status === self::STATUS_CANCELLED;
+    }
+
+    public function canEdit(): bool
+    {
+        return $this->isDraft();
+    }
+
+    public function canComplete(): bool
+    {
+        return $this->isDraft();
+    }
+
+    public function canCancel(): bool
+    {
+        return $this->isDraft();
+    }
+}
+========== app/Models/GoodsIssueItem.php ==========
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Str;
+
+class GoodsIssueItem extends Model
+{
+    protected $table = 'goods_issue_items';
+
+    protected $fillable = [
+        'uuid',
+        'goods_issue_id',
+        'store_request_item_id',
+        'item_id',
+        'uom_id',
+        'issue_qty',
+        'remarks',
+        'created_by',
+        'updated_by',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'goods_issue_id' => 'integer',
+            'store_request_item_id' => 'integer',
+            'item_id' => 'integer',
+            'uom_id' => 'integer',
+            'issue_qty' => 'decimal:4',
+            'created_by' => 'integer',
+            'updated_by' => 'integer',
+            'created_at' => 'datetime',
+            'updated_at' => 'datetime',
+        ];
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (self $item): void {
+            if (empty($item->uuid)) {
+                $item->uuid = (string) Str::uuid();
+            }
+        });
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Relationships
+    |--------------------------------------------------------------------------
+    */
+
+    public function goodsIssue(): BelongsTo
+    {
+        return $this->belongsTo(
+            GoodsIssue::class,
+            'goods_issue_id'
+        );
+    }
+
+    public function storeRequestItem(): BelongsTo
+    {
+        return $this->belongsTo(
+            StoreRequestItem::class,
+            'store_request_item_id'
+        );
+    }
+
+    public function item(): BelongsTo
+    {
+        return $this->belongsTo(Item::class);
+    }
+
+    public function uom(): BelongsTo
+    {
+        return $this->belongsTo(Uom::class);
+    }
+
+    public function createdBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function updatedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'updated_by');
+    }
+}
+========== app/Models/GoodsIssueAudit.php ==========
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class GoodsIssueAudit extends Model
+{
+    protected $table = 'goods_issue_audits';
+
+    public const UPDATED_AT = null;
+
+    protected $fillable = [
+        'goods_issue_id',
+        'goods_issue_item_id',
+        'event_type',
+        'field_name',
+        'old_value',
+        'new_value',
+        'reason',
+        'metadata',
+        'user_id',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'goods_issue_id' => 'integer',
+            'goods_issue_item_id' => 'integer',
+            'user_id' => 'integer',
+            'metadata' => 'array',
+            'created_at' => 'datetime',
+        ];
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Relationships
+    |--------------------------------------------------------------------------
+    */
+
+    public function goodsIssue(): BelongsTo
+    {
+        return $this->belongsTo(
+            GoodsIssue::class,
+            'goods_issue_id'
+        );
+    }
+
+    public function goodsIssueItem(): BelongsTo
+    {
+        return $this->belongsTo(
+            GoodsIssueItem::class,
+            'goods_issue_item_id'
+        );
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+}
+========== app/Models/StoreRequestItem.php ==========
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
+
+class StoreRequestItem extends Model
+{
+    use SoftDeletes;
+
+    protected $table = 'store_request_items';
+
+    /*
+    |--------------------------------------------------------------------------
+    | Mass Assignment
+    |--------------------------------------------------------------------------
+    */
+
+    protected $fillable = [
+        'uuid',
+        'store_request_id',
+
+        'item_id',
+        'uom_id',
+
+        'request_qty',
+        'available_qty_snapshot',
+        'issued_qty',
+
+        'remarks',
+
+        'created_by',
+        'updated_by',
+        'deleted_by',
+    ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (self $item): void {
+            if (empty($item->uuid)) {
+                $item->uuid = (string) Str::uuid();
+            }
+        });
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Attribute Casting
+    |--------------------------------------------------------------------------
+    */
+
+    protected function casts(): array
+    {
+        return [
+            'store_request_id' => 'integer',
+            'item_id' => 'integer',
+            'uom_id' => 'integer',
+
+            'request_qty' => 'decimal:4',
+            'available_qty_snapshot' => 'decimal:4',
+            'issued_qty' => 'decimal:4',
+
+            'created_by' => 'integer',
+            'updated_by' => 'integer',
+            'deleted_by' => 'integer',
+
+            'created_at' => 'datetime',
+            'updated_at' => 'datetime',
+            'deleted_at' => 'datetime',
+        ];
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Relationships
+    |--------------------------------------------------------------------------
+    */
+
+    public function storeRequest(): BelongsTo
+    {
+        return $this->belongsTo(
+            StoreRequest::class,
+            'store_request_id'
+        );
+    }
+
+    public function item(): BelongsTo
+    {
+        return $this->belongsTo(
+            Item::class,
+            'item_id'
+        );
+    }
+
+    public function uom(): BelongsTo
+    {
+        return $this->belongsTo(
+            Uom::class,
+            'uom_id'
+        );
+    }
+
+    public function createdBy(): BelongsTo
+    {
+        return $this->belongsTo(
+            User::class,
+            'created_by'
+        );
+    }
+
+    public function updatedBy(): BelongsTo
+    {
+        return $this->belongsTo(
+            User::class,
+            'updated_by'
+        );
+    }
+
+    public function deletedBy(): BelongsTo
+    {
+        return $this->belongsTo(
+            User::class,
+            'deleted_by'
+        );
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Query Scopes
+    |--------------------------------------------------------------------------
+    */
+
+    public function scopeForStoreRequest(
+        Builder $query,
+        int $storeRequestId
+    ): Builder {
+        return $query->where(
+            'store_request_id',
+            $storeRequestId
+        );
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Quantity Helpers
+    |--------------------------------------------------------------------------
+    */
+
+    public function getOutstandingQtyAttribute(): float
+    {
+        return round(
+            max(
+                0,
+                (float) $this->request_qty
+                    - (float) $this->issued_qty
+            ),
+            4
+        );
+    }
+
+    public function hasOutstandingQty(): bool
+    {
+        return $this->outstanding_qty > 0;
+    }
+
+    public function isFullyIssued(): bool
+    {
+        return $this->outstanding_qty <= 0;
+    }
+}
+========== app/Models/StoreRequest.php ==========
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+class StoreRequest extends Model
+{
+    use HasFactory;
+    use SoftDeletes;
+
+    protected $table = 'store_requests';
+
+    /*
+    |--------------------------------------------------------------------------
+    | Workflow Status
+    |--------------------------------------------------------------------------
+    */
+
+    public const STATUS_DRAFT = 'DRAFT';
+
+    public const STATUS_WAITING_APPROVAL = 'WAITING APPROVAL';
+
+    public const STATUS_APPROVED = 'APPROVED';
+
+    public const STATUS_PARTIALLY_ISSUED = 'PARTIALLY ISSUED';
+
+    public const STATUS_COMPLETED = 'COMPLETED';
+
+    public const STATUS_REJECTED = 'REJECTED';
+
+    public const STATUS_CANCELLED = 'CANCELLED';
+
+    /*
+    |--------------------------------------------------------------------------
+    | Priority
+    |--------------------------------------------------------------------------
+    */
+
+    public const PRIORITY_NORMAL = 'NORMAL';
+
+    public const PRIORITY_URGENT = 'URGENT';
+
+    /*
+    |--------------------------------------------------------------------------
+    | Mass Assignment
+    |--------------------------------------------------------------------------
+    */
+
+    protected $fillable = [
+        'uuid',
+        'sr_no',
+
+        'company_id',
+        'department_id',
+        'warehouse_id',
+
+        'sr_date',
+        'required_date',
+        'requester_id',
+
+        'priority',
+        'purpose',
+        'status',
+
+        'submitted_by',
+        'submitted_at',
+        'approved_at',
+
+        'cancelled_by',
+        'cancelled_at',
+        'cancellation_reason',
+
+        'created_by',
+        'updated_by',
+        'deleted_by',
+    ];
+
+    /*
+    |--------------------------------------------------------------------------
+    | Attribute Casting
+    |--------------------------------------------------------------------------
+    */
+
+    protected function casts(): array
+    {
+        return [
+            'company_id' => 'integer',
+            'department_id' => 'integer',
+            'warehouse_id' => 'integer',
+            'requester_id' => 'integer',
+
+            'submitted_by' => 'integer',
+            'submitted_at' => 'datetime',
+            'approved_at' => 'datetime',
+
+            'cancelled_by' => 'integer',
+            'cancelled_at' => 'datetime',
+
+            'created_by' => 'integer',
+            'updated_by' => 'integer',
+            'deleted_by' => 'integer',
+
+            'sr_date' => 'date',
+            'required_date' => 'date',
+
+            'created_at' => 'datetime',
+            'updated_at' => 'datetime',
+            'deleted_at' => 'datetime',
+        ];
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Relationships
+    |--------------------------------------------------------------------------
+    */
+
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(Company::class);
+    }
+
+    public function department(): BelongsTo
+    {
+        return $this->belongsTo(Department::class);
+    }
+
+    public function warehouse(): BelongsTo
+    {
+        return $this->belongsTo(Warehouse::class);
+    }
+
+    public function requester(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'requester_id');
+    }
+
+    public function submittedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'submitted_by');
+    }
+
+    public function cancelledBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'cancelled_by');
+    }
+
+    public function createdBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function updatedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'updated_by');
+    }
+
+    public function deletedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'deleted_by');
+    }
+
+    public function items(): HasMany
+    {
+        return $this->hasMany(
+            StoreRequestItem::class,
+            'store_request_id'
+        );
+    }
+
+    public function audits(): HasMany
+    {
+        return $this->hasMany(
+            StoreRequestAudit::class,
+            'store_request_id'
+        )->orderBy('created_at');
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Query Scopes
+    |--------------------------------------------------------------------------
+    */
+
+    public function scopeDraft(Builder $query): Builder
+    {
+        return $query->where('status', self::STATUS_DRAFT);
+    }
+
+    public function scopeWaitingApproval(Builder $query): Builder
+    {
+        return $query->where(
+            'status',
+            self::STATUS_WAITING_APPROVAL
+        );
+    }
+
+    public function scopeApproved(Builder $query): Builder
+    {
+        return $query->where('status', self::STATUS_APPROVED);
+    }
+
+    public function scopePartiallyIssued(Builder $query): Builder
+    {
+        return $query->where(
+            'status',
+            self::STATUS_PARTIALLY_ISSUED
+        );
+    }
+
+    public function scopeCompleted(Builder $query): Builder
+    {
+        return $query->where('status', self::STATUS_COMPLETED);
+    }
+
+    public function scopeRejected(Builder $query): Builder
+    {
+        return $query->where('status', self::STATUS_REJECTED);
+    }
+
+    public function scopeCancelled(Builder $query): Builder
+    {
+        return $query->where('status', self::STATUS_CANCELLED);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Helper Methods
+    |--------------------------------------------------------------------------
+    */
+
+    public function isDraft(): bool
+    {
+        return $this->status === self::STATUS_DRAFT;
+    }
+
+    public function isWaitingApproval(): bool
+    {
+        return $this->status === self::STATUS_WAITING_APPROVAL;
+    }
+
+    public function isApproved(): bool
+    {
+        return $this->status === self::STATUS_APPROVED;
+    }
+
+    public function isPartiallyIssued(): bool
+    {
+        return $this->status === self::STATUS_PARTIALLY_ISSUED;
+    }
+
+    public function isCompleted(): bool
+    {
+        return $this->status === self::STATUS_COMPLETED;
+    }
+
+    public function isRejected(): bool
+    {
+        return $this->status === self::STATUS_REJECTED;
+    }
+
+    public function isCancelled(): bool
+    {
+        return $this->status === self::STATUS_CANCELLED;
+    }
+
+    /**
+     * Only DRAFT Store Requests may be edited.
+     */
+    public function canEdit(): bool
+    {
+        return $this->isDraft();
+    }
+
+    /**
+     * Only DRAFT Store Requests may be deleted.
+     */
+    public function canDelete(): bool
+    {
+        return $this->isDraft();
+    }
+
+    /**
+     * Determine whether any quantity has been issued.
+     */
+    public function hasIssuedQuantity(): bool
+    {
+        return $this->items()
+            ->where('issued_qty', '>', 0)
+            ->exists();
+    }
+
+    /**
+     * Determine whether the Store Request can be cancelled.
+     *
+     * Cancellation is permitted before any Goods Issue.
+     */
+    public function canCancel(): bool
+    {
+        return in_array(
+            $this->status,
+            [
+                self::STATUS_WAITING_APPROVAL,
+                self::STATUS_APPROVED,
+            ],
+            true,
+        ) && ! $this->hasIssuedQuantity();
+    }
+}
+========== app/Policies/GoodsIssuePolicy.php ==========
+<?php
+
+declare(strict_types=1);
+
+namespace App\Policies;
+
+use App\Models\GoodsIssue;
+use App\Models\User;
+use App\Services\Inventory\GoodsIssueAccessService;
+
+class GoodsIssuePolicy
+{
+    /**
+     * Super Administrator bypass.
+     *
+     * Operational location validation remains enforced
+     * inside GoodsIssueService.
+     */
+    public function before(
+        User $user,
+        string $ability,
+    ): ?bool {
+        if ($user->isSuperAdmin()) {
+            return true;
+        }
+
+        return null;
+    }
+
+    public function viewAny(User $user): bool
+    {
+        return $user->can('ViewAny:GoodsIssue');
+    }
+
+    public function view(
+        User $user,
+        GoodsIssue $model,
+    ): bool {
+        return $user->can('View:GoodsIssue')
+            && app(GoodsIssueAccessService::class)
+                ->canAccessGoodsIssue($model, $user);
+    }
+
+    public function create(User $user): bool
+    {
+        return $user->is_active
+            && $user->can('Create:GoodsIssue');
+    }
+
+    public function update(
+        User $user,
+        GoodsIssue $model,
+    ): bool {
+        return $user->can('Update:GoodsIssue')
+            && $model->canEdit()
+            && app(GoodsIssueAccessService::class)
+                ->canAccessGoodsIssue($model, $user);
+    }
+
+    public function complete(
+        User $user,
+        GoodsIssue $model,
+    ): bool {
+        return $user->can('Complete:GoodsIssue')
+            && $model->canComplete()
+            && app(GoodsIssueAccessService::class)
+                ->canAccessGoodsIssue(
+                    $model,
+                    $user,
+                    operationalLocation: true,
+                );
+    }
+
+    public function cancel(
+        User $user,
+        GoodsIssue $model,
+    ): bool {
+        return $user->can('Cancel:GoodsIssue')
+            && $model->canCancel()
+            && app(GoodsIssueAccessService::class)
+                ->canAccessGoodsIssue($model, $user);
+    }
+}
+========== app/Services/Inventory/GoodsIssueService.php ==========
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Inventory;
+
+use App\Models\GoodsIssue;
+use App\Models\InventoryStockMovement;
+use App\Models\ItemStock;
+use App\Models\StoreRequest;
+use Illuminate\Support\Facades\DB;
+use RuntimeException;
+use Illuminate\Support\Facades\Gate;
+
+use App\Models\GoodsIssueItem;
+use App\Models\TransactionNumbering;
+use App\Models\User;
+use App\Services\Numbering\NumberingService;
+use Illuminate\Validation\ValidationException;
+
+class GoodsIssueService
+{
+    public function __construct(
+        protected GoodsIssueAuditService $auditService,
+        protected StoreRequestAuditService $storeRequestAuditService,
+        protected GoodsIssueAccessService $goodsIssueAccessService,
+        protected NumberingService $numberingService,
+    ) {
+    }
+
+    /**
+     * Create a Draft Goods Issue from an eligible Store Request.
+     *
+     * GI creation does not consume or reserve stock.
+     * Stock and SR issued quantities are updated only on completion.
+     */
+    public function createFromStoreRequest(
+        int $storeRequestId,
+        array $items,
+        int $actorId,
+        ?string $remarks = null,
+    ): GoodsIssue {
+        return DB::transaction(function () use (
+            $storeRequestId,
+            $items,
+            $actorId,
+            $remarks,
+        ): GoodsIssue {
+            $actor = User::query()->findOrFail($actorId);
+
+            Gate::forUser($actor)->authorize(
+                'create',
+                GoodsIssue::class,
+            );            
+
+            if (! $actor->is_active && ! $actor->isSuperAdmin()) {
+                throw new RuntimeException(
+                    'Inactive users cannot create Goods Issue.'
+                );
+            }
+
+            $storeRequest = StoreRequest::query()
+                ->lockForUpdate()
+                ->findOrFail($storeRequestId);
+
+            if (! $this->goodsIssueAccessService->canOperateStoreRequest(
+                $storeRequest,
+                $actor,
+            )) {
+                throw new RuntimeException(
+                    'You are not authorized to create Goods Issue '
+                    . 'for this Store Request or its Warehouse/Branch is inactive.'
+                );
+            }
+
+            if (! in_array($storeRequest->status, [
+                StoreRequest::STATUS_APPROVED,
+                StoreRequest::STATUS_PARTIALLY_ISSUED,
+            ], true)) {
+                throw new RuntimeException(
+                    'Only APPROVED or PARTIALLY ISSUED Store Requests can create Goods Issue.'
+                );
+            }
+
+            if (
+                (int) $actor->company_id !== (int) $storeRequest->company_id
+                && ! $actor->isSuperAdmin()
+            ) {
+                throw new RuntimeException(
+                    'Store Request belongs to another Company.'
+                );
+            }
+
+            if (empty($items)) {
+                throw new RuntimeException(
+                    'Goods Issue must contain at least one item.'
+                );
+            }
+
+            $srItems = $storeRequest->items()
+                ->orderBy('item_id')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            $duplicateItemIds = $srItems
+                ->groupBy('item_id')
+                ->filter(fn ($rows) => $rows->count() > 1)
+                ->keys();
+
+            if ($duplicateItemIds->isNotEmpty()) {
+                throw new RuntimeException(
+                    'Store Request contains duplicate item IDs: '
+                    . $duplicateItemIds->implode(', ')
+                    . '. Each item must appear only once.'
+                );
+            }
+
+            $srItems = $srItems->keyBy('id');
+
+            $validatedItems = collect();
+            $usedItemIds = [];
+
+            foreach ($items as $row) {
+                $srItemId = (int) ($row['store_request_item_id'] ?? 0);
+                $rawQty = $row['issue_qty'] ?? null;
+
+                if (
+                    $srItemId < 1
+                    || ! is_numeric($rawQty)
+                    || ! is_finite((float) $rawQty)
+                ) {
+                    throw new RuntimeException(
+                        'Invalid Goods Issue item data.'
+                    );
+                }
+
+                if (isset($usedItemIds[$srItemId])) {
+                    throw new RuntimeException(
+                        "Duplicate Store Request item [{$srItemId}]."
+                    );
+                }
+
+                $usedItemIds[$srItemId] = true;
+
+                $srItem = $srItems->get($srItemId);
+
+                if (! $srItem) {
+                    throw new RuntimeException(
+                        "Store Request item [{$srItemId}] does not belong to this Store Request."
+                    );
+                }
+
+                $issueQty = (float) $rawQty;
+
+                if (
+                    $issueQty <= 0
+                    || abs($issueQty - round($issueQty, 4)) > 0.0000001
+                ) {
+                    throw new RuntimeException(
+                        "Invalid issue quantity for item [{$srItem->item_id}]. Maximum precision is 4 decimal places."
+                    );
+                }
+
+                $issueQty = round($issueQty, 4);
+                $outstandingQty = round(
+                    (float) $srItem->outstanding_qty,
+                    4
+                );
+
+                if ($issueQty > $outstandingQty + 0.0000001) {
+                    throw new RuntimeException(
+                        "Issue quantity exceeds outstanding quantity for item [{$srItem->item_id}]."
+                    );
+                }
+
+                $itemRemarks = isset($row['remarks'])
+                    ? trim((string) $row['remarks'])
+                    : '';
+
+                $validatedItems->push([
+                    'sr_item' => $srItem,
+                    'issue_qty' => $issueQty,
+                    'remarks' => $itemRemarks !== '' ? $itemRemarks : null,
+                ]);
+            }
+
+            $giNo = $this->numberingService->generateCompanyWide(
+                TransactionNumbering::DOC_GOODS_ISSUE,
+                (int) $storeRequest->company_id,
+                (int) $storeRequest->department_id,
+            );
+
+            $goodsIssue = GoodsIssue::query()->create([
+                'gi_no' => $giNo,
+                'company_id' => $storeRequest->company_id,
+                'department_id' => $storeRequest->department_id,
+                'warehouse_id' => $storeRequest->warehouse_id,
+                'store_request_id' => $storeRequest->id,
+                'gi_date' => now()->toDateString(),
+                'status' => GoodsIssue::STATUS_DRAFT,
+                'remarks' => $remarks,
+                'created_by' => $actorId,
+                'updated_by' => $actorId,
+            ]);
+
+            $this->auditService->record(
+                $goodsIssue,
+                'CREATED',
+                null,
+                null,
+                [
+                    'gi_no' => $giNo,
+                    'store_request_id' => $storeRequest->id,
+                    'warehouse_id' => $storeRequest->warehouse_id,
+                    'status' => GoodsIssue::STATUS_DRAFT,
+                ],
+                null,
+                'Goods Issue created from Store Request.',
+                [
+                    'actor_id' => $actorId,
+                ],
+                $actorId,
+            );
+
+            foreach ($validatedItems as $row) {
+                $srItem = $row['sr_item'];
+
+                $giItem = GoodsIssueItem::query()->create([
+                    'goods_issue_id' => $goodsIssue->id,
+                    'store_request_item_id' => $srItem->id,
+                    'item_id' => $srItem->item_id,
+                    'uom_id' => $srItem->uom_id,
+                    'issue_qty' => $row['issue_qty'],
+                    'remarks' => $row['remarks'],
+                    'created_by' => $actorId,
+                    'updated_by' => $actorId,
+                ]);
+
+                $this->auditService->record(
+                    $goodsIssue,
+                    'ITEM_ADDED',
+                    $giItem,
+                    null,
+                    [
+                        'store_request_item_id' => $srItem->id,
+                        'item_id' => $srItem->item_id,
+                        'uom_id' => $srItem->uom_id,
+                        'issue_qty' => $row['issue_qty'],
+                    ],
+                    'issue_qty',
+                    'Goods Issue item added.',
+                    [
+                        'actor_id' => $actorId,
+                    ],
+                    $actorId,
+                );
+            }
+
+            return $goodsIssue->fresh([
+                'storeRequest',
+                'warehouse',
+                'items',
+                'audits',
+            ]);
+        });
+    }
+
+    /**
+     * Update a Draft Goods Issue.
+     *
+     * Updating a draft does not modify inventory stock,
+     * reservations, or Store Request issued quantities.
+     */
+    public function update(
+        int $goodsIssueId,
+        array $items,
+        int $actorId,
+        ?string $remarks = null,
+    ): GoodsIssue {
+        return DB::transaction(function () use (
+            $goodsIssueId,
+            $items,
+            $actorId,
+            $remarks,
+        ): GoodsIssue {
+            $goodsIssue = GoodsIssue::query()
+                ->lockForUpdate()
+                ->findOrFail($goodsIssueId);
+
+            $actor = User::query()->findOrFail($actorId);
+
+            Gate::forUser($actor)->authorize(
+                'update',
+                $goodsIssue,
+            );
+
+            if (! $goodsIssue->isDraft()) {
+                throw new RuntimeException(
+                    'Only a DRAFT Goods Issue can be updated.'
+                );
+            }
+
+            if (! $actor->is_active && ! $actor->isSuperAdmin()) {
+                throw new RuntimeException(
+                    'Inactive users cannot update Goods Issue.'
+                );
+            }
+
+            if (empty($items)) {
+                throw ValidationException::withMessages([
+                    'items' => 'Goods Issue must contain at least one item.',
+                ]);
+            }
+
+            $storeRequest = StoreRequest::query()
+                ->lockForUpdate()
+                ->findOrFail($goodsIssue->store_request_id);
+
+            if (! $this->goodsIssueAccessService->canAccessStoreRequest(
+                $storeRequest,
+                $actor,
+            )) {
+                throw new RuntimeException(
+                    'You are not authorized to update this Goods Issue.'
+                );
+            }
+
+            if (! in_array($storeRequest->status, [
+                StoreRequest::STATUS_APPROVED,
+                StoreRequest::STATUS_PARTIALLY_ISSUED,
+            ], true)) {
+                throw new RuntimeException(
+                    'Source Store Request is no longer eligible for Goods Issue.'
+                );
+            }
+
+            if (
+                (int) $goodsIssue->company_id !== (int) $storeRequest->company_id
+                || (int) $goodsIssue->department_id !== (int) $storeRequest->department_id
+                || (int) $goodsIssue->warehouse_id !== (int) $storeRequest->warehouse_id
+            ) {
+                throw new RuntimeException(
+                    'Goods Issue organization or warehouse does not match its Store Request.'
+                );
+            }
+
+            $srItems = $storeRequest->items()
+                ->orderBy('item_id')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            $existingItems = $goodsIssue->items()
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('store_request_item_id');
+
+            $validatedItems = collect();
+            $usedItemIds = [];
+
+            foreach ($items as $row) {
+                $srItemId = (int) ($row['store_request_item_id'] ?? 0);
+                $rawQty = $row['issue_qty'] ?? null;
+
+                if (
+                    $srItemId < 1
+                    || ! is_numeric($rawQty)
+                    || ! is_finite((float) $rawQty)
+                ) {
+                    throw ValidationException::withMessages([
+                        'items' => 'Invalid Goods Issue item data.',
+                    ]);
+                }
+
+                if (isset($usedItemIds[$srItemId])) {
+                    throw ValidationException::withMessages([
+                        'items' => "Duplicate Store Request item [{$srItemId}].",
+                    ]);
+                }
+
+                $usedItemIds[$srItemId] = true;
+
+                $srItem = $srItems->get($srItemId);
+
+                if (! $srItem) {
+                    throw new RuntimeException(
+                        "Store Request item [{$srItemId}] does not belong to this Store Request."
+                    );
+                }
+
+                $issueQty = (float) $rawQty;
+
+                if (
+                    $issueQty <= 0
+                    || abs($issueQty - round($issueQty, 4)) > 0.0000001
+                ) {
+                    throw ValidationException::withMessages([
+                        'items' => "Invalid issue quantity for item [{$srItem->item_id}].",
+                    ]);
+                }
+
+                $issueQty = round($issueQty, 4);
+                $outstandingQty = round(
+                    (float) $srItem->outstanding_qty,
+                    4
+                );
+
+                if ($issueQty > $outstandingQty + 0.0000001) {
+                    throw ValidationException::withMessages([
+                        'items' => "Issue quantity exceeds current outstanding quantity for item [{$srItem->item_id}].",
+                    ]);
+                }
+
+                $itemRemarks = isset($row['remarks'])
+                    ? trim((string) $row['remarks'])
+                    : '';
+
+                $validatedItems->push([
+                    'sr_item' => $srItem,
+                    'issue_qty' => $issueQty,
+                    'remarks' => $itemRemarks !== '' ? $itemRemarks : null,
+                ]);
+            }
+
+            $remarks = is_string($remarks) ? trim($remarks) : null;
+            $remarks = $remarks !== '' ? $remarks : null;            
+
+            /*
+             * Update document remarks.
+             */
+            $oldRemarks = $goodsIssue->remarks;
+
+            if ($oldRemarks !== $remarks) {
+                $goodsIssue->update([
+                    'remarks' => $remarks,
+                    'updated_by' => $actorId,
+                ]);
+
+                $this->auditService->record(
+                    $goodsIssue,
+                    'UPDATED',
+                    null,
+                    ['remarks' => $oldRemarks],
+                    ['remarks' => $remarks],
+                    'remarks',
+                    'Goods Issue remarks updated.',
+                    ['actor_id' => $actorId],
+                    $actorId,
+                );
+            }
+
+            /*
+             * Remove items no longer present in the form.
+             * Audit must be recorded before physical deletion.
+             */
+            foreach ($existingItems as $srItemId => $giItem) {
+                if (! isset($usedItemIds[$srItemId])) {
+                    $this->auditService->record(
+                        $goodsIssue,
+                        'ITEM_REMOVED',
+                        $giItem,
+                        [
+                            'store_request_item_id' => $giItem->store_request_item_id,
+                            'item_id' => $giItem->item_id,
+                            'uom_id' => $giItem->uom_id,
+                            'issue_qty' => (float) $giItem->issue_qty,
+                            'remarks' => $giItem->remarks,
+                        ],
+                        null,
+                        'item',
+                        'Goods Issue item removed.',
+                        ['actor_id' => $actorId],
+                        $actorId,
+                    );
+
+                    $giItem->delete();
+                }
+            }
+
+            /*
+             * Update existing items or create new items.
+             */
+            foreach ($validatedItems as $row) {
+                $srItem = $row['sr_item'];
+                $existing = $existingItems->get($srItem->id);
+
+                $newValues = [
+                    'issue_qty' => $row['issue_qty'],
+                    'remarks' => $row['remarks'],
+                ];
+
+                if ($existing) {
+                    $oldValues = [
+                        'issue_qty' => (float) $existing->issue_qty,
+                        'remarks' => $existing->remarks,
+                    ];
+
+                    if ($oldValues !== $newValues) {
+                        $existing->update([
+                            'issue_qty' => $row['issue_qty'],
+                            'remarks' => $row['remarks'],
+                            'updated_by' => $actorId,
+                        ]);
+
+                        $this->auditService->record(
+                            $goodsIssue,
+                            'ITEM_UPDATED',
+                            $existing,
+                            $oldValues,
+                            $newValues,
+                            'item',
+                            'Goods Issue item updated.',
+                            ['actor_id' => $actorId],
+                            $actorId,
+                        );
+                    }
+
+                    continue;
+                }
+
+                $giItem = GoodsIssueItem::query()->create([
+                    'goods_issue_id' => $goodsIssue->id,
+                    'store_request_item_id' => $srItem->id,
+                    'item_id' => $srItem->item_id,
+                    'uom_id' => $srItem->uom_id,
+                    'issue_qty' => $row['issue_qty'],
+                    'remarks' => $row['remarks'],
+                    'created_by' => $actorId,
+                    'updated_by' => $actorId,
+                ]);
+
+                $this->auditService->record(
+                    $goodsIssue,
+                    'ITEM_ADDED',
+                    $giItem,
+                    null,
+                    [
+                        'store_request_item_id' => $srItem->id,
+                        'item_id' => $srItem->item_id,
+                        'uom_id' => $srItem->uom_id,
+                        'issue_qty' => $row['issue_qty'],
+                        'remarks' => $row['remarks'],
+                    ],
+                    'item',
+                    'Goods Issue item added during update.',
+                    ['actor_id' => $actorId],
+                    $actorId,
+                );
+            }
+
+            /*
+             * Update document timestamp and actor.
+             */
+            $goodsIssue->update([
+                'updated_by' => $actorId,
+            ]);
+
+            return $goodsIssue->fresh([
+                'storeRequest',
+                'warehouse',
+                'items',
+                'audits',
+            ]);
+        });
+    }
+
+    /**
+     * Complete and post a Goods Issue atomically.
+     *
+     * The Store Request reservation is consumed here.
+     * No additional stock reservation is created.
+     */
+    public function complete(
+        int $goodsIssueId,
+        int $actorId
+    ): GoodsIssue {
+
+        return DB::transaction(function () use (
+            $goodsIssueId,
+            $actorId
+        ): GoodsIssue {
+
+            /*
+             * 1. Lock Goods Issue header.
+             */
+            $goodsIssue = GoodsIssue::query()
+                ->lockForUpdate()
+                ->findOrFail($goodsIssueId);
+
+            $actor = User::query()->findOrFail($actorId);
+
+            Gate::forUser($actor)->authorize(
+                'complete',
+                $goodsIssue,
+            );                
+
+            if (! $goodsIssue->isDraft()) {
+                throw new RuntimeException(
+                    'Only a DRAFT Goods Issue can be completed.'
+                );
+            }
+
+            /*
+             * 2. Lock related Store Request header.
+             */
+            $storeRequest = StoreRequest::query()
+                ->lockForUpdate()
+                ->findOrFail($goodsIssue->store_request_id);
+
+            if (! $this->goodsIssueAccessService->canOperateStoreRequest(
+                $storeRequest,
+                $actor,
+            )) {
+                throw new RuntimeException(
+                    'You are not authorized to complete Goods Issue '
+                    . 'or its Warehouse/Branch is inactive.'
+                );
+            }                
+
+            if (! in_array($storeRequest->status, [
+                StoreRequest::STATUS_APPROVED,
+                StoreRequest::STATUS_PARTIALLY_ISSUED,
+            ], true)) {
+                throw new RuntimeException(
+                    'Store Request is not eligible for Goods Issue.'
+                );
+            }
+
+            /*
+             * Ensure GI belongs to the same organization
+             * and warehouse as its source SR.
+             */
+            if (
+                (int) $goodsIssue->company_id !== (int) $storeRequest->company_id
+                || (int) $goodsIssue->department_id !== (int) $storeRequest->department_id
+                || (int) $goodsIssue->warehouse_id !== (int) $storeRequest->warehouse_id
+            ) {
+                throw new RuntimeException(
+                    'Goods Issue organization or warehouse does not match its Store Request.'
+                );
+            }
+
+            /*
+             * 3. Lock Goods Issue items.
+             */
+            $giItems = $goodsIssue->items()
+                ->orderBy('item_id')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            if ($giItems->isEmpty()) {
+                throw new RuntimeException(
+                    'Goods Issue has no items to complete.'
+                );
+            }
+
+            /*
+             * 4. Lock all active Store Request items
+             *    in the same order used by SR reservation.
+             */
+            $srItems = $storeRequest->items()
+                ->orderBy('item_id')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            if ($srItems->isEmpty()) {
+                throw new RuntimeException(
+                    'Store Request has no active items.'
+                );
+            }
+
+            $srItemsById = $srItems->keyBy('id');
+
+            /*
+             * 5. Validate GI quantities against outstanding
+             *    Store Request quantities.
+             */
+            $itemIds = collect();
+            $issueQtyByItem = [];
+
+            foreach ($giItems as $giItem) {
+
+                $srItem = $srItemsById->get(
+                    $giItem->store_request_item_id
+                );
+
+                if (! $srItem) {
+                    throw new RuntimeException(
+                        "Store Request item [{$giItem->store_request_item_id}] "
+                        . 'does not belong to this Store Request.'
+                    );
+                }
+
+                if (
+                    (int) $giItem->item_id !== (int) $srItem->item_id
+                    || (int) $giItem->uom_id !== (int) $srItem->uom_id
+                ) {
+                    throw new RuntimeException(
+                        "Goods Issue item [{$giItem->id}] does not match "
+                        . 'its Store Request item.'
+                    );
+                }
+
+                $issueQty = round((float) $giItem->issue_qty, 4);
+                $outstandingQty = round(
+                    (float) $srItem->outstanding_qty,
+                    4
+                );
+
+                if ($issueQty <= 0) {
+                    throw new RuntimeException(
+                        "Invalid issue quantity for item [{$giItem->item_id}]."
+                    );
+                }
+
+                if ($issueQty > $outstandingQty + 0.0000001) {
+                    throw new RuntimeException(
+                        "Issue quantity exceeds outstanding quantity "
+                        . "for item [{$giItem->item_id}]. "
+                        . "Outstanding: {$outstandingQty}; "
+                        . "Issue: {$issueQty}."
+                    );
+                }
+
+                /*
+                 * Accumulate total issue quantity per item.
+                 */
+                $itemId = (int) $giItem->item_id;
+
+                $issueQtyByItem[$itemId] = round(
+                    ($issueQtyByItem[$itemId] ?? 0) + $issueQty,
+                    4
+                );
+
+                $itemIds->push($itemId);
+            }
+
+            /*
+             * 6. Lock stock rows in consistent item order.
+             */
+            $itemIds = $itemIds
+                ->unique()
+                ->sort()
+                ->values();
+
+            $stocks = ItemStock::query()
+                ->where('warehouse_id', $storeRequest->warehouse_id)
+                ->whereIn('item_id', $itemIds)
+                ->orderBy('item_id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('item_id');
+
+            /*
+             * 7. Validate all stock reservations using
+             *    aggregated issue quantity per item.
+             *    No stock balance is changed in this section.
+             */
+            foreach ($issueQtyByItem as $itemId => $totalIssueQty) {
+                $stock = $stocks->get($itemId);
+
+                if (! $stock) {
+                    throw new RuntimeException(
+                        "Stock balance not found for item [{$itemId}]."
+                    );
+                }
+
+                $onHand = round((float) $stock->qty_on_hand, 4);
+                $reserved = round((float) $stock->qty_reserved, 4);
+
+                if (
+                    $onHand + 0.0000001 < $totalIssueQty
+                    || $reserved + 0.0000001 < $totalIssueQty
+                ) {
+                    throw new RuntimeException(
+                        "Insufficient reserved stock for item [{$itemId}]. "
+                        . "Reserved: {$reserved}; "
+                        . "Total Issue: {$totalIssueQty}."
+                    );
+                }
+            }
+
+            /*
+             * 8. Consume reserved stock and create
+             *    inventory movements.
+             */
+            foreach ($giItems as $giItem) {
+
+                $srItem = $srItemsById->get(
+                    $giItem->store_request_item_id
+                );
+
+                /** @var ItemStock $stock */
+                $stock = $stocks->get($giItem->item_id);
+
+                $issueQty = round((float) $giItem->issue_qty, 4);
+
+                $oldOnHand = round((float) $stock->qty_on_hand, 4);
+                $oldReserved = round((float) $stock->qty_reserved, 4);
+                $oldAvailable = round((float) $stock->qty_available, 4);
+
+                $newOnHand = round($oldOnHand - $issueQty, 4);
+                $newReserved = round($oldReserved - $issueQty, 4);
+
+                /*
+                 * Available quantity must remain unchanged.
+                 */
+                $newAvailable = $oldAvailable;
+
+                if ($newOnHand < 0 || $newReserved < 0) {
+                    throw new RuntimeException(
+                        "Invalid stock balance for item [{$giItem->item_id}]."
+                    );
+                }
+
+                if (
+                    abs(($newOnHand - $newReserved) - $newAvailable)
+                    > 0.0000001
+                ) {
+                    throw new RuntimeException(
+                        "Stock balance inconsistency for item [{$giItem->item_id}]."
+                    );
+                }
+
+                $stock->update([
+                    'qty_on_hand' => $newOnHand,
+                    'qty_reserved' => $newReserved,
+                    'qty_available' => $newAvailable,
+                ]);
+
+                /*
+                 * Update cumulative issued quantity on SR item.
+                 */
+                $oldIssuedQty = round(
+                    (float) $srItem->issued_qty,
+                    4
+                );
+
+                $newIssuedQty = round(
+                    $oldIssuedQty + $issueQty,
+                    4
+                );
+
+                $srItem->update([
+                    'issued_qty' => $newIssuedQty,
+                    'updated_by' => $actorId,
+                ]);
+
+                $this->storeRequestAuditService->record(
+                    $storeRequest,
+                    'GOODS_ISSUED',
+                    $srItem,
+                    [
+                        'issued_qty' => $oldIssuedQty,
+                    ],
+                    [
+                        'issued_qty' => $newIssuedQty,
+                    ],
+                    'issued_qty',
+                    'Goods Issue completed.',
+                    [
+                        'goods_issue_id' => $goodsIssue->id,
+                        'goods_issue_item_id' => $giItem->id,
+                        'gi_no' => $goodsIssue->gi_no,
+                        'issue_qty' => $issueQty,
+                        'warehouse_id' => $goodsIssue->warehouse_id,
+                    ],
+                    $actorId
+                );                
+
+                /*
+                 * Create immutable stock movement.
+                 * ISSUE quantity is recorded as positive;
+                 * balance_after represents remaining on-hand.
+                 */
+                InventoryStockMovement::create([
+                    'item_id' => $giItem->item_id,
+                    'warehouse_id' => $goodsIssue->warehouse_id,
+
+                    'goods_issue_id' => $goodsIssue->id,
+                    'goods_issue_item_id' => $giItem->id,
+
+                    'movement_type' => 'ISSUE',
+                    'quantity' => $issueQty,
+
+                    'balance_before' => $oldOnHand,
+                    'balance_after' => $newOnHand,
+
+                    'reference_type' => GoodsIssue::class,
+                    'reference_id' => $goodsIssue->id,
+
+                    'remarks' => $giItem->remarks
+                        ?? $goodsIssue->remarks,
+
+                    'created_by' => $actorId,
+                    'created_at' => now(),
+                ]);
+
+                /*
+                 * Goods Issue item audit.
+                 */
+                $this->auditService->record(
+                    $goodsIssue,
+                    'ITEM_ISSUED',
+                    $giItem,
+                    [
+                        'issue_qty' => $issueQty,
+                        'qty_on_hand' => $oldOnHand,
+                        'qty_reserved' => $oldReserved,
+                        'qty_available' => $oldAvailable,
+                        'sr_issued_qty' => $oldIssuedQty,
+                    ],
+                    [
+                        'issue_qty' => $issueQty,
+                        'qty_on_hand' => $newOnHand,
+                        'qty_reserved' => $newReserved,
+                        'qty_available' => $newAvailable,
+                        'sr_issued_qty' => $newIssuedQty,
+                    ],
+                    'issue_qty',
+                    'Goods Issue completed.',
+                    [
+                        'item_id' => $giItem->item_id,
+                        'store_request_item_id' => $srItem->id,
+                        'warehouse_id' => $goodsIssue->warehouse_id,
+                        'actor_id' => $actorId,
+                    ],
+                    $actorId
+                );
+            }
+
+            /*
+            |--------------------------------------------------------------------------
+            | 9. Determine and update final Store Request status.
+            |--------------------------------------------------------------------------
+            */
+            $allItemsIssued = $storeRequest->items()
+                ->whereRaw('ROUND(issued_qty, 4) < ROUND(request_qty, 4)')
+                ->doesntExist();
+
+            $newSrStatus = $allItemsIssued
+                ? StoreRequest::STATUS_COMPLETED
+                : StoreRequest::STATUS_PARTIALLY_ISSUED;
+
+            $oldSrStatus = $storeRequest->status;
+
+            // Simpan perubahan status Store Request.
+            $storeRequest->update([
+                'status' => $newSrStatus,
+                'updated_by' => $actorId,
+            ]);
+
+            // Catat audit hanya jika status benar-benar berubah.
+            if ($oldSrStatus !== $newSrStatus) {
+                $this->storeRequestAuditService->record(
+                    $storeRequest,
+                    'STATUS_CHANGED',
+                    null,
+                    ['status' => $oldSrStatus],
+                    ['status' => $newSrStatus],
+                    'status',
+                    'Store Request status updated after Goods Issue completion.',
+                    [
+                        'goods_issue_id' => $goodsIssue->id,
+                        'gi_no' => $goodsIssue->gi_no,
+                    ],
+                    $actorId
+                );
+            }
+
+            /*
+             * 10. Complete Goods Issue.
+             */
+            $goodsIssue->update([
+                'status' => GoodsIssue::STATUS_COMPLETED,
+                'completed_by' => $actorId,
+                'completed_at' => now(),
+                'updated_by' => $actorId,
+            ]);
+
+            /*
+             * 11. Document-level audit.
+             */
+            $this->auditService->record(
+                $goodsIssue,
+                'COMPLETED',
+                null,
+                ['status' => GoodsIssue::STATUS_DRAFT],
+                ['status' => GoodsIssue::STATUS_COMPLETED],
+                'status',
+                'Goods Issue successfully completed.',
+                [
+                    'store_request_id' => $storeRequest->id,
+                    'store_request_status' => $newSrStatus,
+                    'actor_id' => $actorId,
+                ],
+                $actorId
+            );
+
+            return $goodsIssue->fresh([
+                'items',
+                'storeRequest',
+                'warehouse',
+                'completedBy',
+            ]);
+        });
+    }
+
+
+    /**
+     * Cancel a Draft Goods Issue.
+     *
+     * Cancellation does not modify stock, reservation,
+     * or Store Request issued quantities.
+     */
+    public function cancel(
+        int $goodsIssueId,
+        string $reason,
+        int $actorId,
+    ): GoodsIssue {
+        return DB::transaction(function () use (
+            $goodsIssueId,
+            $reason,
+            $actorId,
+        ): GoodsIssue {
+            $goodsIssue = GoodsIssue::query()
+                ->lockForUpdate()
+                ->findOrFail($goodsIssueId);
+
+            $actor = User::query()->findOrFail($actorId);
+
+            Gate::forUser($actor)->authorize(
+                'cancel',
+                $goodsIssue,
+            );
+
+            $reason = trim($reason);
+
+            if ($reason === '') {
+                throw ValidationException::withMessages([
+                    'cancellation_reason' =>
+                        'Alasan pembatalan wajib diisi.',
+                ]);
+            }
+
+            if (! $goodsIssue->canCancel()) {
+                throw new RuntimeException(
+                    'Only a DRAFT Goods Issue can be cancelled.'
+                );
+            }
+
+            $oldStatus = $goodsIssue->status;
+            $cancelledAt = now();
+
+            $goodsIssue->update([
+                'status' => GoodsIssue::STATUS_CANCELLED,
+                'cancelled_by' => $actorId,
+                'cancelled_at' => $cancelledAt,
+                'cancellation_reason' => $reason,
+                'updated_by' => $actorId,
+            ]);
+
+            $this->auditService->record(
+                $goodsIssue,
+                'CANCELLED',
+                null,
+                [
+                    'status' => $oldStatus,
+                ],
+                [
+                    'status' => GoodsIssue::STATUS_CANCELLED,
+                    'cancelled_by' => $actorId,
+                    'cancelled_at' => $cancelledAt->toDateTimeString(),
+                    'cancellation_reason' => $reason,
+                ],
+                'status',
+                'Goods Issue cancelled.',
+                [
+                    'previous_status' => $oldStatus,
+                    'actor_id' => $actorId,
+                ],
+                $actorId,
+            );
+
+            return $goodsIssue->fresh([
+                'items',
+                'storeRequest',
+                'warehouse',
+                'cancelledBy',
+                'audits',
+            ]);
+        });
+    }
+
+}
+========== app/Services/Inventory/GoodsIssueAccessService.php ==========
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Inventory;
+
+use App\Models\GoodsIssue;
+use App\Models\StoreRequest;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
+
+class GoodsIssueAccessService
+{
+    /**
+     * Apply Goods Issue visibility rules.
+     *
+     * Historical records remain visible even when
+     * Warehouse or Branch is inactive.
+     */
+    public function applyVisibility(
+        Builder $query,
+        User $user,
+    ): Builder {
+        if ($user->isSuperAdmin()) {
+            return $query;
+        }
+
+        if (
+            ! $user->is_active
+            || ! $user->company_id
+            || ! $user->branch_id
+        ) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        return $query
+            ->where(
+                'goods_issues.company_id',
+                $user->company_id,
+            )
+            ->whereHas(
+                'warehouse',
+                function (Builder $warehouseQuery) use ($user): void {
+                    $warehouseQuery
+                        ->where(
+                            'warehouses.company_id',
+                            $user->company_id,
+                        )
+                        ->where(
+                            'warehouses.branch_id',
+                            $user->branch_id,
+                        )
+                        ->whereHas(
+                            'branch',
+                            fn (Builder $branchQuery) =>
+                                $branchQuery->where(
+                                    'branches.company_id',
+                                    $user->company_id,
+                                ),
+                        );
+                },
+            )
+            ->whereHas(
+                'storeRequest',
+                function (Builder $srQuery): void {
+                    $srQuery
+                        ->whereColumn(
+                            'store_requests.company_id',
+                            'goods_issues.company_id',
+                        )
+                        ->whereColumn(
+                            'store_requests.warehouse_id',
+                            'goods_issues.warehouse_id',
+                        )
+                        ->whereColumn(
+                            'store_requests.department_id',
+                            'goods_issues.department_id',
+                        );
+                },
+            );
+    }
+
+    /**
+     * Check access to the source Store Request.
+     *
+     * This method does not require an active Warehouse
+     * or Branch because it checks organizational access.
+     */
+    public function canAccessStoreRequest(
+        StoreRequest $storeRequest,
+        User $user,
+    ): bool {
+        $warehouse = $storeRequest->warehouse;
+        $branch = $warehouse?->branch;
+
+        if (! $warehouse || ! $branch) {
+            return false;
+        }
+
+        if (
+            (int) $storeRequest->company_id
+                !== (int) $warehouse->company_id
+            || (int) $warehouse->company_id
+                !== (int) $branch->company_id
+            || (int) $warehouse->branch_id
+                !== (int) $branch->getKey()
+        ) {
+            return false;
+        }
+
+        if ($user->isSuperAdmin()) {
+            return true;
+        }
+
+        return $user->is_active
+            && $user->company_id !== null
+            && $user->branch_id !== null
+            && (int) $user->company_id
+                === (int) $storeRequest->company_id
+            && (int) $user->company_id
+                === (int) $warehouse->company_id
+            && (int) $user->branch_id
+                === (int) $warehouse->branch_id;
+    }
+
+    /**
+     * Check whether a Store Request can be used
+     * for a new Goods Issue operation.
+     *
+     * Active Warehouse and Branch are mandatory,
+     * including for Super Administrators.
+     */
+    public function canOperateStoreRequest(
+        StoreRequest $storeRequest,
+        User $user,
+    ): bool {
+        $warehouse = $storeRequest->warehouse;
+        $branch = $warehouse?->branch;
+
+        if (
+            ! $warehouse
+            || ! $branch
+            || ! $warehouse->is_active
+            || ! $branch->is_active
+        ) {
+            return false;
+        }
+
+        return $this->canAccessStoreRequest(
+            $storeRequest,
+            $user,
+        );
+    }
+
+    /**
+     * Check access to a Goods Issue record.
+     *
+     * When operationalLocation is true, inactive
+     * Warehouse or Branch prevents new operations.
+     */
+    public function canAccessGoodsIssue(
+        GoodsIssue $goodsIssue,
+        User $user,
+        bool $operationalLocation = false,
+    ): bool {
+        $warehouse = $goodsIssue->warehouse;
+        $branch = $warehouse?->branch;
+        $storeRequest = $goodsIssue->storeRequest;
+
+        if (
+            ! $warehouse
+            || ! $branch
+            || ! $storeRequest
+        ) {
+            return false;
+        }
+
+        if (
+            (int) $goodsIssue->company_id
+                !== (int) $warehouse->company_id
+            || (int) $goodsIssue->warehouse_id
+                !== (int) $warehouse->getKey()
+            || (int) $warehouse->company_id
+                !== (int) $branch->company_id
+            || (int) $warehouse->branch_id
+                !== (int) $branch->getKey()
+            || (int) $storeRequest->company_id
+                !== (int) $goodsIssue->company_id
+            || (int) $storeRequest->warehouse_id
+                !== (int) $goodsIssue->warehouse_id
+            || (int) $storeRequest->department_id
+                !== (int) $goodsIssue->department_id
+        ) {
+            return false;
+        }
+
+        if (
+            $operationalLocation
+            && (
+                ! $warehouse->is_active
+                || ! $branch->is_active
+            )
+        ) {
+            return false;
+        }
+
+        if ($user->isSuperAdmin()) {
+            return true;
+        }
+
+        return $user->is_active
+            && $user->company_id !== null
+            && $user->branch_id !== null
+            && (int) $user->company_id
+                === (int) $goodsIssue->company_id
+            && (int) $user->company_id
+                === (int) $warehouse->company_id
+            && (int) $user->branch_id
+                === (int) $warehouse->branch_id;
+    }
+}
+========== app/Services/Inventory/GoodsIssueAuditService.php ==========
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Inventory;
+
+use App\Models\GoodsIssue;
+use App\Models\GoodsIssueAudit;
+use App\Models\GoodsIssueItem;
+use Illuminate\Support\Facades\Auth;
+use JsonException;
+
+class GoodsIssueAuditService
+{
+    /**
+     * Record an immutable Goods Issue audit event.
+     *
+     * @throws JsonException
+     */
+    public function record(
+        GoodsIssue $goodsIssue,
+        string $eventType,
+        ?GoodsIssueItem $item = null,
+        ?array $oldValue = null,
+        ?array $newValue = null,
+        ?string $fieldName = null,
+        ?string $reason = null,
+        ?array $metadata = null,
+        ?int $actorId = null
+    ): GoodsIssueAudit {
+        return GoodsIssueAudit::create([
+            'goods_issue_id' => $goodsIssue->id,
+            'goods_issue_item_id' => $item?->id,
+            'event_type' => $eventType,
+            'field_name' => $fieldName,
+
+            'old_value' => $oldValue !== null
+                ? json_encode($oldValue, JSON_THROW_ON_ERROR)
+                : null,
+
+            'new_value' => $newValue !== null
+                ? json_encode($newValue, JSON_THROW_ON_ERROR)
+                : null,
+
+            'reason' => $reason,
+            'metadata' => $metadata,
+            'user_id' => $actorId ?? Auth::id(),
+        ]);
+    }
+}

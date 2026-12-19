@@ -470,7 +470,10 @@ class EditPurchaseOrder extends EditRecord
                     ->viewData([
                         'record' => $this->record,
                     ])
-                    ->columnSpanFull(),                
+                    ->extraAttributes([
+                        'class' => 'po-edit-approval-history',
+                    ])
+                    ->columnSpanFull(),            
 
             ]);
     }

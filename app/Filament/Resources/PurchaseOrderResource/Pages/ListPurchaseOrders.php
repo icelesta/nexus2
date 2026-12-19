@@ -7,6 +7,7 @@ namespace App\Filament\Resources\PurchaseOrderResource\Pages;
 use App\Filament\Resources\PurchaseOrderResource\PurchaseOrderResource;
 use App\Filament\Support\Concerns\HasGlobalTransactionFilters;
 use Filament\Resources\Pages\ListRecords;
+use App\Filament\Resources\PurchaseOrderResource\Widgets\PurchaseOrderKpiWidget;
 
 class ListPurchaseOrders extends ListRecords
 {
@@ -42,10 +43,10 @@ class ListPurchaseOrders extends ListRecords
     public function getGlobalTransactionStatusOptions(): array
     {
         return [
-            'Pending'  => 'Pending',
-            'Waiting'  => 'Waiting Approval',
-            'Approved' => 'Approved',
-            'Rejected' => 'Rejected',
+            'Pending'          => 'Pending',
+            'Waiting Approval' => 'Waiting Approval',
+            'Approved'         => 'Approved',
+            'Rejected'         => 'Rejected',
         ];
     }
 
@@ -55,5 +56,17 @@ class ListPurchaseOrders extends ListRecords
             'class' => 'nexus-purchase-order-page',
         ];
     }
+
+    protected function getHeaderWidgets(): array
+    {
+        return [
+            PurchaseOrderKpiWidget::class,
+        ];
+    }
+
+    public function getHeaderWidgetsColumns(): int | array
+    {
+        return 1;
+    }    
 
 }

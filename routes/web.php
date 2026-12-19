@@ -19,6 +19,8 @@ use App\Http\Controllers\Inventory\GoodsIssueQrController;
 use App\Http\Controllers\Inventory\StoreRequestPrintController;
 use App\Http\Controllers\StoreRequestVerificationController;
 
+use App\Http\Controllers\Purchasing\PurchaseTrackingMonitorController;
+
 
 /*
 |--------------------------------------------------------------------------
@@ -295,3 +297,26 @@ Route::middleware('auth')
     )
         ->middleware(['web', 'auth'])
         ->name('admin.store-requests.print.pdf');
+
+    /*
+    |--------------------------------------------------------------------------
+    | Purchasing Control - Purchase Tracking Monitor
+    |--------------------------------------------------------------------------
+    */
+
+    Route::middleware(['auth'])
+        ->prefix('admin/purchasing-control/purchase-tracking/monitor')
+        ->name('purchase-tracking.monitor.')
+        ->group(function () {
+
+            Route::get(
+                '/',
+                [PurchaseTrackingMonitorController::class, 'index']
+            )->name('index');
+
+            Route::get(
+                '/data',
+                [PurchaseTrackingMonitorController::class, 'data']
+            )->name('data');
+
+        });        

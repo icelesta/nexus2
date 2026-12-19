@@ -519,11 +519,38 @@ class GoodsReceiptItemsGrid extends Component
      */
     public function getUnitPrice($sourceItem): float
     {
+        /*
+        |--------------------------------------------------------------------------
+        | SOURCE QUANTITY
+        |--------------------------------------------------------------------------
+        */
+
+        if ($sourceItem instanceof PurchaseOrderItem) {
+            $sourceQty = (float) $sourceItem->ordered_qty;
+        } elseif ($sourceItem instanceof AssignmentDirectMarketItem) {
+            $sourceQty = (float) $sourceItem->assigned_qty;
+        } else {
+            return 0;
+        }
+
+        if ($sourceQty <= 0) {
+            return 0;
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | NET UNIT PRICE
+        |--------------------------------------------------------------------------
+        |
+        | Net Amount already excludes item discount.
+        | Tax is stored separately and is not included.
+        |
+        */
+
+        $netAmount = (float) $sourceItem->net_amount;
+
         return round(
-            (float) (
-                $sourceItem->unit_price
-                ?? 0
-            ),
+            $netAmount / $sourceQty,
             4
         );
     }
@@ -570,6 +597,71 @@ class GoodsReceiptItemsGrid extends Component
 
         return round($receiveQty * $unitPrice, 2);
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | TAX PERCENT
+    |--------------------------------------------------------------------------
+    |
+    | Tax percentage is inherited from the source document.
+    |
+    */
+    public function getTaxPercent($sourceItem): float
+    {
+        if (! $sourceItem) {
+            return 0;
+        }
+
+        return round(
+            (float) ($sourceItem->tax_percent ?? 0),
+            2
+        );
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | PROPORTIONAL TAX AMOUNT
+    |--------------------------------------------------------------------------
+    |
+    | RR Tax Amount =
+    | Source Tax Amount × (RR Receive Qty / Source Qty)
+    |
+    | Supports partial receiving.
+    |
+    */
+    public function getTaxAmount($sourceItem): float
+    {
+        if (! $sourceItem) {
+            return 0;
+        }
+
+        $sourceQty = (float) $this->getSourceQty($sourceItem);
+
+        if ($sourceQty <= 0) {
+            return 0;
+        }
+
+        $sourceKey = $this->sourceKeyFromSourceItem($sourceItem);
+
+        $displayItem = $this->getDisplayReceivingItems()
+            ->first(
+                fn (GoodsReceiptItem $item): bool =>
+                    $this->sourceKey($item) === $sourceKey
+            );
+
+        if (! $displayItem) {
+            return 0;
+        }
+
+        $receiveQty = $this->getDisplayReceiveQty($displayItem);
+
+        $sourceTaxAmount = (float) ($sourceItem->tax_amount ?? 0);
+
+        return round(
+            $sourceTaxAmount * ($receiveQty / $sourceQty),
+            2
+        );
+    }    
 
     public function getDisplayReceiveQty(
         GoodsReceiptItem $item

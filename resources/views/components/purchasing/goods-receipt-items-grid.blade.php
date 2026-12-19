@@ -385,6 +385,14 @@
                         </th>
 
                         <th class="whitespace-nowrap px-3 py-2.5 text-center text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                            Tax
+                        </th>
+
+                        <th class="whitespace-nowrap px-3 py-2.5 text-center text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                            Tax Amount
+                        </th>                        
+
+                        <th class="whitespace-nowrap px-3 py-2.5 text-center text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                             Warehouse
                         </th>
 
@@ -593,6 +601,41 @@
                                 </span>
 
                             </td>
+
+                            {{-- TAX PERCENT --}}
+
+                            <td class="px-3 py-3 text-center whitespace-nowrap">
+
+                                <span class="inline-flex rounded-md bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
+
+                                    {{ number_format(
+                                        $this->getTaxPercent($sourceItem),
+                                        2,
+                                        ',',
+                                        '.'
+                                    ) }}%
+
+                                </span>
+
+                            </td>
+
+                            {{-- TAX AMOUNT --}}
+
+                            <td class="px-4 py-3 text-right whitespace-nowrap">
+
+                                <span class="font-semibold text-gray-700">
+
+                                    Rp
+                                    {{ number_format(
+                                        $this->getTaxAmount($sourceItem),
+                                        2,
+                                        ',',
+                                        '.'
+                                    ) }}
+
+                                </span>
+
+                            </td>                            
 
                             {{-- WAREHOUSE --}}
 

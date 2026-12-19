@@ -87,99 +87,291 @@ body,
     width: 100% !important;
 }
 
-/* ==========================================
-   SIDEBAR GROUP TITLE
-========================================== */
 
-.fi-sidebar-group button span,
-.fi-sidebar-group-label {
-    text-transform: uppercase !important;
-    font-weight: 800 !important;
-    font-size: 11px !important;
-    letter-spacing: 0.12em;
-    color: #6b7280 !important;
+/* =========================================================
+   NEXUS 2.0 — SOLID NAVY PREMIUM SIDEBAR
+   Filament 5.6.7
+   Unified Sidebar Styling
+   ========================================================= */
+
+:root {
+    --nexus-sidebar-bg: #142B49;
+    --nexus-sidebar-bg-deep: #10233D;
+    --nexus-sidebar-text: #D9E5F2;
+    --nexus-sidebar-muted: #91A8C2;
+    --nexus-sidebar-hover: #1C3C60;
+    --nexus-sidebar-active: #245A96;
+    --nexus-sidebar-active-text: #FFFFFF;
+    --nexus-sidebar-accent: #75B9F4;
+    --nexus-sidebar-border: #294664;
+    --nexus-sidebar-radius: 9px;
 }
 
-/* ==========================================
-   NEXUS ERP SIDEBAR COMPACT
-========================================== */
+/* 1. SIDEBAR CONTAINER */
 
-/* Jarak antar Group */
-.fi-sidebar-group {
-    margin-bottom: 0 !important;
+
+
+/* =========================================================
+   NEXUS 2.0 — FULL HEIGHT GEOMETRIC SIDEBAR BACKGROUND
+   Solid Navy Premium
+   ========================================================= */
+
+.fi-sidebar {
+    background-color: #142B49 !important;
+
+    background-image:
+        /* TOP RIGHT — LARGE GEOMETRIC RINGS */
+        radial-gradient(
+            circle at 112% 13%,
+            transparent 0 145px,
+            rgba(48, 142, 255, 0.25) 146px 164px,
+            transparent 165px 205px,
+            rgba(48, 142, 255, 0.16) 206px 224px,
+            transparent 225px
+        ),
+
+        /* BOTTOM LEFT — LARGE GEOMETRIC RINGS */
+        radial-gradient(
+            circle at -12% 105%,
+            transparent 0 155px,
+            rgba(48, 142, 255, 0.24) 156px 175px,
+            transparent 176px 216px,
+            rgba(48, 142, 255, 0.15) 217px 235px,
+            transparent 236px
+        ),
+
+        /* CENTER — BLUE LIGHT EFFECT */
+        radial-gradient(
+            ellipse at 78% 62%,
+            rgba(0, 112, 220, 0.23) 0%,
+            transparent 52%
+        ),
+
+        /* MAIN NAVY GRADIENT */
+        linear-gradient(
+            160deg,
+            #193B6B 0%,
+            #142B49 48%,
+            #10233D 100%
+        ) !important;
+
+    background-repeat: no-repeat !important;
+
+    border-right: 1px solid #294664 !important;
+
+    color: #D9E5F2 !important;
 }
 
-/* Header Group */
-.fi-sidebar-group-label,
-.fi-sidebar-group button {
-    margin-bottom: 0 !important;
-    padding-bottom: 0 !important;
-}
+/* 2. NAVIGATION LAYOUT */
 
-/* Container Group */
-.fi-sidebar-group-content {
-    padding-top: 0 !important;
-    padding-bottom: 0 !important;
-}
-
-/* Jarak antar menu */
-.fi-sidebar-item {
-    margin-bottom: 0 !important;
-}
-
-/* Padding keseluruhan sidebar */
 .fi-sidebar-nav {
-    gap: 0.25rem !important;
+    gap: 6px !important;
+    padding: 12px 10px !important;
 }
 
-/*
-|--------------------------------------------------------------------------
-| Nexus2 Menu Group Heading
-|--------------------------------------------------------------------------
+.fi-sidebar-nav-groups {
+    gap: 12px !important;
+}
+
+/* 3. GROUP CONTAINER */
+
+.fi-sidebar-group {
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+/* 4. GROUP HEADING */
+
+.fi-sidebar-group-btn {
+    display: flex;
+    align-items: center;
+    min-height: 32px;
+    padding: 7px 10px !important;
+    margin: 0 0 5px !important;
+    gap: 8px;
+}
+
+.fi-sidebar-group-label {
+    color: var(--nexus-sidebar-muted) !important;
+    font-size: 10px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.12em !important;
+    line-height: 1.5 !important;
+    text-transform: uppercase !important;
+}
+
+.fi-sidebar-group-btn svg {
+    color: var(--nexus-sidebar-muted) !important;
+}
+
+.fi-sidebar-group-collapse-btn {
+    color: var(--nexus-sidebar-muted) !important;
+}
+
+/* 5. GROUP CONTENT */
+
+.fi-sidebar-group-items {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 0 !important;
+}
+
+/* 6. MENU ITEM */
+
+.fi-sidebar-item {
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+.fi-sidebar-item-btn {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-height: 39px;
+    padding: 8px 12px !important;
+    border-radius: var(--nexus-sidebar-radius) !important;
+    color: var(--nexus-sidebar-text) !important;
+    background: transparent !important;
+    transition:
+        background-color 180ms ease,
+        color 180ms ease,
+        box-shadow 180ms ease !important;
+}
+
+/* 7. MENU ICON */
+
+.fi-sidebar-item-icon {
+    flex-shrink: 0;
+    color: #AFC3DA !important;
+    transition: color 180ms ease;
+}
+
+.fi-sidebar-item-label {
+    color: inherit !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    line-height: 1.5 !important;
+}
+
+/* 8. HOVER */
+
+.fi-sidebar-item-btn:hover {
+    background: var(--nexus-sidebar-hover) !important;
+    color: #FFFFFF !important;
+}
+
+.fi-sidebar-item-btn:hover .fi-sidebar-item-icon {
+    color: #FFFFFF !important;
+}
+
+/* 9. ACTIVE MENU */
+
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
+    background: var(--nexus-sidebar-active) !important;
+    color: var(--nexus-sidebar-active-text) !important;
+    font-weight: 600 !important;
+    box-shadow: inset 0 0 0 1px rgba(117, 185, 244, 0.18);
+}
+
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 8px;
+    bottom: 8px;
+    width: 3px;
+    border-radius: 0 4px 4px 0;
+    background: var(--nexus-sidebar-accent);
+}
+
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn,
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn .fi-sidebar-item-label,
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn .fi-sidebar-item-icon {
+    color: #FFFFFF !important;
+}
+
+/* 10. ACTIVE PARENT GROUP */
+
+.fi-sidebar-item-has-active-child-items > .fi-sidebar-item-btn {
+    color: #FFFFFF !important;
+}
+
+/* 11. SUBMENU HIERARCHY */
+
+.fi-sidebar-sub-group-items {
+    margin: 3px 0 5px 12px !important;
+    padding: 3px 0 3px 10px !important;
+    border-left: 1px solid var(--nexus-sidebar-border);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.fi-sidebar-sub-group-items .fi-sidebar-item-btn {
+    min-height: 35px;
+    padding: 7px 10px !important;
+    font-size: 11px !important;
+}
+
+.fi-sidebar-item-grouped-border-part,
+.fi-sidebar-item-grouped-border-part-not-first,
+.fi-sidebar-item-grouped-border-part-not-last {
+    border-color: var(--nexus-sidebar-border) !important;
+}
+
+/* 12. BADGE */
+
+.fi-sidebar-item-badge-ctn {
+    margin-left: auto;
+    flex-shrink: 0;
+}
+
+/* 13. GROUP ACTIVE STATE */
+
+.fi-sidebar-group.fi-active > .fi-sidebar-group-btn
+.fi-sidebar-group-label {
+    color: #FFFFFF !important;
+}
+
+/* 14. KEYBOARD ACCESSIBILITY */
+
+.fi-sidebar-item-btn:focus-visible,
+.fi-sidebar-group-btn:focus-visible {
+    outline: 2px solid var(--nexus-sidebar-accent);
+    outline-offset: 2px;
+}
+
+/* 15. COLLAPSE COMPATIBILITY */
+
+.fi-sidebar-group-collapse-btn,
+.fi-sidebar-group-dropdown-trigger-btn {
+    transition: background-color 180ms ease;
+}
+
+/* 16. RESPONSIVE
+   Keep Filament's original responsive and Alpine behavior.
 */
 
-.fi-sidebar-group-label{
+@media (max-width: 1024px) {
+    .fi-sidebar {
+        background: var(--nexus-sidebar-bg) !important;
+    }
 
-    color:#c2410c !important;
-
-    font-weight:700;
-
+    .fi-sidebar-nav {
+        padding: 12px 10px !important;
+    }
 }
 
-/*
-|--------------------------------------------------------------------------
-| Sidebar Group
-|--------------------------------------------------------------------------
-*/
+/* 17. REDUCED MOTION */
 
-.fi-sidebar-group{
-
-    margin-top:12px;
-
-}
-
-.fi-sidebar-group-label{
-
-    color:#ea580c !important;
-
-    font-weight:700;
-
-    letter-spacing:.12em;
-
-    text-transform:uppercase;
-
-}
-
-.fi-sidebar-item-label{
-
-    font-weight:500;
-
-}
-
-.fi-sidebar-item-active{
-
-    border-radius:10px;
-
+@media (prefers-reduced-motion: reduce) {
+    .fi-sidebar-item-btn,
+    .fi-sidebar-item-icon,
+    .fi-sidebar-group-collapse-btn {
+        transition: none !important;
+    }
 }
 
 
@@ -615,15 +807,6 @@ body,
     font-size: 12px !important;
 }
 
-/* Sidebar */
-.fi-sidebar-item-label {
-    font-size: 12px !important;
-}
-
-.fi-sidebar-group-label,
-.fi-sidebar-group button span {
-    font-size: 10px !important;
-}
 
 /* Table Header */
 .fi-ta-table thead th,
@@ -3056,4 +3239,682 @@ input[id$="total_amount_display"] {
 
 .nexus-po-generation-section .fi-section-header .fi-icon {
     color: #FFFFFF !important;
+}
+
+
+/* ==========================================================================
+   NEXUS 2.0 — PURCHASE ORDER UI STANDARD
+   General Information
+   Supplier Information
+   Shipping To
+
+   Reference: MR / AMR / DM General Information
+   UI ONLY — Preserve all form behavior
+   ========================================================================== */
+
+
+/* ==========================================================================
+   1. MAIN SECTION CONTAINER
+   ========================================================================== */
+
+.po-general-information,
+.po-general-information.fi-section {
+    width: 100% !important;
+    overflow: hidden !important;
+    border: 1px solid #DCE3ED !important;
+    border-radius: 12px !important;
+    background: #FFFFFF !important;
+    box-shadow: 0 2px 6px rgba(15, 42, 85, .07) !important;
+}
+
+
+
+/* ==========================================================================
+   3. MAIN SECTION BODY
+   ========================================================================== */
+
+.po-general-information > .fi-section-content {
+    padding: 10px !important;
+    background: #FFFFFF !important;
+}
+
+
+/* ==========================================================================
+   4. INNER PANELS
+   Purchase Order Information
+   Reference Information
+   Supplier Information
+   Shipping To
+   ========================================================================== */
+
+.po-general-information .po-general-information-panel {
+    min-width: 0 !important;
+    overflow: hidden !important;
+    border: 1px solid #DCE3ED !important;
+    border-radius: 10px !important;
+    background: #FFFFFF !important;
+    box-shadow: 0 1px 3px rgba(15, 42, 85, .06) !important;
+}
+
+
+
+/* ==========================================================================
+   6. INNER PANEL BODY
+   ========================================================================== */
+
+.po-general-information .po-general-information-panel > .fi-section-content {
+    padding: 6px 12px 8px !important;
+    background: #FFFFFF !important;
+    color: #263449 !important;
+}
+
+
+/* ==========================================================================
+   7. INFORMATION ROWS — PLACEHOLDER / INFOLIST
+   Compact Label : Value layout
+   ========================================================================== */
+
+/* Nested schema spacing */
+.po-general-information .po-general-information-panel .fi-sc-has-gap {
+    gap: 2px !important;
+    row-gap: 2px !important;
+}
+
+/* Individual information row */
+.po-general-information .po-general-information-panel .fi-in-entry {
+    display: grid !important;
+    grid-template-columns: minmax(0, 210px) minmax(0, 1fr) !important;
+    grid-auto-flow: row !important;
+    align-items: start !important;
+    column-gap: 8px !important;
+    row-gap: 0 !important;
+    padding: 1px 0 !important;
+    margin: 0 !important;
+    min-width: 0 !important;
+    line-height: 1.3 !important;
+}
+
+/* Label column */
+.po-general-information .po-general-information-panel .fi-in-entry > .fi-in-entry-label-col {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: flex-start !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+/* Value column */
+.po-general-information .po-general-information-panel .fi-in-entry > .fi-in-entry-content-col {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+/* Field labels */
+.po-general-information .po-general-information-panel .fi-in-entry-label {
+    color: #263449 !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    line-height: 1.3 !important;
+}
+
+/* Colon separator */
+.po-general-information .po-general-information-panel .fi-in-entry-label-col::after {
+    content: ":" !important;
+    color: #263449 !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    line-height: 1.3 !important;
+    flex-shrink: 0 !important;
+    margin-left: 6px !important;
+}
+
+/* Field values */
+.po-general-information .po-general-information-panel .fi-in-entry-content,
+.po-general-information .po-general-information-panel .fi-in-text-item {
+    color: #263449 !important;
+    font-size: 12px !important;
+    font-weight: 400 !important;
+    line-height: 1.3 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+
+/* ==========================================================================
+   8. EDITABLE FORM FIELDS
+   Expected Delivery Date / Delivery Time / Remarks
+   ========================================================================== */
+
+.po-general-information .po-general-information-panel .fi-fo-field-wrp {
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 1px 0 !important;
+    row-gap: 2px !important;
+}
+
+/* Editable labels */
+.po-general-information .po-general-information-panel .fi-fo-field-wrp-label label {
+    color: #263449 !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    line-height: 1.3 !important;
+}
+
+/* Editable field content */
+.po-general-information .po-general-information-panel .fi-fo-field-wrp-content,
+.po-general-information .po-general-information-panel .fi-fo-field-wrp-body {
+    min-width: 0 !important;
+    margin: 0 !important;
+}
+
+/* Inputs and textareas */
+.po-general-information .po-general-information-panel input,
+.po-general-information .po-general-information-panel textarea {
+    font-size: 12px !important;
+}
+
+
+/* ==========================================================================
+   9. SUPPLIER & SHIPPING SECTION
+   Reuse the same visual standard.
+   ========================================================================== */
+
+.po-supplier-shipping {
+    width: 100% !important;
+}
+
+.po-supplier-shipping > .fi-section-content {
+    padding: 10px !important;
+    background: #FFFFFF !important;
+}
+
+/* Supplier and Shipping panels */
+.po-supplier-shipping .po-supplier-panel,
+.po-supplier-shipping .po-shipping-panel {
+    min-width: 0 !important;
+    height: 100% !important;
+}
+
+/* Compact information rows */
+.po-supplier-shipping .fi-in-entry {
+    padding: 1px 0 !important;
+    margin: 0 !important;
+}
+
+.po-supplier-shipping .fi-in-entry-label {
+    color: #263449 !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+}
+
+.po-supplier-shipping .fi-in-entry-content,
+.po-supplier-shipping .fi-in-text-item {
+    color: #263449 !important;
+    font-size: 12px !important;
+    line-height: 1.3 !important;
+}
+
+
+/* ==========================================================================
+   10. RESPONSIVE
+   ========================================================================== */
+
+@media (max-width: 767px) {
+
+    .po-general-information > .fi-section-content {
+        padding: 8px !important;
+    }
+
+    .po-general-information .po-general-information-panel > .fi-section-content {
+        padding: 6px 10px !important;
+    }
+
+    .po-general-information .po-general-information-panel .fi-in-entry {
+        grid-template-columns: minmax(0, 135px) minmax(0, 1fr) !important;
+        column-gap: 6px !important;
+    }
+
+    .po-supplier-shipping > .fi-section-content {
+        padding: 8px !important;
+    }
+}
+
+/* ==========================================================================
+   NEXUS 2.0 — PURCHASE ORDER HEADER COLOR FIX
+   Main Header : Navy Gradient
+   Sub Header  : Light Blue Gradient
+   Text        : High Contrast
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   MAIN HEADER — NAVY GRADIENT
+   General Information
+   Supplier & Shipping Information
+   -------------------------------------------------------------------------- */
+
+.po-general-information .fi-section-header,
+.po-supplier-shipping .fi-section-header {
+    background: linear-gradient(
+        105deg,
+        #102B55 0%,
+        #173F7C 55%,
+        #302F91 100%
+    ) !important;
+
+    border: 0 !important;
+    border-bottom: 0 !important;
+    min-height: 58px !important;
+    padding: 10px 18px !important;
+}
+
+/* Main header title */
+.po-general-information .fi-section-header .fi-section-header-heading,
+.po-supplier-shipping .fi-section-header .fi-section-header-heading {
+    color: #FFFFFF !important;
+    font-weight: 800 !important;
+}
+
+/* Main header description */
+.po-general-information .fi-section-header .fi-section-header-description,
+.po-supplier-shipping .fi-section-header .fi-section-header-description {
+    color: #DBEAFE !important;
+}
+
+/* Main header icon */
+.po-general-information .fi-section-header .fi-section-header-icon,
+.po-supplier-shipping .fi-section-header .fi-section-header-icon {
+    color: #FFFFFF !important;
+}
+
+
+/* --------------------------------------------------------------------------
+   SUB HEADER — LIGHT BLUE GRADIENT
+   Purchase Order Information
+   Reference Information
+   Supplier Information
+   Shipping To
+   -------------------------------------------------------------------------- */
+
+.po-general-information .po-general-information-panel .fi-section-header,
+.po-supplier-shipping .po-general-information-panel .fi-section-header,
+.po-supplier-shipping .po-supplier-panel .fi-section-header,
+.po-supplier-shipping .po-shipping-panel .fi-section-header {
+    background: linear-gradient(
+        90deg,
+        #E5EFFD 0%,
+        #DCE8FA 100%
+    ) !important;
+
+    border: 0 !important;
+    border-bottom: 1px solid #D5E2F5 !important;
+    min-height: 42px !important;
+    padding: 8px 14px !important;
+}
+
+/* Sub-header title */
+.po-general-information .po-general-information-panel .fi-section-header .fi-section-header-heading,
+.po-supplier-shipping .po-general-information-panel .fi-section-header .fi-section-header-heading,
+.po-supplier-shipping .po-supplier-panel .fi-section-header .fi-section-header-heading,
+.po-supplier-shipping .po-shipping-panel .fi-section-header .fi-section-header-heading {
+    color: #17345F !important;
+    font-size: 13px !important;
+    font-weight: 800 !important;
+}
+
+/* Sub-header description */
+.po-general-information .po-general-information-panel .fi-section-header .fi-section-header-description,
+.po-supplier-shipping .po-general-information-panel .fi-section-header .fi-section-header-description,
+.po-supplier-shipping .po-supplier-panel .fi-section-header .fi-section-header-description,
+.po-supplier-shipping .po-shipping-panel .fi-section-header .fi-section-header-description {
+    color: #64748B !important;
+    font-size: 11px !important;
+    font-weight: 400 !important;
+}
+
+/* Sub-header icon */
+.po-general-information .po-general-information-panel .fi-section-header .fi-section-header-icon,
+.po-supplier-shipping .po-general-information-panel .fi-section-header .fi-section-header-icon,
+.po-supplier-shipping .po-supplier-panel .fi-section-header .fi-section-header-icon,
+.po-supplier-shipping .po-shipping-panel .fi-section-header .fi-section-header-icon {
+    color: #173F7C !important;
+}
+
+/* --------------------------------------------------------------------------
+   PANEL BODY — WHITE
+   -------------------------------------------------------------------------- */
+
+.po-general-information .po-general-information-panel .fi-section-content,
+.po-supplier-shipping .po-general-information-panel .fi-section-content,
+.po-supplier-shipping .po-supplier-panel .fi-section-content,
+.po-supplier-shipping .po-shipping-panel .fi-section-content {
+    background: #FFFFFF !important;
+    color: #263449 !important;
+}
+
+/* ==========================================================================
+   NEXUS 2.0 — PURCHASE ORDER SUPPORTING DOCUMENTS
+   Standard: Nexus Navy / Light Blue / White
+   UI ONLY
+   ========================================================================== */
+
+/* Main section */
+.po-supporting-documents {
+    width: 100% !important;
+    overflow: hidden !important;
+    border: 1px solid #DCE3ED !important;
+    border-radius: 12px !important;
+    background: #FFFFFF !important;
+    box-shadow: 0 2px 6px rgba(15, 42, 85, .07) !important;
+}
+
+/* Main header — Navy gradient */
+.po-supporting-documents .fi-section-header {
+    min-height: 58px !important;
+    padding: 10px 18px !important;
+    background: linear-gradient(
+        105deg,
+        #102B55 0%,
+        #173F7C 55%,
+        #302F91 100%
+    ) !important;
+    border: 0 !important;
+}
+
+.po-supporting-documents .fi-section-header-heading,
+.po-supporting-documents .fi-section-header-icon {
+    color: #FFFFFF !important;
+}
+
+.po-supporting-documents .fi-section-header-description {
+    color: #DBEAFE !important;
+}
+
+/* Section body */
+.po-supporting-documents .fi-section-content {
+    padding: 12px !important;
+    background: #FFFFFF !important;
+}
+
+/* Documents label */
+.po-supporting-documents .fi-fo-field-wrp-label label {
+    color: #263449 !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+}
+
+/* Table wrapper */
+.po-supporting-documents-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid #DCE3ED;
+    border-radius: 9px;
+    background: #FFFFFF;
+}
+
+/* Table */
+.po-supporting-documents-table {
+    width: 100%;
+    min-width: 760px;
+    border-collapse: separate;
+    border-spacing: 0;
+    background: #FFFFFF;
+    text-align: left;
+}
+
+/* Solid navy table header */
+.po-supporting-documents-table thead th {
+    padding: 12px 14px;
+    background: #173F7C;
+    color: #FFFFFF;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    white-space: nowrap;
+    border-bottom: 1px solid #102B55;
+}
+
+/* First and last header corners */
+.po-supporting-documents-table thead th:first-child {
+    border-top-left-radius: 7px;
+}
+
+.po-supporting-documents-table thead th:last-child {
+    border-top-right-radius: 7px;
+}
+
+/* Table body cells */
+.po-supporting-documents-table tbody td {
+    padding: 12px 14px;
+    background: #FFFFFF;
+    color: #263449;
+    font-size: 12px;
+    line-height: 1.5;
+    border-bottom: 1px solid #E5EAF1;
+    vertical-align: middle;
+}
+
+/* Document name */
+.po-supporting-documents-table tbody td:first-child {
+    font-weight: 700;
+    color: #17345F;
+}
+
+/* Remove last row border */
+.po-supporting-documents-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+/* Subtle row hover */
+.po-supporting-documents-table tbody tr:hover td {
+    background: #F5F8FD;
+}
+
+/* Action links */
+.po-supporting-documents-table tbody a {
+    color: #B7791F !important;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.po-supporting-documents-table tbody a:hover {
+    color: #173F7C !important;
+    text-decoration: underline;
+}
+
+/* Document type badge */
+.po-supporting-documents-table tbody td:nth-child(2) span {
+    display: inline-flex;
+    padding: 4px 8px;
+    border-radius: 5px;
+    background: #FFF7E6;
+    color: #A65B00;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+/* Empty document message */
+.po-supporting-documents .text-gray-500 {
+    color: #64748B !important;
+}
+
+/* Responsive */
+@media (max-width: 767px) {
+    .po-supporting-documents .fi-section-content {
+        padding: 8px !important;
+    }
+
+    .po-supporting-documents-table {
+        min-width: 700px;
+    }
+
+    .po-supporting-documents-table thead th,
+    .po-supporting-documents-table tbody td {
+        padding: 10px;
+    }
+}
+
+/* ==========================================================================
+   PO INFORMATION — TABLE STYLE INLINE FORM
+   ========================================================================== */
+
+.po-info-section .fi-fo-field-wrp {
+    display: grid !important;
+    grid-template-columns: minmax(0, 200px) minmax(0, 1fr) !important;
+    align-items: center !important;
+    column-gap: 8px !important;
+    row-gap: 0 !important;
+    margin: 0 !important;
+    padding: 3px 0 !important;
+    min-width: 0 !important;
+}
+
+.po-info-section .fi-fo-field-wrp-label {
+    min-width: 0 !important;
+    margin: 0 !important;
+}
+
+.po-info-section .fi-fo-field-wrp-label label {
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    line-height: 1.4 !important;
+    color: #263449 !important;
+}
+
+.po-info-section .fi-fo-field-wrp-label::after {
+    content: ":" !important;
+    float: right !important;
+    margin-left: 6px !important;
+    font-weight: 700 !important;
+    color: #263449 !important;
+}
+
+.po-info-section .fi-fo-field-wrp-body {
+    min-width: 0 !important;
+    margin: 0 !important;
+}
+
+.po-info-section .fi-fo-field-wrp-content {
+    min-width: 0 !important;
+}
+
+.po-info-section .fi-in-entry {
+    padding: 0 !important;
+    margin: 0 !important;
+}
+
+.po-info-section .fi-fo-field-wrp input {
+    width: 100% !important;
+    font-size: 12px !important;
+}
+
+@media (max-width: 767px) {
+    .po-info-section .fi-fo-field-wrp {
+        grid-template-columns: minmax(0, 135px) minmax(0, 1fr) !important;
+        column-gap: 6px !important;
+    }
+}
+
+/* =========================================================
+   NEXUS 2.0 — GOLD SIGNATURE SIDEBAR FOOTER
+   Copyright Besmindo Group
+   ========================================================= */
+
+.nexus-sidebar-copyright {
+    position: relative;
+    flex: 0 0 auto;
+    width: 100%;
+    padding: 13px 8px 16px;
+    margin-top: auto;
+    text-align: center;
+
+    background: rgba(10, 31, 57, 0.88);
+
+    border-top: 1px solid rgba(218, 169, 48, 0.65);
+
+    overflow: hidden;
+    z-index: 2;
+}
+
+.nexus-sidebar-copyright-text {
+    position: relative;
+    z-index: 2;
+
+    color: #FFD12A;
+
+    font-family: "Poppins", sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.6;
+
+    white-space: nowrap;
+    letter-spacing: 0.1px;
+
+    text-shadow:
+        0 0 5px rgba(255, 209, 42, 0.55),
+        0 0 12px rgba(255, 209, 42, 0.25);
+}
+
+.nexus-sidebar-copyright-glow {
+    position: absolute;
+    left: 15%;
+    right: 15%;
+    bottom: 4px;
+
+    height: 2px;
+
+    background: linear-gradient(
+        90deg,
+        transparent,
+        #D69B00,
+        #FFF0A0,
+        #D69B00,
+        transparent
+    );
+
+    box-shadow:
+        0 0 6px rgba(255, 209, 42, 0.8),
+        0 0 14px rgba(255, 209, 42, 0.35);
+
+    pointer-events: none;
+}
+
+/* Preserve independent navigation scrolling */
+
+.fi-sidebar-nav {
+    min-height: 0;
+    flex: 1 1 auto;
+}
+/* =========================================================
+   PURCHASE ORDER EDIT — APPROVAL HISTORY SPACING
+   ========================================================= */
+
+.po-edit-approval-history {
+    margin-top: -12px !important;
+}
+/* =========================================================
+   PURCHASE ORDER EDIT — FIX ITEMS GRID EMPTY SPACE
+   ========================================================= */
+
+.fi-page.fi-resource-purchase-order-resource-purchase-orders
+.fi-grid-col:has(.po-items-card) {
+    align-self: start !important;
+    height: auto !important;
+    min-height: 0 !important;
+}
+/* =========================================================
+   PURCHASE ORDER EDIT — APPROVAL HISTORY CARD SPACING
+   ========================================================= */
+
+.po-edit-approval-card {
+    margin-top: 16px !important;
 }

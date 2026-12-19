@@ -1,236 +1,234 @@
 <x-filament-widgets::widget>
-    <x-filament::section>
+    <div class="h-full overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
 
-        {{-- =====================================================
-             HEADER
-        ====================================================== --}}
+        {{-- HEADER --}}
 
-        <div class="flex items-center justify-between gap-4">
+        <div class="flex items-center justify-between gap-4 bg-gradient-to-r from-blue-700 via-blue-600 to-sky-500 px-5 py-5 sm:px-6">
 
-            <div>
+            <div class="flex min-w-0 items-center gap-3">
 
-                <h2
-                    class="text-base font-semibold text-gray-950 dark:text-white"
-                >
-                    My Pending Approvals
-                </h2>
+                <div class="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/20">
 
-                <p
-                    class="mt-1 text-sm text-gray-500 dark:text-gray-400"
-                >
-                    Documents currently waiting for your approval.
-                </p>
+                    <x-filament::icon
+                        icon="heroicon-o-clipboard-document-check"
+                        class="h-7 w-7 text-white"
+                    />
+
+                </div>
+
+                <div class="min-w-0">
+
+                    <h2 class="text-lg font-bold text-white sm:text-xl">
+                        My Pending Approvals
+                    </h2>
+
+                    <p class="mt-1 text-xs text-blue-100 sm:text-sm">
+                        Documents currently waiting for your approval.
+                    </p>
+
+                </div>
 
             </div>
 
-            <div
-                class="flex items-center gap-2"
-            >
-
-                <x-filament::badge
-                    :color="$pendingCount > 0 ? 'warning' : 'gray'"
-                >
-                    {{ $pendingCount }}
-                </x-filament::badge>
-
+            <div class="flex h-10 min-w-10 flex-shrink-0 items-center justify-center rounded-xl border border-white/30 bg-white/90 px-3 text-lg font-extrabold text-blue-700 shadow-sm">
+                {{ $pendingCount }}
             </div>
 
         </div>
 
 
-        {{-- =====================================================
-             CONTENT
-        ====================================================== --}}
+        {{-- CONTENT --}}
 
-        @if ($approvals->isEmpty())
+        <div class="p-4 sm:p-6">
 
-            {{-- =================================================
-                 EMPTY STATE
-            ================================================== --}}
+            @if ($approvals->isEmpty())
 
-            <div
-                class="mt-6 flex flex-col items-center justify-center rounded-xl border border-dashed border-gray-300 bg-gray-50 px-6 py-10 text-center dark:border-gray-700 dark:bg-gray-900/40"
-            >
+                {{-- EMPTY STATE --}}
 
-                <div
-                    class="flex h-12 w-12 items-center justify-center rounded-full bg-success-50 text-success-600 dark:bg-success-500/10 dark:text-success-400"
-                >
-                    <x-heroicon-o-check-circle
-                        class="h-7 w-7"
-                    />
+                <div class="flex min-h-[220px] flex-col items-center justify-center rounded-xl border border-dashed border-gray-300 bg-gray-50 px-6 py-10 text-center">
+
+                    <div class="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+
+                        <x-filament::icon
+                            icon="heroicon-o-check-circle"
+                            class="h-8 w-8"
+                        />
+
+                    </div>
+
+                    <h3 class="mt-4 text-sm font-bold text-gray-900">
+                        No Pending Approvals
+                    </h3>
+
+                    <p class="mt-1 max-w-md text-xs text-gray-500">
+                        You currently have no documents waiting for your approval.
+                    </p>
+
                 </div>
 
-                <h3
-                    class="mt-4 text-sm font-semibold text-gray-950 dark:text-white"
-                >
-                    No Pending Approvals
-                </h3>
+            @else
 
-                <p
-                    class="mt-1 max-w-md text-sm text-gray-500 dark:text-gray-400"
-                >
-                    You currently have no documents waiting for your approval.
-                </p>
+                {{-- APPROVAL LIST --}}
 
-            </div>
+                <div class="overflow-hidden rounded-xl border border-gray-200">
 
-        @else
+                    <div class="divide-y divide-gray-200">
 
-            {{-- =================================================
-                 APPROVAL LIST
-            ================================================== --}}
+                        @foreach ($approvals as $transaction)
 
-            <div
-                class="mt-6 overflow-hidden rounded-xl border border-gray-200 dark:border-gray-700"
-            >
+                            <div class="group flex flex-col gap-4 px-4 py-4 transition-colors duration-200 hover:bg-blue-50/50 sm:flex-row sm:items-center sm:justify-between sm:px-5">
 
-                <div
-                    class="divide-y divide-gray-200 dark:divide-gray-700"
-                >
+                                {{-- DOCUMENT INFORMATION --}}
 
-                    @foreach ($approvals as $transaction)
+                                <div class="flex min-w-0 items-center gap-3">
 
-                        <div
-                            class="group flex flex-col gap-4 px-5 py-4 transition hover:bg-gray-50 sm:flex-row sm:items-center sm:justify-between dark:hover:bg-gray-800/50"
-                        >
+                                    <div class="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 ring-1 ring-blue-100">
 
-                            {{-- =================================
-                                 DOCUMENT INFORMATION
-                            ================================== --}}
+                                        <x-filament::icon
+                                            icon="heroicon-o-document-text"
+                                            class="h-6 w-6"
+                                        />
 
-                            <div
-                                class="min-w-0"
-                            >
+                                    </div>
 
-                                <div
-                                    class="flex flex-wrap items-center gap-2"
-                                >
+                                    <div class="min-w-0 flex-1">
 
-                                    <span
-                                        class="text-sm font-semibold text-gray-950 dark:text-white"
-                                    >
-                                        {{ $transaction->document_no }}
-                                    </span>
+                                        <div class="flex flex-wrap items-center gap-2">
 
-                                    <x-filament::badge
+                                            <span class="break-words text-sm font-extrabold text-gray-900">
+                                                {{ $transaction->document_no }}
+                                            </span>
+
+                                            <x-filament::badge color="warning">
+                                                {{ $this->getCurrentLevel($transaction) }}
+                                            </x-filament::badge>
+
+                                            <x-filament::badge color="gray">
+                                                {{ $this->getCurrentRole($transaction) }}
+                                            </x-filament::badge>
+
+                                        </div>
+
+                                        <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-500">
+
+                                            <span class="font-medium text-gray-600">
+                                                {{ $transaction->document_type }}
+                                            </span>
+
+                                            @if ($transaction->submitted_at)
+
+                                                <span class="hidden text-gray-300 sm:inline">•</span>
+
+                                                <span>
+                                                    Submitted
+                                                    {{ \App\Support\Timezone\UserTimezone::format(
+                                                        $transaction->submitted_at,
+                                                        'd M Y H:i'
+                                                    ) }}
+                                                </span>
+
+                                            @endif
+
+                                        </div>
+
+                                    </div>
+
+                                </div>
+
+
+                                {{-- ACTION --}}
+
+                                <div class="flex flex-shrink-0 items-center sm:pl-3">
+
+                                    <x-filament::button
+                                        tag="a"
+                                        size="md"
                                         color="warning"
+                                        icon="heroicon-m-arrow-top-right-on-square"
+                                        :href="$this->getDocumentUrl($transaction)"
+                                        class="w-full sm:w-auto"
                                     >
-                                        {{ $this->getCurrentLevel($transaction) }}
-                                    </x-filament::badge>
-
-                                    <x-filament::badge
-                                        color="gray"
-                                    >
-                                        {{ $this->getCurrentRole($transaction) }}
-                                    </x-filament::badge>
-
-                                </div>
-
-                                <div
-                                    class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500 dark:text-gray-400"
-                                >
-
-                                    <span>
-                                        {{ $transaction->document_type }}
-                                    </span>
-
-                                    @if ($transaction->submitted_at)
-
-                                        <span>
-                                            Submitted
-                                            {{ \App\Support\Timezone\UserTimezone::format(
-                                                $transaction->submitted_at,
-                                                'd M Y H:i'
-                                            ) }}
-                                        </span>
-
-                                    @endif
+                                        View &amp; Approve
+                                    </x-filament::button>
 
                                 </div>
 
                             </div>
 
+                        @endforeach
 
-                            {{-- =================================
-                                 ACTION
-                            ================================== --}}
-
-                            <div
-                                class="flex shrink-0 items-center"
-                            >
-
-                                <x-filament::button
-                                    tag="a"
-                                    size="sm"
-                                    color="primary"
-                                    icon="heroicon-m-arrow-top-right-on-square"
-                                    :href="$this->getDocumentUrl(
-                                        $transaction
-                                    )"
-                                >
-                                    View & Approve
-                                </x-filament::button>
-
-                            </div>
-
-                        </div>
-
-                    @endforeach
+                    </div>
 
                 </div>
 
-            </div>
+            @endif
 
-        @endif
 
-        {{-- =====================================================
-             PAGINATION
-        ====================================================== --}}
-        <div class="mt-4 flex flex-col gap-3 border-t border-gray-200 pt-4 sm:flex-row sm:items-center sm:justify-between dark:border-gray-700">
+            {{-- PAGINATION --}}
 
-            <div class="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
-                <span>Show</span>
+            <div class="mt-5 flex flex-col gap-3 border-t border-gray-200 pt-4 sm:flex-row sm:items-center sm:justify-between">
 
-                <select
-                    wire:model.live="perPage"
-                    class="rounded-lg border-gray-300 bg-white py-1.5 pl-2 pr-8 text-xs shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
-                >
-                    <option value="5">5</option>
-                    <option value="10">10</option>
-                    <option value="20">20</option>
-                    <option value="50">50</option>
-                    <option value="all">All</option>
-                </select>
+                <div class="flex items-center gap-2 text-xs text-gray-500">
 
-                <span>records</span>
-            </div>
+                    <span>Show</span>
 
-            @if ($approvals instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator && $approvals->lastPage() > 1)
-                <div class="flex items-center gap-1">
-                    <button
-                        type="button"
-                        wire:click="$set('pendingPage', {{ max(1, $approvals->currentPage() - 1) }})"
-                        @disabled($approvals->onFirstPage())
-                        class="rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs font-medium text-gray-600 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
-                    >Previous</button>
+                    <select
+                        wire:model.live="perPage"
+                        class="rounded-lg border-gray-200 bg-white py-2 pl-3 pr-8 text-xs font-medium text-gray-700 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                    >
+                        <option value="5">5</option>
+                        <option value="10">10</option>
+                        <option value="20">20</option>
+                        <option value="50">50</option>
+                        <option value="all">All</option>
+                    </select>
 
-                    @for ($page = max(1, $approvals->currentPage() - 1); $page <= min($approvals->lastPage(), $approvals->currentPage() + 1); $page++)
+                    <span>records</span>
+
+                </div>
+
+
+                @if ($approvals instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator && $approvals->lastPage() > 1)
+
+                    <div class="flex items-center gap-1">
+
                         <button
                             type="button"
-                            wire:click="$set('pendingPage', {{ $page }})"
-                            class="rounded-lg border px-2.5 py-1.5 text-xs font-medium transition {{ $page === $approvals->currentPage() ? 'border-primary-500 bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-primary-400' : 'border-gray-200 text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800' }}"
-                        >{{ $page }}</button>
-                    @endfor
+                            wire:click="$set('pendingPage', {{ max(1, $approvals->currentPage() - 1) }})"
+                            @disabled($approvals->onFirstPage())
+                            class="rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-600 transition hover:border-blue-300 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                            Previous
+                        </button>
 
-                    <button
-                        type="button"
-                        wire:click="$set('pendingPage', {{ min($approvals->lastPage(), $approvals->currentPage() + 1) }})"
-                        @disabled($approvals->currentPage() >= $approvals->lastPage())
-                        class="rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs font-medium text-gray-600 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
-                    >Next</button>
-                </div>
-            @endif
+                        @for ($page = max(1, $approvals->currentPage() - 1); $page <= min($approvals->lastPage(), $approvals->currentPage() + 1); $page++)
+
+                            <button
+                                type="button"
+                                wire:click="$set('pendingPage', {{ $page }})"
+                                class="rounded-lg border px-3 py-2 text-xs font-bold transition {{ $page === $approvals->currentPage() ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-gray-200 text-gray-600 hover:bg-gray-50' }}"
+                            >
+                                {{ $page }}
+                            </button>
+
+                        @endfor
+
+                        <button
+                            type="button"
+                            wire:click="$set('pendingPage', {{ min($approvals->lastPage(), $approvals->currentPage() + 1) }})"
+                            @disabled($approvals->currentPage() >= $approvals->lastPage())
+                            class="rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-600 transition hover:border-blue-300 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                            Next
+                        </button>
+
+                    </div>
+
+                @endif
+
+            </div>
+
         </div>
 
-    </x-filament::section>
+    </div>
 </x-filament-widgets::widget>

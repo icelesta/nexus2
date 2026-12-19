@@ -121,25 +121,23 @@
 
                 </div>
 
-
                 {{-- ===================================================== --}}
                 {{-- FILTER GRID --}}
                 {{-- ===================================================== --}}
 
-                <div
-                    class="grid min-w-0 items-end gap-3
-                        {{
-                            $livewire instanceof \App\Filament\Resources\PurchaseOrderResource\Pages\ListPurchaseOrders
-                                ? 'grid-cols-[2.2fr_2.2fr_1.7fr_1.4fr_1.25fr_1.25fr_0.9fr]'
-                                : 'grid-cols-[2.5fr_2.5fr_1.7fr_1.5fr_1.5fr_0.9fr]'
-                        }}"
-                        {{
-                            $livewire instanceof \App\Filament\Resources\PurchaseOrderResource\Pages\ListPurchaseOrders
-                                ? 'grid-cols-[2.2fr_2.2fr_1.7fr_1.4fr_1.25fr_1.25fr_0.9fr]'
-                                : 'grid-cols-[2.5fr_2.5fr_1.7fr_1.5fr_1.5fr_0.9fr]'
-                        }}"
-                >
 
+
+                @php
+                    $isPurchaseOrderPage = $livewire instanceof
+                        \App\Filament\Resources\PurchaseOrderResource\Pages\ListPurchaseOrders;
+                @endphp
+
+                <div
+                    class="grid min-w-0 items-end gap-3 {{ $isPurchaseOrderPage ? '' : 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-6' }}"
+                    @if ($isPurchaseOrderPage)
+                        style="grid-template-columns: minmax(0,1.35fr) minmax(0,1.35fr) minmax(0,1.15fr) minmax(0,1fr) minmax(0,1.1fr) minmax(0,1.1fr) minmax(90px,0.75fr);"
+                    @endif
+                >
 
                     {{-- ================================================= --}}
                     {{-- BRANCH --}}

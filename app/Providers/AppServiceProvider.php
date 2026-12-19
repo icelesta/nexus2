@@ -282,11 +282,6 @@ class AppServiceProvider extends ServiceProvider
 
         FilamentView::registerRenderHook(
             TablesRenderHook::TOOLBAR_SEARCH_BEFORE,
-            fn () => view('filament.components.inventory-stock-toolbar-actions'),
-        );
-
-        FilamentView::registerRenderHook(
-            TablesRenderHook::TOOLBAR_SEARCH_BEFORE,
             fn () => view('filament.components.stock-movement-toolbar-actions'),
         );
 

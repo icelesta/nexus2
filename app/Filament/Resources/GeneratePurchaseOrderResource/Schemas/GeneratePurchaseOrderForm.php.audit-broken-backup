@@ -1,0 +1,307 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filament\Resources\GeneratePurchaseOrderResource\Schemas;
+
+use App\Models\AssignmentMaterialRequisition;
+use App\Models\ApprovalTransaction;
+use App\Services\Purchasing\GeneratePurchaseOrderEligibilityService;
+
+use Filament\Forms\Components\Placeholder;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
+use Illuminate\Support\HtmlString;
+
+class GeneratePurchaseOrderForm
+{
+    public static function configure(
+        Schema $schema
+    ): Schema {
+
+        return $schema
+            ->columns(1)
+
+            ->components([
+
+                /*
+                |--------------------------------------------------------------------------
+                | DOCUMENT INFORMATION
+                |--------------------------------------------------------------------------
+                */
+
+                Placeholder::make('purchase_order_generation')
+                    ->hiddenLabel()
+                    ->content(
+                        fn (
+                            ?AssignmentMaterialRequisition $record
+                        ): HtmlString =>
+                            self::renderPurchaseOrderGeneration($record)
+                    )
+                    ->columnSpanFull(),
+
+
+                /*
+                |--------------------------------------------------------------------------
+                | APPROVAL WORKFLOW
+                |--------------------------------------------------------------------------
+                */
+
+                Placeholder::make('approval_timeline')
+                    ->hiddenLabel()
+                    ->content(
+                        fn (
+                            ?AssignmentMaterialRequisition $record
+                        ): HtmlString =>
+                            self::renderApprovalTimeline($record)
+                    )
+                    ->columnSpanFull(),
+
+                /*
+                |--------------------------------------------------------------------------
+                | ASSIGNMENT ITEMS
+                |--------------------------------------------------------------------------
+                */
+
+                Section::make(
+                    'Assignment Items'
+                )
+                    ->description(
+                        'Read-only snapshot from the Assignment Material Requisition.'
+                    )
+                    ->schema([
+
+                        Placeholder::make(
+                            'assignment_items'
+                        )
+                            ->label('')
+                            ->content(
+                                fn (
+                                    ?AssignmentMaterialRequisition $record
+                                ): HtmlString =>
+                                    self::renderItems(
+                                        $record
+                                    )
+                            ),
+
+                    ]),
+
+
+                /*
+                |--------------------------------------------------------------------------
+    protected static function renderSupportingDocuments(
+        ?AssignmentMaterialRequisition $record
+    ): HtmlString {
+
+        if (! $record) {
+            return new HtmlString(
+                '<div class="text-sm text-gray-500">
+                    No assignment found.
+                </div>'
+            );
+        }
+
+        $documents = $record
+            ->documents()
+            ->with('uploader')
+            ->orderBy('id')
+            ->get();
+
+        if ($documents->isEmpty()) {
+            return new HtmlString(
+                '<div class="rounded-lg border border-dashed
+                    border-gray-300 px-4 py-6 text-center
+                    text-sm text-gray-500 dark:border-gray-700">
+                    No supporting documents uploaded.
+                </div>'
+            );
+        }
+
+        $rows = '';
+
+        foreach ($documents as $document) {
+
+            $fileName = $document->file_name
+                ?: basename($document->file_path);
+
+            $documentType = $document->document_type ?: '-';
+
+            $uploadedBy = $document->uploader?->name ?? '-';
+
+            $uploadedAt = $document->created_at
+                ? \App\Support\Timezone\UserTimezone::format(
+                    $document->created_at,
+                    'd M Y H:i:s'
+                )
+                : '-';
+
+            $storage = \Illuminate\Support\Facades\Storage::disk(
+                'public'
+            );
+
+            $exists = $storage->exists($document->file_path);
+
+            $url = $exists
+                ? $storage->url($document->file_path)
+                : null;
+
+            $viewAction = $url
+                ? '<a href="'.e($url).'"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="inline-flex items-center gap-1
+                            whitespace-nowrap text-primary-600
+                            hover:underline">
+                        <span>◎</span> Open
+                   </a>'
+                : '<span class="whitespace-nowrap text-gray-400">
+                        Unavailable
+                   </span>';
+
+            $downloadAction = $url
+                ? '<a href="'.e($url).'"
+                        download="'.e($fileName).'"
+                        class="inline-flex items-center gap-1
+                            whitespace-nowrap text-primary-600
+                            hover:underline">
+                        <span>↓</span> Download
+                   </a>'
+                : '<span class="whitespace-nowrap text-gray-400">
+                        Unavailable
+                   </span>';
+
+            $rows .= '
+                <tr class="border-b border-gray-100
+                    last:border-0 dark:border-gray-800">
+
+                    <td class="px-3 py-4 text-sm font-semibold
+                        text-gray-900 dark:text-white">
+                        '.e($fileName).'
+                    </td>
+
+                    <td class="whitespace-nowrap px-3 py-4">
+                        <span class="inline-flex rounded-md
+                            bg-warning-50 px-2 py-1 text-xs
+                            font-medium text-warning-700
+                            dark:bg-warning-400/10
+                            dark:text-warning-400">
+                            '.e($documentType).'
+                        </span>
+                    </td>
+
+                    <td class="whitespace-nowrap px-3 py-4
+                        text-sm text-gray-700 dark:text-gray-300">
+                        '.e($uploadedBy).'
+                    </td>
+
+                    <td class="whitespace-nowrap px-3 py-4
+                        text-sm text-gray-700 dark:text-gray-300">
+                        '.e($uploadedAt).'
+                    </td>
+
+                    <td class="whitespace-nowrap px-3 py-4
+                        text-sm">
+                        '.$viewAction.'
+                    </td>
+
+                    <td class="whitespace-nowrap px-3 py-4
+                        text-sm">
+                        '.$downloadAction.'
+                    </td>
+
+                </tr>
+            ';
+        }
+
+        return new HtmlString(
+            '
+            <div class="overflow-x-auto rounded-lg
+                border border-gray-200 dark:border-gray-700">
+
+                <table class="w-full min-w-[1050px]
+                    table-auto">
+
+                    <thead class="bg-gray-50 dark:bg-gray-800">
+                        <tr>
+
+                            <th class="px-3 py-3 text-left
+                                text-xs font-semibold uppercase
+                                tracking-wide text-gray-500">
+                                Document
+                            </th>
+
+                            <th class="px-3 py-3 text-left
+                                text-xs font-semibold uppercase
+                                tracking-wide text-gray-500">
+                                Type
+                            </th>
+
+                            <th class="px-3 py-3 text-left
+                                text-xs font-semibold uppercase
+                                tracking-wide text-gray-500">
+                                Uploaded By
+                            </th>
+
+                            <th class="px-3 py-3 text-left
+                                text-xs font-semibold uppercase
+                                tracking-wide text-gray-500">
+                                Uploaded At
+                            </th>
+
+                            <th class="px-3 py-3 text-left
+                                text-xs font-semibold uppercase
+                                tracking-wide text-gray-500">
+                                View
+                            </th>
+
+                            <th class="px-3 py-3 text-left
+                                text-xs font-semibold uppercase
+                                tracking-wide text-gray-500">
+                                Download
+                            </th>
+
+                        </tr>
+                    </thead>
+
+                    <tbody class="divide-y divide-gray-100
+                        dark:divide-gray-800">
+                        '.$rows.'
+                    </tbody>
+
+                </table>
+
+            </div>
+            '
+        );
+    }
+
+    protected static function renderInfoBox(
+        ?string $value
+    ): HtmlString {
+
+        return new HtmlString(
+            '<div style="
+                display:flex;
+                align-items:center;
+                min-height:42px;
+                width:100%;
+                min-width:0;
+                box-sizing:border-box;
+                padding:10px 12px;
+                border:1px solid #DCE3ED;
+                border-radius:7px;
+                background:#F7F9FC;
+                color:#263449;
+                font-size:12px;
+                font-weight:600;
+                line-height:1.5;
+                overflow-wrap:anywhere;
+            ">'
+            . e($value ?: '-')
+            . '</div>'
+        );
+    }
+
+
+}

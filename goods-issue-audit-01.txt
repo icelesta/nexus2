@@ -1,0 +1,2891 @@
+
+
+==================================================
+FILE: app/Models/StoreRequest.php
+==================================================
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+class StoreRequest extends Model
+{
+    use HasFactory;
+    use SoftDeletes;
+
+    protected $table = 'store_requests';
+
+    /*
+    |--------------------------------------------------------------------------
+    | Workflow Status
+    |--------------------------------------------------------------------------
+    */
+
+    public const STATUS_DRAFT = 'DRAFT';
+
+    public const STATUS_WAITING_APPROVAL = 'WAITING APPROVAL';
+
+    public const STATUS_APPROVED = 'APPROVED';
+
+    public const STATUS_PARTIALLY_ISSUED = 'PARTIALLY ISSUED';
+
+    public const STATUS_COMPLETED = 'COMPLETED';
+
+    public const STATUS_REJECTED = 'REJECTED';
+
+    public const STATUS_CANCELLED = 'CANCELLED';
+
+    /*
+    |--------------------------------------------------------------------------
+    | Priority
+    |--------------------------------------------------------------------------
+    */
+
+    public const PRIORITY_NORMAL = 'NORMAL';
+
+    public const PRIORITY_URGENT = 'URGENT';
+
+    /*
+    |--------------------------------------------------------------------------
+    | Mass Assignment
+    |--------------------------------------------------------------------------
+    */
+
+    protected $fillable = [
+        'uuid',
+        'sr_no',
+
+        'company_id',
+        'department_id',
+        'warehouse_id',
+
+        'sr_date',
+        'required_date',
+        'requester_id',
+
+        'priority',
+        'purpose',
+        'status',
+
+        'submitted_by',
+        'submitted_at',
+        'approved_at',
+
+        'cancelled_by',
+        'cancelled_at',
+        'cancellation_reason',
+
+        'created_by',
+        'updated_by',
+        'deleted_by',
+    ];
+
+    /*
+    |--------------------------------------------------------------------------
+    | Attribute Casting
+    |--------------------------------------------------------------------------
+    */
+
+    protected function casts(): array
+    {
+        return [
+            'company_id' => 'integer',
+            'department_id' => 'integer',
+            'warehouse_id' => 'integer',
+            'requester_id' => 'integer',
+
+            'submitted_by' => 'integer',
+            'submitted_at' => 'datetime',
+            'approved_at' => 'datetime',
+
+            'cancelled_by' => 'integer',
+            'cancelled_at' => 'datetime',
+
+            'created_by' => 'integer',
+            'updated_by' => 'integer',
+            'deleted_by' => 'integer',
+
+            'sr_date' => 'date',
+            'required_date' => 'date',
+
+            'created_at' => 'datetime',
+            'updated_at' => 'datetime',
+            'deleted_at' => 'datetime',
+        ];
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Relationships
+    |--------------------------------------------------------------------------
+    */
+
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(Company::class);
+    }
+
+    public function department(): BelongsTo
+    {
+        return $this->belongsTo(Department::class);
+    }
+
+    public function warehouse(): BelongsTo
+    {
+        return $this->belongsTo(Warehouse::class);
+    }
+
+    public function requester(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'requester_id');
+    }
+
+    public function submittedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'submitted_by');
+    }
+
+    public function cancelledBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'cancelled_by');
+    }
+
+    public function createdBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function updatedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'updated_by');
+    }
+
+    public function deletedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'deleted_by');
+    }
+
+    public function items(): HasMany
+    {
+        return $this->hasMany(
+            StoreRequestItem::class,
+            'store_request_id'
+        );
+    }
+
+    public function audits(): HasMany
+    {
+        return $this->hasMany(
+            StoreRequestAudit::class,
+            'store_request_id'
+        )->orderBy('created_at');
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Query Scopes
+    |--------------------------------------------------------------------------
+    */
+
+    public function scopeDraft(Builder $query): Builder
+    {
+        return $query->where('status', self::STATUS_DRAFT);
+    }
+
+    public function scopeWaitingApproval(Builder $query): Builder
+    {
+        return $query->where(
+            'status',
+            self::STATUS_WAITING_APPROVAL
+        );
+    }
+
+    public function scopeApproved(Builder $query): Builder
+    {
+        return $query->where('status', self::STATUS_APPROVED);
+    }
+
+    public function scopePartiallyIssued(Builder $query): Builder
+    {
+        return $query->where(
+            'status',
+            self::STATUS_PARTIALLY_ISSUED
+        );
+    }
+
+    public function scopeCompleted(Builder $query): Builder
+    {
+        return $query->where('status', self::STATUS_COMPLETED);
+    }
+
+    public function scopeRejected(Builder $query): Builder
+    {
+        return $query->where('status', self::STATUS_REJECTED);
+    }
+
+    public function scopeCancelled(Builder $query): Builder
+    {
+        return $query->where('status', self::STATUS_CANCELLED);
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Helper Methods
+    |--------------------------------------------------------------------------
+    */
+
+    public function isDraft(): bool
+    {
+        return $this->status === self::STATUS_DRAFT;
+    }
+
+    public function isWaitingApproval(): bool
+    {
+        return $this->status === self::STATUS_WAITING_APPROVAL;
+    }
+
+    public function isApproved(): bool
+    {
+        return $this->status === self::STATUS_APPROVED;
+    }
+
+    public function isPartiallyIssued(): bool
+    {
+        return $this->status === self::STATUS_PARTIALLY_ISSUED;
+    }
+
+    public function isCompleted(): bool
+    {
+        return $this->status === self::STATUS_COMPLETED;
+    }
+
+    public function isRejected(): bool
+    {
+        return $this->status === self::STATUS_REJECTED;
+    }
+
+    public function isCancelled(): bool
+    {
+        return $this->status === self::STATUS_CANCELLED;
+    }
+
+    /**
+     * Only DRAFT Store Requests may be edited.
+     */
+    public function canEdit(): bool
+    {
+        return $this->isDraft();
+    }
+
+    /**
+     * Only DRAFT Store Requests may be deleted.
+     */
+    public function canDelete(): bool
+    {
+        return $this->isDraft();
+    }
+
+    /**
+     * Determine whether any quantity has been issued.
+     */
+    public function hasIssuedQuantity(): bool
+    {
+        return $this->items()
+            ->where('issued_qty', '>', 0)
+            ->exists();
+    }
+
+    /**
+     * Determine whether the Store Request can be cancelled.
+     *
+     * Cancellation is permitted before any Goods Issue.
+     */
+    public function canCancel(): bool
+    {
+        return $this->status === self::STATUS_WAITING_APPROVAL
+            && ! $this->hasIssuedQuantity();
+    }
+}
+
+==================================================
+FILE: app/Models/StoreRequestItem.php
+==================================================
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
+
+class StoreRequestItem extends Model
+{
+    use SoftDeletes;
+
+    protected $table = 'store_request_items';
+
+    /*
+    |--------------------------------------------------------------------------
+    | Mass Assignment
+    |--------------------------------------------------------------------------
+    */
+
+    protected $fillable = [
+        'uuid',
+        'store_request_id',
+
+        'item_id',
+        'uom_id',
+
+        'request_qty',
+        'available_qty_snapshot',
+        'issued_qty',
+
+        'remarks',
+
+        'created_by',
+        'updated_by',
+        'deleted_by',
+    ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (self $item): void {
+            if (empty($item->uuid)) {
+                $item->uuid = (string) Str::uuid();
+            }
+        });
+    }    
+
+    /*
+    |--------------------------------------------------------------------------
+    | Attribute Casting
+    |--------------------------------------------------------------------------
+    */
+
+    protected function casts(): array
+    {
+        return [
+            'store_request_id' => 'integer',
+            'item_id' => 'integer',
+            'uom_id' => 'integer',
+
+            'request_qty' => 'decimal:4',
+            'available_qty_snapshot' => 'decimal:4',
+            'issued_qty' => 'decimal:4',
+
+            'created_by' => 'integer',
+            'updated_by' => 'integer',
+            'deleted_by' => 'integer',
+
+            'created_at' => 'datetime',
+            'updated_at' => 'datetime',
+            'deleted_at' => 'datetime',
+        ];
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Relationships
+    |--------------------------------------------------------------------------
+    */
+
+    public function storeRequest(): BelongsTo
+    {
+        return $this->belongsTo(
+            StoreRequest::class,
+            'store_request_id'
+        );
+    }
+
+    public function item(): BelongsTo
+    {
+        return $this->belongsTo(
+            Item::class,
+            'item_id'
+        );
+    }
+
+    public function uom(): BelongsTo
+    {
+        return $this->belongsTo(
+            Uom::class,
+            'uom_id'
+        );
+    }
+
+    public function createdBy(): BelongsTo
+    {
+        return $this->belongsTo(
+            User::class,
+            'created_by'
+        );
+    }
+
+    public function updatedBy(): BelongsTo
+    {
+        return $this->belongsTo(
+            User::class,
+            'updated_by'
+        );
+    }
+
+    public function deletedBy(): BelongsTo
+    {
+        return $this->belongsTo(
+            User::class,
+            'deleted_by'
+        );
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Query Scopes
+    |--------------------------------------------------------------------------
+    */
+
+    public function scopeForStoreRequest(
+        Builder $query,
+        int $storeRequestId
+    ): Builder {
+        return $query->where(
+            'store_request_id',
+            $storeRequestId
+        );
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Quantity Helpers
+    |--------------------------------------------------------------------------
+    */
+
+    public function getOutstandingQtyAttribute(): float
+    {
+        return round(
+            max(
+                0,
+                (float) $this->request_qty
+                    - (float) $this->issued_qty
+            ),
+            4
+        );
+    }
+
+    public function hasOutstandingQty(): bool
+    {
+        return $this->outstanding_qty > 0;
+    }
+
+    public function isFullyIssued(): bool
+    {
+        return $this->outstanding_qty <= 0;
+    }
+}
+
+==================================================
+FILE: app/Services/Inventory/StoreRequestService.php
+==================================================
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Inventory;
+
+use App\Models\StoreRequest;
+use App\Models\TransactionNumbering;
+use App\Models\Warehouse;
+use App\Services\Approval\ApprovalTransactionService;
+use App\Services\Numbering\NumberingService;
+use Illuminate\Database\DatabaseManager;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use RuntimeException;
+
+class StoreRequestService
+{
+    public function __construct(
+        protected StoreRequest $model,
+        protected NumberingService $numberingService,
+        protected StoreRequestItemService $itemService,
+        protected StoreRequestAuditService $auditService,
+        protected ApprovalTransactionService $approvalService,
+        protected StoreRequestReservationService $reservationService,
+        protected DatabaseManager $db,
+    ) {}
+
+    /**
+     * Create Store Request in DRAFT status.
+     */
+    public function create(array $data): StoreRequest
+    {
+        $user = Auth::user();
+
+        if (! $user) {
+            throw new RuntimeException(
+                'Authenticated user is required to create a Store Request.'
+            );
+        }
+
+        $this->validateCreate($data, $user);
+
+        return $this->db->transaction(function () use (
+            $data,
+            $user,
+        ): StoreRequest {
+            $userId = (int) $user->getKey();
+
+            $documentNumber = $this->numberingService->generate(
+                documentType: TransactionNumbering::DOC_STORE_REQUEST,
+                companyId: (int) $user->company_id,
+                businessUnitId: $user->business_unit_id
+                    ? (int) $user->business_unit_id
+                    : null,
+                branchId: $user->branch_id
+                    ? (int) $user->branch_id
+                    : null,
+                departmentId: $user->department_id
+                    ? (int) $user->department_id
+                    : null,
+            );
+
+            $storeRequest = $this->model->create([
+                'uuid' => (string) Str::uuid(),
+                'sr_no' => $documentNumber,
+
+                'company_id' => (int) $user->company_id,
+                'department_id' => (int) $user->department_id,
+                'warehouse_id' => (int) $data['warehouse_id'],
+
+                'sr_date' => today(),
+                'required_date' => $data['required_date'],
+                'requester_id' => $userId,
+
+                'priority' => $data['priority']
+                    ?? StoreRequest::PRIORITY_NORMAL,
+
+                'purpose' => $data['purpose'] ?? null,
+                'status' => StoreRequest::STATUS_DRAFT,
+
+                'created_by' => $userId,
+            ]);
+
+            foreach ($data['items'] as $itemData) {
+                $this->itemService->create(
+                    $storeRequest,
+                    $itemData,
+                );
+            }
+
+            $this->auditService->record(
+                storeRequest: $storeRequest,
+                eventType: 'CREATED',
+                newValue: [
+                    'sr_no' => $storeRequest->sr_no,
+                    'company_id' => $storeRequest->company_id,
+                    'department_id' => $storeRequest->department_id,
+                    'warehouse_id' => $storeRequest->warehouse_id,
+                    'required_date' => $storeRequest->required_date?->toDateString(),
+                    'priority' => $storeRequest->priority,
+                    'purpose' => $storeRequest->purpose,
+                ],
+            );
+
+            return $storeRequest->refresh()->load('items');
+        });
+    }
+
+    /**
+     * Update Store Request header and items while DRAFT.
+     *
+     * Header and item changes are committed atomically.
+     */
+    public function update(
+        int $id,
+        array $data,
+    ): StoreRequest {
+        return $this->db->transaction(function () use (
+            $id,
+            $data,
+        ): StoreRequest {
+            $storeRequest = $this->model
+                ->newQuery()
+                ->lockForUpdate()
+                ->findOrFail($id);
+
+            $this->validateDraft($storeRequest);
+
+            $user = Auth::user();
+
+            if (! $user) {
+                throw new RuntimeException(
+                    'Authenticated user is required to update a Store Request.'
+                );
+            }
+
+            if (
+                ! is_array($data['items'] ?? null)
+                || count($data['items']) === 0
+            ) {
+                throw ValidationException::withMessages([
+                    'items' => 'Store Request harus memiliki minimal satu item.',
+                ]);
+            }
+
+            $this->validateWarehouse(
+                (int) $data['warehouse_id'],
+                (int) $storeRequest->company_id,
+            );
+
+            $oldValue = [
+                'warehouse_id' => $storeRequest->warehouse_id,
+                'required_date' => $storeRequest->required_date?->toDateString(),
+                'priority' => $storeRequest->priority,
+                'purpose' => $storeRequest->purpose,
+            ];
+
+            $storeRequest->update([
+                'warehouse_id' => (int) $data['warehouse_id'],
+                'required_date' => $data['required_date'],
+                'priority' => $data['priority'],
+                'purpose' => $data['purpose'] ?? null,
+                'updated_by' => (int) $user->getKey(),
+            ]);
+
+            $storeRequest->refresh();
+
+            $this->auditService->record(
+                storeRequest: $storeRequest,
+                eventType: 'HEADER_UPDATED',
+                oldValue: $oldValue,
+                newValue: [
+                    'warehouse_id' => $storeRequest->warehouse_id,
+                    'required_date' => $storeRequest->required_date?->toDateString(),
+                    'priority' => $storeRequest->priority,
+                    'purpose' => $storeRequest->purpose,
+                ],
+            );
+
+            /*
+             * Synchronize SR Items through the dedicated service.
+             */
+            $existingItems = $storeRequest->items()
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            $submittedItemIds = [];
+
+            foreach ($data['items'] as $itemData) {
+                if (! is_array($itemData)) {
+                    throw ValidationException::withMessages([
+                        'items' => 'Format Store Request Item tidak valid.',
+                    ]);
+                }
+
+                $itemId = ! empty($itemData['id'])
+                    ? (int) $itemData['id']
+                    : null;
+
+                if ($itemId !== null) {
+                    if (
+                        isset($submittedItemIds[$itemId])
+                        || ! $existingItems->has($itemId)
+                    ) {
+                        throw ValidationException::withMessages([
+                            'items' => 'Store Request Item tidak valid atau terduplikasi.',
+                        ]);
+                    }
+
+                    $existingItem = $existingItems->get($itemId);
+
+                    $this->itemService->update(
+                        $existingItem,
+                        $itemData,
+                    );
+
+                    $submittedItemIds[$itemId] = true;
+
+                    continue;
+                }
+
+                $newItem = $this->itemService->create(
+                    $storeRequest,
+                    $itemData,
+                );
+
+                $submittedItemIds[(int) $newItem->id] = true;
+            }
+
+            /*
+             * Soft-delete items removed from the form.
+             */
+            foreach ($existingItems as $existingItem) {
+                if (! isset($submittedItemIds[$existingItem->id])) {
+                    $this->itemService->delete($existingItem);
+                }
+            }
+
+            return $storeRequest->refresh()->load('items');
+        });
+    }
+
+
+    /**
+     * Submit Store Request for approval.
+     */
+    public function submit(int $id): StoreRequest
+    {
+        return $this->db->transaction(function () use ($id): StoreRequest {
+            $storeRequest = $this->model
+                ->newQuery()
+                ->lockForUpdate()
+                ->findOrFail($id);
+
+            $this->validateDraft($storeRequest);
+
+            if (! $storeRequest->items()->exists()) {
+                throw ValidationException::withMessages([
+                    'items' => 'Store Request harus memiliki minimal satu item.',
+                ]);
+            }
+
+            $this->validateWarehouse(
+                (int) $storeRequest->warehouse_id,
+                (int) $storeRequest->company_id,
+            );
+
+            $approvalMaster = $this->approvalService
+                ->getActiveMaster('STORE_REQUEST');
+
+            $this->approvalService
+                ->validateApproverAvailabilityForDocument(
+                    $approvalMaster,
+                    'STORE_REQUEST',
+                );
+
+            $userId = Auth::id();
+
+            if ($userId === null) {
+                throw new RuntimeException(
+                    'Authenticated user is required to submit a Store Request.'
+                );
+            }
+
+            $storeRequest->update([
+                'status' => StoreRequest::STATUS_WAITING_APPROVAL,
+                'submitted_by' => $userId,
+                'submitted_at' => now(),
+                'updated_by' => $userId,
+            ]);
+
+            $this->approvalService->create(
+                documentType: 'STORE_REQUEST',
+                documentId: (int) $storeRequest->getKey(),
+                documentNo: $storeRequest->sr_no,
+                createdBy: $userId,
+            );
+
+            $this->auditService->record(
+                storeRequest: $storeRequest,
+                eventType: 'SUBMITTED',
+                newValue: [
+                    'status' => StoreRequest::STATUS_WAITING_APPROVAL,
+                    'submitted_by' => $userId,
+                    'submitted_at' => $storeRequest->submitted_at?->toDateTimeString(),
+                ],
+            );
+
+            return $storeRequest->refresh()->load('items');
+        });
+    }
+
+    /**
+     * Soft delete Store Request while DRAFT.
+     */
+    public function delete(int $id): void
+    {
+        $this->db->transaction(function () use ($id): void {
+            $storeRequest = $this->model
+                ->newQuery()
+                ->lockForUpdate()
+                ->findOrFail($id);
+
+            $this->validateDraft($storeRequest);
+
+            $userId = Auth::id();
+
+            if ($userId === null) {
+                throw new RuntimeException(
+                    'Authenticated user is required to delete a Store Request.'
+                );
+            }
+
+            $this->auditService->record(
+                storeRequest: $storeRequest,
+                eventType: 'DELETED',
+                oldValue: [
+                    'sr_no' => $storeRequest->sr_no,
+                    'status' => $storeRequest->status,
+                ],
+            );
+
+            $storeRequest->update([
+                'deleted_by' => $userId,
+            ]);
+
+            $storeRequest->delete();
+        });
+    }
+
+    /**
+     * Cancel Store Request before any Goods Issue.
+     *
+     * Cancellation, approval closure, reservation release,
+     * and audit must be committed atomically.
+     */
+    public function cancel(
+        int $id,
+        string $reason,
+    ): StoreRequest {
+        return $this->db->transaction(function () use (
+            $id,
+            $reason,
+        ): StoreRequest {
+            $storeRequest = $this->model
+                ->newQuery()
+                ->lockForUpdate()
+                ->findOrFail($id);
+
+            $user = Auth::user();
+
+            if (! $user) {
+                throw new RuntimeException(
+                    'Authenticated user is required to cancel a Store Request.'
+                );
+            }
+
+            \Illuminate\Support\Facades\Gate::authorize(
+                'cancel',
+                $storeRequest,
+            );
+
+            $reason = trim($reason);
+
+            if ($reason === '') {
+                throw ValidationException::withMessages([
+                    'cancellation_reason' => 'Alasan pembatalan wajib diisi.',
+                ]);
+            }
+
+            if (! $storeRequest->canCancel()) {
+                throw new RuntimeException(
+                    'Store Request cannot be cancelled in its current state.'
+                );
+            }
+
+            $oldStatus = $storeRequest->status;
+            $userId = (int) $user->getKey();
+
+            /*
+             * Close pending approval or release approved reservation.
+             */
+            if ($oldStatus === StoreRequest::STATUS_WAITING_APPROVAL) {
+                $this->approvalService->cancelStoreRequestApproval(
+                    (int) $storeRequest->getKey(),
+                    $userId,
+                    $reason,
+                );
+            } elseif ($oldStatus === StoreRequest::STATUS_APPROVED) {
+                $this->reservationService->release(
+                    (int) $storeRequest->getKey(),
+                    $userId,
+                    $reason,
+                );
+            } else {
+                throw new RuntimeException(
+                    'Unsupported Store Request cancellation status.'
+                );
+            }
+
+            $storeRequest->update([
+                'status' => StoreRequest::STATUS_CANCELLED,
+                'cancelled_by' => $userId,
+                'cancelled_at' => now(),
+                'cancellation_reason' => $reason,
+                'updated_by' => $userId,
+            ]);
+
+            $this->auditService->record(
+                storeRequest: $storeRequest,
+                eventType: 'CANCELLED',
+                oldValue: [
+                    'status' => $oldStatus,
+                ],
+                newValue: [
+                    'status' => StoreRequest::STATUS_CANCELLED,
+                    'cancelled_by' => $userId,
+                    'cancelled_at' => $storeRequest->cancelled_at?->toDateTimeString(),
+                    'cancellation_reason' => $reason,
+                ],
+                reason: $reason,
+                metadata: [
+                    'previous_status' => $oldStatus,
+                ],
+            );
+
+            return $storeRequest->fresh([
+                'items',
+                'warehouse',
+                'requester',
+                'audits',
+            ]);
+        });
+    }    
+
+    /**
+     * Validate initial Store Request data.
+     */
+    protected function validateCreate(
+        array $data,
+        object $user,
+    ): void {
+        if (
+            empty($user->company_id)
+            || empty($user->department_id)
+        ) {
+            throw new RuntimeException(
+                'User must have Company and Department assigned before creating a Store Request.'
+            );
+        }
+
+        if (
+            empty($data['required_date'])
+            || ! is_array($data['items'] ?? null)
+            || count($data['items']) === 0
+        ) {
+            throw ValidationException::withMessages([
+                'items' => 'Required Date dan minimal satu item wajib diisi.',
+            ]);
+        }
+
+        $this->validateWarehouse(
+            (int) ($data['warehouse_id'] ?? 0),
+            (int) $user->company_id,
+        );
+
+        if (! in_array(
+            $data['priority'] ?? StoreRequest::PRIORITY_NORMAL,
+            [
+                StoreRequest::PRIORITY_NORMAL,
+                StoreRequest::PRIORITY_URGENT,
+            ],
+            true,
+        )) {
+            throw ValidationException::withMessages([
+                'priority' => 'Priority tidak valid.',
+            ]);
+        }
+    }
+
+    /**
+     * Validate selected Warehouse.
+     */
+    protected function validateWarehouse(
+        int $warehouseId,
+        int $companyId,
+    ): void {
+        $valid = Warehouse::query()
+            ->active()
+            ->whereKey($warehouseId)
+            ->where('company_id', $companyId)
+            ->exists();
+
+        if (! $valid) {
+            throw ValidationException::withMessages([
+                'warehouse_id' => 'Warehouse tidak aktif atau bukan milik Company pengguna.',
+            ]);
+        }
+    }
+
+    /**
+     * Validate DRAFT status and document ownership.
+     */
+    protected function validateDraft(
+        StoreRequest $storeRequest,
+    ): void {
+        if (! $storeRequest->canEdit()) {
+            throw new RuntimeException(
+                'Store Request hanya dapat diubah ketika berstatus DRAFT.'
+            );
+        }
+
+        $userId = Auth::id();
+
+        if (
+            $userId === null
+            || (int) $storeRequest->created_by !== (int) $userId
+        ) {
+            throw new RuntimeException(
+                'Hanya pembuat Store Request yang dapat mengubah atau menghapus dokumen ini.'
+            );
+        }
+    }
+}
+
+==================================================
+FILE: app/Services/Inventory/StoreRequestReservationService.php
+==================================================
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Inventory;
+
+use App\Models\ItemStock;
+use App\Models\StoreRequest;
+use App\Models\StoreRequestAudit;
+use Illuminate\Support\Facades\DB;
+use RuntimeException;
+
+class StoreRequestReservationService
+{
+    /**
+     * Reserve stock after the final Store Request approval.
+     *
+     * This method must run inside the approval transaction.
+     */
+    public function reserve(
+        int $storeRequestId,
+        int $approverId
+    ): StoreRequest {
+
+        return DB::transaction(function () use (
+            $storeRequestId,
+            $approverId
+        ): StoreRequest {
+
+            $storeRequest = StoreRequest::query()
+                ->lockForUpdate()
+                ->find($storeRequestId);
+
+            if (! $storeRequest) {
+                throw new RuntimeException(
+                    "Store Request [{$storeRequestId}] not found."
+                );
+            }
+
+            if (
+                $storeRequest->status
+                !== StoreRequest::STATUS_WAITING_APPROVAL
+            ) {
+                throw new RuntimeException(
+                    "Store Request [{$storeRequest->sr_no}] "
+                    . 'is not waiting for final approval.'
+                );
+            }
+
+            $items = $storeRequest->items()
+                ->orderBy('item_id')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            if ($items->isEmpty()) {
+                throw new RuntimeException(
+                    "Store Request [{$storeRequest->sr_no}] has no items."
+                );
+            }
+
+            if ($items->isEmpty()) {
+                throw new RuntimeException(
+                    "Store Request [{$storeRequest->sr_no}] has no items."
+                );
+            }
+
+            /*
+             * Defensive duplicate item validation.
+             */
+            $itemIds = $items->pluck('item_id');
+
+            if ($itemIds->count() !== $itemIds->unique()->count()) {
+                throw new RuntimeException(
+                    "Store Request [{$storeRequest->sr_no}] "
+                    . 'contains duplicate items and cannot be reserved.'
+                );
+            }
+
+            /*
+             * Lock stock rows in a consistent order.
+             */
+            $itemIds = $items
+                ->pluck('item_id')
+                ->unique()
+                ->sort()
+                ->values();
+
+            /*
+             * Lock stock rows in a consistent order.
+             */
+            $itemIds = $items
+                ->pluck('item_id')
+                ->unique()
+                ->sort()
+                ->values();
+
+            $stocks = ItemStock::query()
+                ->where(
+                    'warehouse_id',
+                    $storeRequest->warehouse_id
+                )
+                ->whereIn('item_id', $itemIds)
+                ->orderBy('item_id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('item_id');
+
+            /*
+             * Validate every requested item before changing any balance.
+             */
+            foreach ($items as $item) {
+
+                $stock = $stocks->get(
+                    $item->item_id
+                );
+
+                $available = $stock
+                    ? (float) $stock->qty_available
+                    : 0.0;
+
+                $requested = (float) $item->request_qty;
+
+                if ($requested <= 0) {
+                    throw new RuntimeException(
+                        "Invalid request quantity for item ID "
+                        . "{$item->item_id}."
+                    );
+                }
+
+                if ($available + 0.0000001 < $requested) {
+                    throw new RuntimeException(
+                        "Insufficient stock for item "
+                        . "[{$item->item_id}] in warehouse "
+                        . "[{$storeRequest->warehouse_id}]. "
+                        . "Requested: {$requested}; "
+                        . "Available: {$available}."
+                    );
+                }
+            }
+
+            /*
+             * All items passed validation.
+             * Apply reservation atomically.
+             */
+            foreach ($items as $item) {
+
+                /** @var ItemStock $stock */
+                $stock = $stocks->get(
+                    $item->item_id
+                );
+
+                $oldReserved = (float) $stock->qty_reserved;
+                $oldAvailable = (float) $stock->qty_available;
+
+                $requestQty = (float) $item->request_qty;
+
+                $newReserved = round(
+                    $oldReserved + $requestQty,
+                    4
+                );
+
+                $newAvailable = round(
+                    (float) $stock->qty_on_hand - $newReserved,
+                    4
+                );
+
+                if ($newAvailable < 0) {
+                    throw new RuntimeException(
+                        "Stock reservation would create a negative "
+                        . "available balance for item [{$item->item_id}]."
+                    );
+                }
+
+                $stock->update([
+                    'qty_reserved' => $newReserved,
+                    'qty_available' => $newAvailable,
+                ]);
+
+                StoreRequestAudit::create([
+                    'store_request_id' => $storeRequest->id,
+                    'store_request_item_id' => $item->id,
+                    'event_type' => 'STOCK_RESERVED',
+                    'field_name' => 'qty_reserved',
+                    'old_value' => json_encode([
+                        'qty_reserved' => $oldReserved,
+                        'qty_available' => $oldAvailable,
+                    ], JSON_THROW_ON_ERROR),
+                    'new_value' => json_encode([
+                        'qty_reserved' => $newReserved,
+                        'qty_available' => $newAvailable,
+                        'reserved_qty' => $requestQty,
+                    ], JSON_THROW_ON_ERROR),
+                    'reason' => 'Final Store Request approval.',
+                    'metadata' => [
+                        'warehouse_id' => $storeRequest->warehouse_id,
+                        'item_id' => $item->item_id,
+                        'approver_id' => $approverId,
+                    ],
+                    'user_id' => $approverId,
+                ]);
+            }
+
+            $storeRequest->update([
+                'status' => StoreRequest::STATUS_APPROVED,
+                'approved_at' => now(),
+                'updated_by' => $approverId,
+            ]);
+
+            return $storeRequest->fresh([
+                'items',
+                'warehouse',
+                'requester',
+            ]);
+        });
+    }
+
+    /**
+     * Release reserved stock when an approved Store Request is cancelled.
+     *
+     * Must run inside the Store Request cancellation transaction.
+     */
+    public function release(
+        int $storeRequestId,
+        int $actorId,
+        string $reason
+    ): StoreRequest {
+
+        return DB::transaction(function () use (
+            $storeRequestId,
+            $actorId,
+            $reason
+        ): StoreRequest {
+
+            $storeRequest = StoreRequest::query()
+                ->lockForUpdate()
+                ->findOrFail($storeRequestId);
+
+            if ($storeRequest->status !== StoreRequest::STATUS_APPROVED) {
+                throw new RuntimeException(
+                    'Only an APPROVED Store Request can release its reservation.'
+                );
+            }
+
+            $items = $storeRequest->items()
+                ->orderBy('item_id')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            if ($items->isEmpty()) {
+                throw new RuntimeException(
+                    'Store Request has no items to release.'
+                );
+            }
+
+            foreach ($items as $item) {
+                if ((float) $item->issued_qty > 0) {
+                    throw new RuntimeException(
+                        'Store Request cannot be cancelled because goods have already been issued.'
+                    );
+                }
+            }
+
+            $itemIds = $items
+                ->pluck('item_id')
+                ->unique()
+                ->sort()
+                ->values();
+
+            $stocks = ItemStock::query()
+                ->where('warehouse_id', $storeRequest->warehouse_id)
+                ->whereIn('item_id', $itemIds)
+                ->orderBy('item_id')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('item_id');
+
+            /*
+             * Validate all reservation balances before changing any stock.
+             */
+            foreach ($items as $item) {
+                $stock = $stocks->get($item->item_id);
+
+                if (! $stock) {
+                    throw new RuntimeException(
+                        "Stock balance not found for item [{$item->item_id}]."
+                    );
+                }
+
+                $reservedQty = round((float) $stock->qty_reserved, 4);
+                $requestQty = round((float) $item->request_qty, 4);
+
+                if ($reservedQty + 0.0000001 < $requestQty) {
+                    throw new RuntimeException(
+                        "Reserved stock is insufficient to release item [{$item->item_id}]."
+                    );
+                }
+            }
+
+            /*
+             * Release all reservations atomically.
+             */
+            foreach ($items as $item) {
+                /** @var ItemStock $stock */
+                $stock = $stocks->get($item->item_id);
+
+                $oldReserved = round((float) $stock->qty_reserved, 4);
+                $oldAvailable = round((float) $stock->qty_available, 4);
+
+                $requestQty = round((float) $item->request_qty, 4);
+
+                $newReserved = round($oldReserved - $requestQty, 4);
+                $newAvailable = round(
+                    (float) $stock->qty_on_hand - $newReserved,
+                    4
+                );
+
+                if ($newReserved < 0 || $newAvailable < 0) {
+                    throw new RuntimeException(
+                        "Invalid stock balance while releasing item [{$item->item_id}]."
+                    );
+                }
+
+                $stock->update([
+                    'qty_reserved' => $newReserved,
+                    'qty_available' => $newAvailable,
+                ]);
+
+                StoreRequestAudit::create([
+                    'store_request_id' => $storeRequest->id,
+                    'store_request_item_id' => $item->id,
+                    'event_type' => 'STOCK_RESERVATION_RELEASED',
+                    'field_name' => 'qty_reserved',
+                    'old_value' => json_encode([
+                        'qty_reserved' => $oldReserved,
+                        'qty_available' => $oldAvailable,
+                    ], JSON_THROW_ON_ERROR),
+                    'new_value' => json_encode([
+                        'qty_reserved' => $newReserved,
+                        'qty_available' => $newAvailable,
+                        'released_qty' => $requestQty,
+                    ], JSON_THROW_ON_ERROR),
+                    'reason' => $reason,
+                    'metadata' => [
+                        'warehouse_id' => $storeRequest->warehouse_id,
+                        'item_id' => $item->item_id,
+                        'actor_id' => $actorId,
+                    ],
+                    'user_id' => $actorId,
+                ]);
+            }
+
+            return $storeRequest->fresh([
+                'items',
+                'warehouse',
+                'requester',
+            ]);
+        });
+    }
+    
+}
+
+==================================================
+FILE: app/Services/Inventory/StoreRequestItemService.php
+==================================================
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Inventory;
+
+use App\Models\Item;
+use App\Models\ItemStock;
+use App\Models\StoreRequest;
+use App\Models\StoreRequestItem;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
+use RuntimeException;
+
+class StoreRequestItemService
+{
+    public function __construct(
+        protected StoreRequestAuditService $auditService,
+    ) {}
+
+    /**
+     * Build item defaults from Item Master.
+     *
+     * @return array<string, mixed>
+     */
+    public function buildDefaults(
+        Item $item,
+        StoreRequest $storeRequest,
+    ): array {
+        $this->validateActiveInventoryItem($item);
+
+        return [
+            'item_id' => $item->id,
+            'item_code' => $item->item_code,
+            'item_name' => $item->item_name,
+            'uom_id' => $item->base_uom_id,
+            'available_stock' => $this->getAvailableStock(
+                (int) $item->id,
+                (int) $storeRequest->warehouse_id,
+            ),
+            'request_qty' => 0,
+            'remarks' => null,
+        ];
+    }
+
+    /**
+     * Get active inventory items for the selected warehouse.
+     *
+     * Items with zero stock remain visible.
+     *
+     * @return Collection<int, Item>
+     */
+    public function getAvailableItems(
+        StoreRequest $storeRequest,
+    ): Collection {
+        $this->validateWarehouse($storeRequest);
+
+        return Item::query()
+            ->inventory()
+            ->where('is_active', true)
+            ->with('baseUom')
+            ->orderBy('item_code')
+            ->get();
+    }
+
+    /**
+     * Get available stock for one item and warehouse.
+     */
+    public function getAvailableStock(
+        int $itemId,
+        int $warehouseId,
+    ): float {
+        $stock = ItemStock::query()
+            ->item($itemId)
+            ->warehouse($warehouseId)
+            ->first();
+
+        return (float) ($stock?->qty_available ?? 0);
+    }
+
+    /**
+     * Create an SR item.
+     *
+     * Only DRAFT SR can receive new items.
+     *
+     * @param array<string, mixed> $data
+     */
+    public function create(
+        StoreRequest $storeRequest,
+        array $data,
+    ): StoreRequestItem {
+        return DB::transaction(function () use (
+            $storeRequest,
+            $data,
+        ): StoreRequestItem {
+            $lockedRequest = StoreRequest::query()
+                ->lockForUpdate()
+                ->findOrFail($storeRequest->id);
+
+            $this->validateDraft($lockedRequest);
+
+            $payload = $this->prepare(
+                $lockedRequest,
+                $data,
+            );
+
+            $item = $lockedRequest->items()->create([
+                'item_id' => $payload['item_id'],
+                'uom_id' => $payload['uom_id'],
+                'request_qty' => $payload['request_qty'],
+                'available_qty_snapshot' => $payload['available_qty'],
+                'issued_qty' => 0,
+                'remarks' => $payload['remarks'],
+                'created_by' => auth()->id(),
+            ]);
+
+            $this->auditService->record(
+                storeRequest: $lockedRequest,
+                eventType: 'ITEM_CREATED',
+                item: $item,
+                newValue: $this->itemSnapshot($item),
+            );
+
+            return $item->refresh();
+        });
+    }
+
+    /**
+     * Update an existing SR item.
+     *
+     * @param array<string, mixed> $data
+     */
+    public function update(
+        StoreRequestItem $item,
+        array $data,
+    ): StoreRequestItem {
+        return DB::transaction(function () use (
+            $item,
+            $data,
+        ): StoreRequestItem {
+            $lockedItem = StoreRequestItem::query()
+                ->lockForUpdate()
+                ->findOrFail($item->id);
+
+            $lockedRequest = StoreRequest::query()
+                ->lockForUpdate()
+                ->findOrFail($lockedItem->store_request_id);
+
+            $this->validateDraft($lockedRequest);
+
+            $oldValue = $this->itemSnapshot($lockedItem);
+
+            $payload = $this->prepare(
+                $lockedRequest,
+                $data,
+                (int) $lockedItem->id,
+            );
+
+            $lockedItem->update([
+                'item_id' => $payload['item_id'],
+                'uom_id' => $payload['uom_id'],
+                'request_qty' => $payload['request_qty'],
+                'available_qty_snapshot' => $payload['available_qty'],
+                'remarks' => $payload['remarks'],
+                'updated_by' => auth()->id(),
+            ]);
+
+            $lockedItem->refresh();
+
+            $this->auditService->record(
+                storeRequest: $lockedRequest,
+                eventType: 'ITEM_UPDATED',
+                item: $lockedItem,
+                oldValue: $oldValue,
+                newValue: $this->itemSnapshot($lockedItem),
+            );
+
+            return $lockedItem;
+        });
+    }
+
+    /**
+     * Reduce Request Qty by the authorized Department Head
+     * before Level 1 approval is completed.
+     *
+     * Only request_qty and updated_by may be changed.
+     */
+    public function reduceRequestQtyByDepartmentHead(
+        StoreRequestItem $item,
+        string|int|float $newQty,
+    ): StoreRequestItem {
+        return DB::transaction(function () use (
+            $item,
+            $newQty,
+        ): StoreRequestItem {
+            // Validate quantity input.
+            Validator::make(
+                ['request_qty' => $newQty],
+                [
+                    'request_qty' => [
+                        'required',
+                        'numeric',
+                        'gt:0',
+                        'decimal:0,4',
+                    ],
+                ],
+            )->validate();
+
+            $user = auth()->user();
+
+            if (! $user instanceof \App\Models\User) {
+                throw new RuntimeException(
+                    'Authenticated user is required.'
+                );
+            }
+
+            // Lock SR first to synchronize with approval processing.
+            $lockedRequest = StoreRequest::query()
+                ->lockForUpdate()
+                ->findOrFail($item->store_request_id);
+
+            if (
+                $lockedRequest->status !== StoreRequest::STATUS_WAITING_APPROVAL
+            ) {
+                throw new RuntimeException(
+                    'Request Qty can only be reduced before Level 1 approval.'
+                );
+            }
+
+            // Verify the acting user is an active Dept Head
+            // in the same company and department as this SR.
+            $isDepartmentHead = $user->roles()
+                ->where('roles.name', 'Dept Head')
+                ->where('roles.guard_name', 'web')
+                ->where('roles.is_active', true)
+                ->exists();
+
+            if (
+                ! $user->is_active
+                || ! $isDepartmentHead
+                || (int) $user->company_id !== (int) $lockedRequest->company_id
+                || (int) $user->department_id !== (int) $lockedRequest->department_id
+            ) {
+                throw new RuntimeException(
+                    'Only the authorized Department Head of this department may reduce Request Qty.'
+                );
+            }
+
+            // Lock the current Store Request approval transaction.
+            $transaction = \App\Models\ApprovalTransaction::query()
+                ->where('document_type', 'STORE_REQUEST')
+                ->where('document_id', $lockedRequest->getKey())
+                ->latest('id')
+                ->lockForUpdate()
+                ->first();
+
+            if (
+                ! $transaction
+                || $transaction->status !== 'PENDING'
+                || (int) $transaction->current_level !== 1
+            ) {
+                throw new RuntimeException(
+                    'Level 1 approval is no longer available for quantity adjustment.'
+                );
+            }
+
+            // Lock and verify Level 1 approval step.
+            $step = $transaction->steps()
+                ->where('approval_level', 1)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $step || $step->status !== 'PENDING') {
+                throw new RuntimeException(
+                    'Level 1 approval has already been processed.'
+                );
+            }
+
+            // Reuse the existing approval authorization rules,
+            // including explicit assigned-approver validation.
+            $approvalService = app(
+                \App\Services\Approval\ApprovalTransactionService::class
+            );
+
+            if (! $approvalService->canApprove($transaction, $user)) {
+                throw new RuntimeException(
+                    'You are not authorized to adjust this Store Request.'
+                );
+            }
+
+            // Lock the SR item after the SR and approval records.
+            $lockedItem = StoreRequestItem::query()
+                ->lockForUpdate()
+                ->findOrFail($item->getKey());
+
+            if (
+                (int) $lockedItem->store_request_id
+                !== (int) $lockedRequest->getKey()
+            ) {
+                throw new RuntimeException(
+                    'Store Request item does not belong to this document.'
+                );
+            }
+
+            $oldQty = (float) $lockedItem->request_qty;
+            $newQtyValue = (float) $newQty;
+
+            if ($newQtyValue >= $oldQty) {
+                throw ValidationException::withMessages([
+                    'request_qty' => 'New Request Qty must be lower than the original quantity.',
+                ]);
+            }
+
+            $oldValue = [
+                'request_qty' => $lockedItem->request_qty,
+            ];
+
+            // Only these two database fields are updated.
+            $lockedItem->update([
+                'request_qty' => $newQtyValue,
+                'updated_by' => $user->getKey(),
+            ]);
+
+            $lockedItem->refresh();
+
+            $this->auditService->record(
+                storeRequest: $lockedRequest,
+                eventType: 'REQUEST_QTY_REDUCED',
+                item: $lockedItem,
+                oldValue: $oldValue,
+                newValue: [
+                    'request_qty' => $lockedItem->request_qty,
+                ],
+                fieldName: 'request_qty',
+                metadata: [
+                    'adjusted_by_role' => 'Dept Head',
+                    'approval_level' => 1,
+                ],
+            );
+
+            return $lockedItem;
+        });
+    }
+
+    /**
+     * Soft delete an SR item.
+     */
+    public function delete(
+        StoreRequestItem $item,
+    ): void {
+        DB::transaction(function () use ($item): void {
+            $lockedItem = StoreRequestItem::query()
+                ->lockForUpdate()
+                ->findOrFail($item->id);
+
+            $lockedRequest = StoreRequest::query()
+                ->lockForUpdate()
+                ->findOrFail($lockedItem->store_request_id);
+
+            $this->validateDraft($lockedRequest);
+
+            $oldValue = $this->itemSnapshot($lockedItem);
+
+            $lockedItem->update([
+                'deleted_by' => auth()->id(),
+            ]);
+
+            $lockedItem->delete();
+
+            $this->auditService->record(
+                storeRequest: $lockedRequest,
+                eventType: 'ITEM_DELETED',
+                item: $lockedItem,
+                oldValue: $oldValue,
+            );
+        });
+    }
+
+    /**
+     * Remove all items from a DRAFT SR.
+     */
+    public function clearItems(
+        StoreRequest $storeRequest,
+    ): void {
+        DB::transaction(function () use ($storeRequest): void {
+            $lockedRequest = StoreRequest::query()
+                ->lockForUpdate()
+                ->findOrFail($storeRequest->id);
+
+            $this->validateDraft($lockedRequest);
+
+            $items = $lockedRequest->items()
+                ->lockForUpdate()
+                ->get();
+
+            foreach ($items as $item) {
+                $oldValue = $this->itemSnapshot($item);
+
+                $item->update([
+                    'deleted_by' => auth()->id(),
+                ]);
+
+                $item->delete();
+
+                $this->auditService->record(
+                    storeRequest: $lockedRequest,
+                    eventType: 'ITEM_DELETED',
+                    item: $item,
+                    oldValue: $oldValue,
+                );
+            }
+        });
+    }
+
+    /**
+     * Prepare and validate item payload.
+     *
+     * @param array<string, mixed> $data
+     * @return array<string, mixed>
+     */
+    protected function prepare(
+        StoreRequest $storeRequest,
+        array $data,
+        ?int $ignoreItemId = null,
+    ): array {
+        Validator::make($data, [
+            'item_id' => [
+                'required',
+                'integer',
+                'exists:items,id',
+            ],
+            'request_qty' => [
+                'required',
+                'numeric',
+                'gt:0',
+                'decimal:0,4',
+            ],
+            'remarks' => [
+                'nullable',
+                'string',
+            ],
+        ])->validate();
+
+        $item = Item::query()
+            ->findOrFail((int) $data['item_id']);
+
+        $this->validateActiveInventoryItem($item);
+
+        $duplicate = $storeRequest->items()
+            ->where('item_id', $item->id)
+            ->when(
+                $ignoreItemId !== null,
+                fn ($query) => $query->where(
+                    'id',
+                    '!=',
+                    $ignoreItemId,
+                ),
+            )
+            ->exists();
+
+        if ($duplicate) {
+            throw ValidationException::withMessages([
+                'item_id' => 'Item tersebut sudah ada dalam Store Request ini.',
+            ]);
+        }
+
+        $this->validateWarehouse($storeRequest);
+
+        $availableStock = $this->getAvailableStock(
+            (int) $item->id,
+            (int) $storeRequest->warehouse_id,
+        );
+
+        $requestQty = (float) $data['request_qty'];
+
+        if ($requestQty > $availableStock) {
+            throw ValidationException::withMessages([
+                'request_qty' => sprintf(
+                    'Request Qty %.4f melebihi Available Stock %.4f.',
+                    $requestQty,
+                    $availableStock,
+                ),
+            ]);
+        }
+
+        if (empty($item->base_uom_id)) {
+            throw new RuntimeException(
+                "Item {$item->item_code} belum memiliki Base UOM."
+            );
+        }
+
+        return [
+            'item_id' => (int) $item->id,
+            'uom_id' => (int) $item->base_uom_id,
+            'request_qty' => $requestQty,
+            'available_qty' => $availableStock,
+            'remarks' => $data['remarks'] ?? null,
+        ];
+    }
+
+    /**
+     * Validate active inventory item.
+     */
+    protected function validateActiveInventoryItem(
+        Item $item,
+    ): void {
+        if (! $item->is_active || ! $item->is_inventory) {
+            throw ValidationException::withMessages([
+                'item_id' => 'Item harus aktif dan merupakan Inventory Item.',
+            ]);
+        }
+    }
+
+    /**
+     * Validate selected warehouse.
+     */
+    protected function validateWarehouse(
+        StoreRequest $storeRequest,
+    ): void {
+        $warehouse = $storeRequest->warehouse;
+
+        if (
+            ! $warehouse
+            || ! $warehouse->is_active
+            || (int) $warehouse->company_id !== (int) $storeRequest->company_id
+        ) {
+            throw ValidationException::withMessages([
+                'warehouse_id' => 'Warehouse tidak aktif atau bukan milik Company Store Request.',
+            ]);
+        }
+    }
+
+    /**
+     * Validate DRAFT status and document ownership.
+     */
+    protected function validateDraft(
+        StoreRequest $storeRequest,
+    ): void {
+        if (! $storeRequest->canEdit()) {
+            throw new RuntimeException(
+                'Store Request hanya dapat diubah ketika berstatus DRAFT.'
+            );
+        }
+
+        $userId = auth()->id();
+
+        if (
+            $userId === null
+            || (int) $storeRequest->created_by !== (int) $userId
+        ) {
+            throw new RuntimeException(
+                'Hanya pembuat Store Request yang dapat mengubah item dokumen ini.'
+            );
+        }
+    }
+
+    /**
+     * Build audit snapshot.
+     *
+     * @return array<string, mixed>
+     */
+    protected function itemSnapshot(
+        StoreRequestItem $item,
+    ): array {
+        return [
+            'item_id' => $item->item_id,
+            'uom_id' => $item->uom_id,
+            'request_qty' => $item->request_qty,
+            'available_qty_snapshot' => $item->available_qty_snapshot,
+            'issued_qty' => $item->issued_qty,
+            'remarks' => $item->remarks,
+        ];
+    }
+}
+
+==================================================
+FILE: app/Filament/Resources/StoreRequests/StoreRequestResource.php
+==================================================
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filament\Resources\StoreRequests;
+
+use App\Filament\Resources\StoreRequests\Pages\CreateStoreRequest;
+use App\Filament\Resources\StoreRequests\Pages\EditStoreRequest;
+use App\Filament\Resources\StoreRequests\Pages\ListStoreRequests;
+use App\Filament\Resources\StoreRequests\Pages\ViewStoreRequest;
+use App\Filament\Resources\StoreRequests\Schemas\StoreRequestForm;
+use App\Filament\Resources\StoreRequests\Schemas\StoreRequestView;
+use App\Filament\Resources\StoreRequests\Tables\StoreRequestTable;
+use App\Models\StoreRequest;
+use BackedEnum;
+use Filament\Resources\Resource;
+use Filament\Schemas\Schema;
+use Filament\Tables\Table;
+use UnitEnum;
+
+class StoreRequestResource extends Resource
+{
+    protected static ?string $model = StoreRequest::class;
+
+    protected static string|BackedEnum|null $navigationIcon =
+        'heroicon-o-clipboard-document-list';
+
+    protected static ?string $navigationLabel =
+        'Store Request';
+
+    protected static UnitEnum|string|null $navigationGroup =
+        'Inventory Control';
+
+    protected static ?int $navigationSort = 1;
+
+    protected static ?string $recordTitleAttribute =
+        'sr_no';
+
+    public static function form(Schema $schema): Schema
+    {
+        return StoreRequestForm::configure($schema);
+    }
+
+    public static function infolist(Schema $schema): Schema
+    {
+        return StoreRequestView::configure($schema);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return StoreRequestTable::configure($table);
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => ListStoreRequests::route('/'),
+            'create' => CreateStoreRequest::route('/create'),
+            'view' => ViewStoreRequest::route('/{record}'),
+            'edit' => EditStoreRequest::route('/{record}/edit'),
+        ];
+    }
+}
+
+
+==================================================
+FILE: app/Filament/Resources/StoreRequests/Pages/ViewStoreRequest.php
+==================================================
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filament\Resources\StoreRequests\Pages;
+
+use App\Filament\Resources\StoreRequests\StoreRequestResource;
+use App\Models\ApprovalTransaction;
+use App\Models\StoreRequest;
+use App\Services\Inventory\StoreRequestService;
+use Filament\Actions\Action;
+use Filament\Forms\Components\Textarea;
+use Filament\Notifications\Notification;
+use Filament\Resources\Pages\ViewRecord;
+use Filament\Schemas\Components\View;
+use Filament\Schemas\Schema;
+use App\Models\User;
+use App\Services\Approval\ApprovalTransactionService;
+
+use App\Models\StoreRequestItem;
+use App\Services\Inventory\StoreRequestItemService;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+
+class ViewStoreRequest extends ViewRecord
+{
+    protected static string $resource = StoreRequestResource::class;
+
+
+    protected function getHeaderActions(): array
+    {
+        return [
+
+            Action::make('adjustRequestQty')
+                ->label('Adjust Request Qty')
+                ->icon('heroicon-o-pencil-square')
+                ->color('warning')
+                ->modalHeading('Reduce Store Request Quantity')
+                ->modalDescription(
+                    'Department Head may only reduce the requested quantity before Level 1 approval.'
+                )
+                ->modalSubmitActionLabel('Save Reduced Qty')
+                ->form([
+                    Select::make('item_id')
+                        ->label('Store Request Item')
+                        ->options(function (): array {
+                            return $this->record
+                                ->items()
+                                ->with(['item', 'uom'])
+                                ->get()
+                                ->mapWithKeys(fn (StoreRequestItem $item): array => [
+                                    $item->id => sprintf(
+                                        '%s — %s | Current Qty: %s %s',
+                                        $item->item?->item_code ?? '-',
+                                        $item->item?->item_name ?? '-',
+                                        $item->request_qty,
+                                        $item->uom?->uom_code ?? '',
+                                    ),
+                                ])
+                                ->all();
+                        })
+                        ->required()
+                        ->searchable(),
+
+                    TextInput::make('request_qty')
+                        ->label('New Request Qty')
+                        ->numeric()
+                        ->required()
+                        ->minValue(0.0001)
+                        ->step(0.0001)
+                        ->helperText(
+                            'New quantity must be lower than the current Request Qty.'
+                        ),
+                ])
+                ->visible(fn (): bool => $this->canCurrentUserReduceRequestQty())
+                ->action(function (array $data): void {
+                    try {
+                        $item = StoreRequestItem::query()
+                            ->where('store_request_id', $this->record->getKey())
+                            ->findOrFail((int) $data['item_id']);
+
+                        app(StoreRequestItemService::class)
+                            ->reduceRequestQtyByDepartmentHead(
+                                $item,
+                                $data['request_qty'],
+                            );
+
+                        $this->record->refresh();
+
+                        Notification::make()
+                            ->success()
+                            ->title('Request Qty reduced successfully.')
+                            ->send();
+
+                    } catch (\Throwable $e) {
+                        report($e);
+
+                        Notification::make()
+                            ->danger()
+                            ->title('Unable to reduce Request Qty')
+                            ->body($e->getMessage())
+                            ->send();
+                    }
+                }),
+
+            Action::make('approve')
+                ->label('Approve')
+                ->icon('heroicon-o-check-circle')
+                ->color('success')
+                ->requiresConfirmation()
+                ->modalHeading('Approve Store Request')
+                ->modalDescription(
+                    'Are you sure you want to approve this Store Request?'
+                )
+                ->modalSubmitActionLabel('Confirm Approval')
+                ->visible(fn (): bool => $this->canCurrentUserApprove())
+                ->action(function (): void {
+                    try {
+                        $transaction = $this->getApprovalTransaction();
+                        $user = auth()->user();
+
+                        if (
+                            ! $transaction
+                            || ! $user instanceof User
+                            || $this->record->status !== StoreRequest::STATUS_WAITING_APPROVAL
+                        ) {
+                            throw new \RuntimeException(
+                                'Store Request is no longer available for approval.'
+                            );
+                        }
+
+                        $approvalService = app(ApprovalTransactionService::class);
+
+                        if (! $approvalService->canApprove($transaction, $user)) {
+                            throw new \RuntimeException(
+                                'You are not authorized to approve this Store Request.'
+                            );
+                        }
+
+                        $approvalService->approve(
+                            $transaction,
+                            $user,
+                            'Approved from Store Request UI.'
+                        );
+
+                        $this->record->refresh();
+
+                        Notification::make()
+                            ->success()
+                            ->title('Store Request approved successfully.')
+                            ->send();
+
+                    } catch (\Throwable $e) {
+                        report($e);
+
+                        Notification::make()
+                            ->danger()
+                            ->title('Unable to approve Store Request')
+                            ->body($e->getMessage())
+                            ->send();
+                    }
+                }),
+
+            Action::make('reject')
+                ->label('Reject')
+                ->icon('heroicon-o-x-circle')
+                ->color('danger')
+                ->form([
+                    Textarea::make('remarks')
+                        ->label('Rejection Reason')
+                        ->required()
+                        ->minLength(3)
+                        ->maxLength(1000)
+                        ->rows(5),
+                ])
+                ->requiresConfirmation()
+                ->modalHeading('Reject Store Request')
+                ->modalDescription(
+                    'Please provide the reason for rejecting this Store Request.'
+                )
+                ->modalSubmitActionLabel('Confirm Rejection')
+                ->visible(fn (): bool => $this->canCurrentUserApprove())
+                ->action(function (array $data): void {
+                    try {
+                        $transaction = $this->getApprovalTransaction();
+                        $user = auth()->user();
+
+                        if (
+                            ! $transaction
+                            || ! $user instanceof User
+                            || $this->record->status !== StoreRequest::STATUS_WAITING_APPROVAL
+                        ) {
+                            throw new \RuntimeException(
+                                'Store Request is no longer available for rejection.'
+                            );
+                        }
+
+                        $approvalService = app(ApprovalTransactionService::class);
+
+                        if (! $approvalService->canApprove($transaction, $user)) {
+                            throw new \RuntimeException(
+                                'You are not authorized to reject this Store Request.'
+                            );
+                        }
+
+                        $approvalService->reject(
+                            $transaction,
+                            $user,
+                            $data['remarks'] ?? null
+                        );
+
+                        $this->record->refresh();
+
+                        Notification::make()
+                            ->success()
+                            ->title('Store Request rejected successfully.')
+                            ->send();
+
+                    } catch (\Throwable $e) {
+                        report($e);
+
+                        Notification::make()
+                            ->danger()
+                            ->title('Unable to reject Store Request')
+                            ->body($e->getMessage())
+                            ->send();
+                    }
+                }),
+
+            Action::make('cancel')
+                ->label('Cancel Store Request')
+                ->icon('heroicon-o-x-mark')
+                ->color('danger')
+                ->modalHeading('Cancel Store Request')
+                ->modalDescription(
+                    'Please provide the reason for cancelling this Store Request.'
+                )
+                ->modalSubmitActionLabel('Confirm Cancellation')
+                ->form([
+                    Textarea::make('reason')
+                        ->label('Cancellation Reason')
+                        ->required()
+                        ->rows(4)
+                        ->maxLength(2000),
+                ])
+                ->visible(
+                    fn (): bool => $this->record instanceof StoreRequest
+                        && $this->record->canCancel()
+                )
+                ->authorize('cancel')
+                ->action(function (array $data): void {
+                    try {
+                        app(StoreRequestService::class)->cancel(
+                            (int) $this->record->getKey(),
+                            $data['reason'],
+                        );
+
+                        $this->record->refresh();
+
+                        Notification::make()
+                            ->success()
+                            ->title('Store Request cancelled successfully.')
+                            ->send();
+
+                    } catch (\Throwable $e) {
+                        report($e);
+
+                        Notification::make()
+                            ->danger()
+                            ->title('Store Request cancellation failed.')
+                            ->body($e->getMessage())
+                            ->send();
+                    }
+                }),
+        ];
+    }
+
+    protected function canCurrentUserApprove(): bool
+    {
+        if (
+            ! $this->record instanceof StoreRequest
+            || $this->record->status !== StoreRequest::STATUS_WAITING_APPROVAL
+        ) {
+            return false;
+        }
+
+        $user = auth()->user();
+
+        if (! $user instanceof User) {
+            return false;
+        }
+
+        $transaction = $this->getApprovalTransaction();
+
+        if (! $transaction) {
+            return false;
+        }
+
+        return app(ApprovalTransactionService::class)
+            ->canApprove($transaction, $user);
+    }
+
+    protected function canCurrentUserReduceRequestQty(): bool
+    {
+        if (
+            ! $this->record instanceof StoreRequest
+            || $this->record->status !== StoreRequest::STATUS_WAITING_APPROVAL
+        ) {
+            return false;
+        }
+
+        $user = auth()->user();
+
+        if (! $user instanceof User || ! $user->is_active) {
+            return false;
+        }
+
+        // User must have an active Dept Head role.
+        $isDepartmentHead = $user->roles()
+            ->where('roles.name', 'Dept Head')
+            ->where('roles.guard_name', 'web')
+            ->where('roles.is_active', true)
+            ->exists();
+
+        if (! $isDepartmentHead) {
+            return false;
+        }
+
+        // Department Head must belong to the same company and department.
+        if (
+            (int) $user->company_id !== (int) $this->record->company_id
+            || (int) $user->department_id !== (int) $this->record->department_id
+        ) {
+            return false;
+        }
+
+        $transaction = $this->getApprovalTransaction();
+
+        if (
+            ! $transaction
+            || $transaction->status !== 'PENDING'
+            || (int) $transaction->current_level !== 1
+        ) {
+            return false;
+        }
+
+        $approvalService = app(ApprovalTransactionService::class);
+
+        $currentStep = $approvalService->getCurrentStep($transaction);
+
+        if (
+            ! $currentStep
+            || $currentStep->status !== 'PENDING'
+            || (int) $currentStep->approval_level !== 1
+        ) {
+            return false;
+        }
+
+        // Reuse existing explicit approver authorization.
+        return $approvalService->canApprove($transaction, $user);
+    }
+
+
+    protected function getApprovalTransaction(): ?ApprovalTransaction
+    {
+        return ApprovalTransaction::query()
+            ->with([
+                'steps' => fn ($query) => $query
+                    ->with('approver')
+                    ->orderBy('approval_level'),
+            ])
+            ->where('document_type', 'STORE_REQUEST')
+            ->where('document_id', $this->record->getKey())
+            ->latest('id')
+            ->first();
+    }
+
+    protected function getRejectedApprovalStep()
+    {
+        $transaction = $this->getApprovalTransaction();
+
+        if (! $transaction) {
+            return null;
+        }
+
+        return $transaction->steps
+            ->where('status', 'REJECTED')
+            ->sortByDesc('acted_at')
+            ->first();
+    }
+
+    protected function getActivityAudits()
+    {
+        return $this->record
+            ->audits()
+            ->with([
+                'user',
+                'storeRequestItem.item',
+                'storeRequestItem.uom',
+                'storeRequest.company',
+                'storeRequest.department',
+                'storeRequest.warehouse',
+                'storeRequest.requester',
+            ])
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->get();
+    }
+
+    public function content(Schema $schema): Schema
+    {
+        return $schema
+            ->columns(1)
+            ->components([
+                View::make(
+                    'filament.resources.store-requests.pages.partials.rejection-alert'
+                )
+                    ->viewData(fn (): array => [
+                        'rejectionStep' => $this->getRejectedApprovalStep(),
+                    ])
+                    ->visible(
+                        fn (): bool => $this->getRejectedApprovalStep() !== null
+                    )
+                    ->columnSpanFull(),
+
+                $this->getInfolistContentComponent(),
+
+                View::make(
+                    'filament.resources.store-requests.pages.partials.approval-history'
+                )
+                    ->viewData(fn (): array => [
+                        'steps' => $this->getApprovalTransaction()?->steps ?? collect(),
+                    ])
+                    ->visible(
+                        fn (): bool => $this->getApprovalTransaction() !== null
+                    )
+                    ->columnSpanFull(),
+
+                View::make(
+                    'filament.resources.store-requests.pages.partials.activity-history'
+                )
+                    ->viewData(fn (): array => [
+                        'audits' => $this->getActivityAudits(),
+                    ])
+                    ->columnSpanFull(),
+            ]);
+    }
+}
+
+==================================================
+FILE: app/Models/InventoryStockMovement.php
+==================================================
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Str;
+
+class InventoryStockMovement extends Model
+{
+    protected $table = 'inventory_stock_movements';
+
+    protected $guarded = [];
+
+    public $timestamps = false;
+
+    protected function casts(): array
+    {
+        return [
+            'item_id' => 'integer',
+            'warehouse_id' => 'integer',
+            'goods_receipt_id' => 'integer',
+            'goods_receipt_item_id' => 'integer',
+            'reference_id' => 'integer',
+            'created_by' => 'integer',
+
+            'quantity' => 'decimal:4',
+            'balance_before' => 'decimal:4',
+            'balance_after' => 'decimal:4',
+
+            'purchase_unit_cost' => 'decimal:4',
+            'purchase_currency_code' => 'string',
+            'exchange_rate' => 'decimal:6',
+            'unit_cost_idr' => 'decimal:4',
+            'avg_cost_before' => 'decimal:4',
+            'avg_cost_after' => 'decimal:4',
+
+            'created_at' => 'datetime',
+        ];
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (self $movement): void {
+            if (empty($movement->uuid)) {
+                $movement->uuid = (string) Str::uuid();
+            }
+        });
+    }
+
+    public function item(): BelongsTo
+    {
+        return $this->belongsTo(Item::class);
+    }
+
+    public function warehouse(): BelongsTo
+    {
+        return $this->belongsTo(Warehouse::class);
+    }
+
+    public function goodsReceipt(): BelongsTo
+    {
+        return $this->belongsTo(GoodsReceipt::class);
+    }
+
+    public function goodsReceiptItem(): BelongsTo
+    {
+        return $this->belongsTo(GoodsReceiptItem::class);
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+}
+
+==================================================
+FILE: app/Services/Inventory/InventoryStockPostingService.php
+==================================================
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Inventory;
+
+use App\Models\GoodsReceipt;
+use App\Models\InventoryStockMovement;
+use App\Models\ItemStock;
+use Illuminate\Support\Facades\DB;
+use RuntimeException;
+
+class InventoryStockPostingService
+{
+    /**
+     * Post successfully submitted Receiving Record items.
+     *
+     * Must be called inside the submitDraft database transaction.
+     */
+    public function postGoodsReceipt(
+        GoodsReceipt $goodsReceipt,
+        array $positiveItems,
+        int $actorId,
+    ): void {
+        foreach ($positiveItems as $row) {
+            $item = $row['item'];
+            $quantity = round((float) $row['quantity'], 4);
+
+            if ($quantity <= 0) {
+                continue;
+            }
+
+            $warehouseId = (int) $item->warehouse_id;
+
+            if ($warehouseId <= 0) {
+                continue;
+            }
+
+            $itemId = (int) $item->item_id;
+            $goodsReceiptItemId = (int) $item->getKey();
+
+            if ($itemId <= 0 || $goodsReceiptItemId <= 0) {
+                throw new RuntimeException(
+                    'Invalid item data while posting inventory stock.'
+                );
+            }
+
+            // Prevent duplicate posting of the same RR item.
+            $existingMovement = InventoryStockMovement::query()
+                ->where('goods_receipt_item_id', $goodsReceiptItemId)
+                ->lockForUpdate()
+                ->exists();
+
+            if ($existingMovement) {
+                throw new RuntimeException(
+                    "RR item [{$goodsReceiptItemId}] has already been posted to inventory."
+                );
+            }
+
+            // Ensure the Item + Warehouse balance row exists.
+            DB::table('item_stocks')->insertOrIgnore([
+                'item_id' => $itemId,
+                'warehouse_id' => $warehouseId,
+                'qty_on_hand' => 0,
+                'qty_reserved' => 0,
+                'qty_available' => 0,
+            ]);
+
+            // Lock the current balance before calculating values.
+            $stock = ItemStock::query()
+                ->where('item_id', $itemId)
+                ->where('warehouse_id', $warehouseId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $stock) {
+                throw new RuntimeException(
+                    "Unable to initialize stock balance for item [{$itemId}] and warehouse [{$warehouseId}]."
+                );
+            }
+
+            $balanceBefore = round((float) $stock->qty_on_hand, 4);
+            $balanceAfter = round($balanceBefore + $quantity, 4);
+            $reservedQty = round((float) $stock->qty_reserved, 4);
+            $availableQty = round($balanceAfter - $reservedQty, 4);
+
+            // Validate incoming purchase cost.
+            $purchaseUnitCost = round(
+                (float) ($row['purchase_unit_cost'] ?? -1),
+                4
+            );
+
+            $currencyCode = strtoupper(
+                (string) ($row['purchase_currency_code'] ?? '')
+            );
+
+            $exchangeRate = round(
+                (float) ($row['exchange_rate'] ?? 0),
+                6
+            );
+
+            $unitCostIdr = round(
+                (float) ($row['unit_cost_idr'] ?? -1),
+                4
+            );
+
+            if (
+                $purchaseUnitCost < 0
+                || $currencyCode === ''
+                || $exchangeRate <= 0
+                || $unitCostIdr < 0
+            ) {
+                throw new RuntimeException(
+                    "Invalid purchase valuation data for RR item [{$goodsReceiptItemId}]."
+                );
+            }
+
+            // DM valuation is currently IDR only.
+            if ($currencyCode !== 'IDR' && ! $goodsReceipt->purchase_order_id) {
+                throw new RuntimeException(
+                    'Direct Market inventory valuation currently supports IDR only.'
+                );
+            }
+
+            // Get the previous Moving Weighted Average for this Item + Warehouse.
+            $previousValuation = InventoryStockMovement::query()
+                ->where('item_id', $itemId)
+                ->where('warehouse_id', $warehouseId)
+                ->where('movement_type', 'RECEIPT')
+                ->whereNotNull('avg_cost_after')
+                ->orderByDesc('id')
+                ->lockForUpdate()
+                ->first();
+
+            if ($balanceBefore > 0 && ! $previousValuation) {
+                throw new RuntimeException(
+                    "Existing stock for item [{$itemId}] and warehouse [{$warehouseId}] has no previous valuation history."
+                );
+            }
+
+            $averageCostBefore = $balanceBefore > 0
+                ? (float) $previousValuation->avg_cost_after
+                : 0;
+
+            $averageCostAfter = round(
+                (
+                    ($balanceBefore * $averageCostBefore)
+                    + ($quantity * $unitCostIdr)
+                ) / $balanceAfter,
+                4
+            );
+
+            // Update current stock balance without changing reservations.
+            $stock->forceFill([
+                'qty_on_hand' => $balanceAfter,
+                'qty_available' => $availableQty,
+            ])->save();
+
+            // Record the permanent inventory ledger entry and valuation.
+            InventoryStockMovement::query()->create([
+                'item_id' => $itemId,
+                'warehouse_id' => $warehouseId,
+                'goods_receipt_id' => $goodsReceipt->getKey(),
+                'goods_receipt_item_id' => $goodsReceiptItemId,
+                'movement_type' => 'RECEIPT',
+                'quantity' => $quantity,
+                'balance_before' => $balanceBefore,
+                'balance_after' => $balanceAfter,
+                'purchase_unit_cost' => $purchaseUnitCost,
+                'purchase_currency_code' => $currencyCode,
+                'exchange_rate' => $exchangeRate,
+                'unit_cost_idr' => $unitCostIdr,
+                'avg_cost_before' => $averageCostBefore,
+                'avg_cost_after' => $averageCostAfter,
+                'reference_type' => 'GOODS_RECEIPT',
+                'reference_id' => $goodsReceipt->getKey(),
+                'remarks' => 'Stock received through Receiving Record.',
+                'created_by' => $actorId,
+            ]);
+        }
+    }
+}
+
+==================================================
+FILE: app/Filament/Resources/InventoryStocks/InventoryStockResource.php
+==================================================
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filament\Resources\InventoryStocks;
+
+use App\Filament\Resources\InventoryStocks\Pages\ListInventoryStocks;
+use App\Filament\Resources\InventoryStocks\Tables\InventoryStocksTable;
+use App\Models\ItemStock;
+use Filament\Resources\Resource;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use App\Models\InventoryStockMovement;
+
+class InventoryStockResource extends Resource
+{
+    protected static ?string $model = ItemStock::class;
+
+    protected static ?string $navigationLabel = 'Inventory Stock';
+
+    protected static ?string $modelLabel = 'Inventory Stock';
+
+    protected static ?string $pluralModelLabel = 'Inventory Stock';
+
+    protected static string|\UnitEnum|null $navigationGroup = 'Inventory Control';
+
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-cube';
+
+    protected static ?int $navigationSort = 10;
+
+    public static function getEloquentQuery(): Builder
+    {
+        $latestValuation = InventoryStockMovement::query()
+            ->select('avg_cost_after')
+            ->whereColumn(
+                'inventory_stock_movements.item_id',
+                'item_stocks.item_id'
+            )
+            ->whereColumn(
+                'inventory_stock_movements.warehouse_id',
+                'item_stocks.warehouse_id'
+            )
+            ->where('movement_type', 'RECEIPT')
+            ->whereNotNull('avg_cost_after')
+            ->orderByDesc('id')
+            ->limit(1);
+
+        $latestPurchaseCost = InventoryStockMovement::query()
+            ->select('purchase_unit_cost')
+            ->whereColumn(
+                'inventory_stock_movements.item_id',
+                'item_stocks.item_id'
+            )
+            ->whereColumn(
+                'inventory_stock_movements.warehouse_id',
+                'item_stocks.warehouse_id'
+            )
+            ->where('movement_type', 'RECEIPT')
+            ->whereNotNull('purchase_unit_cost')
+            ->orderByDesc('id')
+            ->limit(1);
+
+        $latestPurchaseCurrency = InventoryStockMovement::query()
+            ->select('purchase_currency_code')
+            ->whereColumn(
+                'inventory_stock_movements.item_id',
+                'item_stocks.item_id'
+            )
+            ->whereColumn(
+                'inventory_stock_movements.warehouse_id',
+                'item_stocks.warehouse_id'
+            )
+            ->where('movement_type', 'RECEIPT')
+            ->whereNotNull('purchase_unit_cost')
+            ->orderByDesc('id')
+            ->limit(1);
+
+        return parent::getEloquentQuery()
+            ->with([
+                'item.category',
+                'item.brand',
+                'item.baseUom',
+                'warehouse',
+            ])
+            ->addSelect([
+                'avg_unit_cost' => $latestValuation,
+                'last_purchase_unit_cost' => $latestPurchaseCost,
+                'last_purchase_currency' => $latestPurchaseCurrency,
+            ])
+            ->whereHas('item');
+    }
+
+    public static function table(Table $table): Table
+    {
+        return InventoryStocksTable::configure($table);
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => ListInventoryStocks::route('/'),
+        ];
+    }
+
+    public static function canCreate(): bool
+    {
+        return false;
+    }
+}

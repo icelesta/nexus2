@@ -12,6 +12,10 @@ use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 
+use Carbon\Carbon;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
+
 class PurchaseOrderForm
 {
     public static function configure(
@@ -24,652 +28,647 @@ class PurchaseOrderForm
 
                 /*
                 |--------------------------------------------------------------------------
-                | Purchase Order Information
+                | GENERAL INFORMATION
                 |--------------------------------------------------------------------------
                 */
 
-                Section::make('Purchase Order Information')
+                Section::make('General Information')
                     ->description(
-                        'General information of this Purchase Order document.'
+                        'Purchase Order and reference document information.'
                     )
-                    ->icon('heroicon-o-document-text')
+                    ->icon('heroicon-o-information-circle')
                     ->iconColor('primary')
                     ->columnSpanFull()
                     ->extraAttributes([
-                        'class' => 'po-info-section',
+                        'class' => 'po-general-information',
                     ])
                     ->schema([
 
-                        /*
-                        |--------------------------------------------------------------------------
-                        | ROW 1 — Core Information
-                        |--------------------------------------------------------------------------
-                        |
-                        | Document Status : 2
-                        | Purchasing PIC  : 2
-                        | Supplier        : 3
-                        | Currency        : 2
-                        | Exchange Rate   : 3
-                        |
-                        | Total = 12
-                        |--------------------------------------------------------------------------
-                        */
-
-                        Grid::make(12)
+                        Grid::make([
+                            'default' => 1,
+                            'lg' => 2,
+                        ])
                             ->schema([
 
-                                Placeholder::make('document_status_display')
-                                    ->label('Document Status')
-                                    ->content(
-                                        fn (?PurchaseOrder $record) =>
-                                            $record?->status ?? '-'
+                                /*
+                                |--------------------------------------------------------------------------
+                                | LEFT PANEL — PURCHASE ORDER INFORMATION
+                                |--------------------------------------------------------------------------
+                                */
+
+                                Section::make('Purchase Order Information')
+                                    ->description(
+                                        'General information of this Purchase Order document.'
                                     )
+                                    ->icon('heroicon-o-document-text')
+                                    ->iconColor('primary')
                                     ->extraAttributes([
-                                        'class' => 'po-info-value',
+                                        'class' => 'po-general-information-panel po-info-section',
                                     ])
-                                    ->columnSpan(2),
+                                    ->schema([
 
-                                Placeholder::make('purchasing_pic_display')
-                                    ->label('Purchasing PIC')
-                                    ->content(
-                                        fn (?PurchaseOrder $record) =>
-                                            $record?->generatedBy?->name ?? '-'
+                                        Grid::make(1)
+                                            ->schema([
+
+                                                /*
+                                                |--------------------------------------------------------------------------
+                                                | DOCUMENT STATUS
+                                                |--------------------------------------------------------------------------
+                                                */
+
+                                                Placeholder::make('document_status_display')
+                                                    ->label('Document Status')
+                                                    ->inlineLabel()
+                                                    ->content(
+                                                        fn (?PurchaseOrder $record) =>
+                                                            $record?->status ?? '-'
+                                                    )
+                                                    ->extraAttributes([
+                                                        'class' => 'po-info-value',
+                                                    ]),
+
+                                                /*
+                                                |--------------------------------------------------------------------------
+                                                | PURCHASING PIC
+                                                |--------------------------------------------------------------------------
+                                                */
+
+                                                Placeholder::make('purchasing_pic_display')
+                                                    ->label('Purchasing PIC')
+                                                    ->inlineLabel()
+                                                    ->content(
+                                                        fn (?PurchaseOrder $record) =>
+                                                            $record?->generatedBy?->name ?? '-'
+                                                    )
+                                                    ->extraAttributes([
+                                                        'class' => 'po-info-value',
+                                                    ]),
+
+                                                /*
+                                                |--------------------------------------------------------------------------
+                                                | SUPPLIER
+                                                |--------------------------------------------------------------------------
+                                                */
+
+                                                Placeholder::make('supplier_display')
+                                                    ->label('Supplier')
+                                                    ->inlineLabel()
+                                                    ->content(
+                                                        fn (?PurchaseOrder $record) =>
+                                                            $record?->supplier?->supplier_name ?? '-'
+                                                    )
+                                                    ->extraAttributes([
+                                                        'class' => 'po-info-value',
+                                                    ]),
+
+                                                /*
+                                                |--------------------------------------------------------------------------
+                                                | CURRENCY
+                                                |--------------------------------------------------------------------------
+                                                */
+
+                                                Placeholder::make('currency_display')
+                                                    ->label('Currency')
+                                                    ->inlineLabel()
+                                                    ->content(
+                                                        fn (?PurchaseOrder $record) =>
+                                                            $record?->currency?->currency_code ?? '-'
+                                                    )
+                                                    ->extraAttributes([
+                                                        'class' => 'po-info-value',
+                                                    ]),
+
+                                                /*
+                                                |--------------------------------------------------------------------------
+                                                | EXCHANGE RATE
+                                                |--------------------------------------------------------------------------
+                                                */
+
+                                                Placeholder::make('exchange_rate_display')
+                                                    ->label('Exchange Rate')
+                                                    ->inlineLabel()
+                                                    ->content(
+                                                        fn (?PurchaseOrder $record) =>
+                                                            number_format(
+                                                                (float) ($record?->exchange_rate ?? 0),
+                                                                4,
+                                                                '.',
+                                                                ''
+                                                            )
+                                                    )
+                                                    ->extraAttributes([
+                                                        'class' => 'po-info-value',
+                                                    ]),
+
+                                                /*
+                                                |--------------------------------------------------------------------------
+                                                | PAYMENT INSTRUCTION
+                                                |--------------------------------------------------------------------------
+                                                */
+
+                                                Placeholder::make('payment_instruction_display')
+                                                    ->label('Payment Instruction')
+                                                    ->inlineLabel()
+                                                    ->content(
+                                                        fn (?PurchaseOrder $record) =>
+                                                            $record?->payment_instruction ?? '-'
+                                                    )
+                                                    ->extraAttributes([
+                                                        'class' => 'po-info-value truncate',
+                                                    ]),
+
+                                                /*
+                                                |--------------------------------------------------------------------------
+                                                | EXPECTED DELIVERY DATE
+                                                | Preserve existing date calculation behavior.
+                                                |--------------------------------------------------------------------------
+                                                */
+
+                                                DatePicker::make('expected_delivery_date')
+                                                    ->label('Expected Delivery Date')
+                                                    ->inlineLabel()
+                                                    ->displayFormat('d / m / Y')
+                                                    ->native(false)
+                                                    ->minDate(
+                                                        fn (?PurchaseOrder $record) =>
+                                                            $record?->request_date
+                                                    )
+                                                    ->live()
+                                                    ->afterStateUpdated(
+                                                        function (
+                                                            $state,
+                                                            Set $set,
+                                                            ?PurchaseOrder $record,
+                                                        ): void {
+                                                            $requestDate = $record?->request_date;
+
+                                                            if (blank($state) || blank($requestDate)) {
+                                                                $set('delivery_time', null);
+
+                                                                return;
+                                                            }
+
+                                                            $request = Carbon::parse($requestDate)->startOfDay();
+                                                            $expected = Carbon::parse($state)->startOfDay();
+
+                                                            if ($expected->lt($request)) {
+                                                                $set('delivery_time', null);
+
+                                                                return;
+                                                            }
+
+                                                            $days = $request->diffInDays($expected);
+
+                                                            $set('delivery_time', (string) $days);
+                                                        }
+                                                    ),
+
+                                                /*
+                                                |--------------------------------------------------------------------------
+                                                | DELIVERY TIME
+                                                | Preserve automatic date synchronization.
+                                                |--------------------------------------------------------------------------
+                                                */
+
+                                                TextInput::make('delivery_time')
+                                                    ->label('Delivery Time (Days)')
+                                                    ->inlineLabel()
+                                                    ->numeric()
+                                                    ->minValue(1)
+                                                    ->step(1)
+                                                    ->rule('integer')
+                                                    ->inputMode('numeric')
+                                                    ->suffix('DAYS')
+                                                    ->live(debounce: 500)
+                                                    ->afterStateHydrated(
+                                                        function (
+                                                            TextInput $component,
+                                                            $state,
+                                                            ?PurchaseOrder $record,
+                                                        ): void {
+                                                            // Preserve existing saved value.
+                                                            if (filled($state)) {
+                                                                return;
+                                                            }
+
+                                                            $requestDate = $record?->request_date;
+                                                            $expectedDate = $record?->expected_delivery_date;
+
+                                                            if (blank($requestDate) || blank($expectedDate)) {
+                                                                return;
+                                                            }
+
+                                                            $request = Carbon::parse($requestDate)->startOfDay();
+                                                            $expected = Carbon::parse($expectedDate)->startOfDay();
+
+                                                            if ($expected->lt($request)) {
+                                                                return;
+                                                            }
+
+                                                            $component->state(
+                                                                (string) $request->diffInDays($expected)
+                                                            );
+                                                        }
+                                                    )
+                                                    ->afterStateUpdated(
+                                                        function (
+                                                            $state,
+                                                            Set $set,
+                                                            ?PurchaseOrder $record,
+                                                        ): void {
+                                                            $requestDate = $record?->request_date;
+
+                                                            if (
+                                                                blank($state) ||
+                                                                blank($requestDate) ||
+                                                                ! is_numeric($state) ||
+                                                                (int) $state < 1 ||
+                                                                (float) $state !== (float) (int) $state
+                                                            ) {
+                                                                return;
+                                                            }
+
+                                                            $expectedDate = Carbon::parse($requestDate)
+                                                                ->startOfDay()
+                                                                ->addDays((int) $state);
+
+                                                            $set(
+                                                                'expected_delivery_date',
+                                                                $expectedDate->toDateString()
+                                                            );
+                                                        }
+                                                    ),
+
+                                                /*
+                                                |--------------------------------------------------------------------------
+                                                | REMARKS
+                                                |--------------------------------------------------------------------------
+                                                */
+
+                                                TextInput::make('remarks')
+                                                    ->label('Remarks')
+                                                    ->inlineLabel()
+                                                    ->maxLength(500),
+
+                                            ]),
+
+                                    ]),
+
+                                /*
+                                |--------------------------------------------------------------------------
+                                | RIGHT PANEL — REFERENCE INFORMATION
+                                |--------------------------------------------------------------------------
+                                */
+
+                                Section::make('Reference Information')
+                                    ->description(
+                                        'Reference information copied from Assignment Material Requisition.'
                                     )
+                                    ->icon('heroicon-o-link')
+                                    ->iconColor('primary')
                                     ->extraAttributes([
-                                        'class' => 'po-info-value',
+                                        'class' => 'po-general-information-panel po-section',
                                     ])
-                                    ->columnSpan(2),
+                                    ->columns(1)
+                                    ->schema([
 
-                                Placeholder::make('supplier_display')
-                                    ->label('Supplier')
-                                    ->content(
-                                        fn (?PurchaseOrder $record) =>
-                                            $record?->supplier?->supplier_name ?? '-'
-                                    )
-                                    ->extraAttributes([
-                                        'class' => 'po-info-value',
-                                    ])
-                                    ->columnSpan(3),
+                                        /*
+                                        |--------------------------------------------------------------------------
+                                        | ASSIGNMENT / MATERIAL REQUISITION
+                                        |--------------------------------------------------------------------------
+                                        */
 
-                                Placeholder::make('currency_display')
-                                    ->label('Currency')
-                                    ->content(
-                                        fn (?PurchaseOrder $record) =>
-                                            $record?->currency?->currency_code ?? '-'
-                                    )
-                                    ->extraAttributes([
-                                        'class' => 'po-info-value',
-                                    ])
-                                    ->columnSpan(2),
+                                        Placeholder::make('assignment_no')
+                                            ->label('Assignment No')
+                                                    ->inlineLabel()
+                                            ->content(
+                                                fn (?PurchaseOrder $record) =>
+                                                    $record?->assignmentMaterialRequisition?->document_no ?? '-'
+                                            ),
 
-                                Placeholder::make('exchange_rate_display')
-                                    ->label('Exchange Rate')
-                                    ->content(
-                                        fn (?PurchaseOrder $record) =>
-                                            number_format(
-                                                (float) ($record?->exchange_rate ?? 0),
-                                                4,
-                                                '.',
-                                                ''
-                                            )
-                                    )
-                                    ->extraAttributes([
-                                        'class' => 'po-info-value',
-                                    ])
-                                    ->columnSpan(3),
+                                        Placeholder::make('material_requisition_no')
+                                            ->label('Material Requisition')
+                                                    ->inlineLabel()
+                                            ->content(
+                                                fn (?PurchaseOrder $record) =>
+                                                    $record?->purchaseRequisition?->pr_no ?? '-'
+                                            ),
 
-                            ])
-                            ->columns(12),
+/*                                        Placeholder::make('company')
+                                            ->label('Company')
+                                                    ->inlineLabel()
+                                            ->content(
+                                                fn (?PurchaseOrder $record) =>
+                                                    $record?->company?->company_name ?? '-'
+                                            ),*/
 
-                        /*
-                        |--------------------------------------------------------------------------
-                        | ROW 2 — Delivery & Remarks
-                        |--------------------------------------------------------------------------
-                        |
-                        | Payment Instruction : 2
-                        | Expected Date       : 3
-                        | Delivery Time       : 3
-                        | Remarks             : 4
-                        |
-                        | Total = 12
-                        |--------------------------------------------------------------------------
-                        */
+                                        Placeholder::make('business_unit')
+                                            ->label('Business Unit')
+                                                    ->inlineLabel()
+                                            ->content(
+                                                fn (?PurchaseOrder $record) =>
+                                                    $record?->businessUnit?->business_unit_name ?? '-'
+                                            ),
 
-                        Grid::make(12)
-                            ->schema([
+                                        /*
+                                        |--------------------------------------------------------------------------
+                                        | ORGANIZATION
+                                        |--------------------------------------------------------------------------
+                                        */
 
-                                Placeholder::make('payment_instruction_display')
-                                    ->label('Payment Instruction')
-                                    ->content(
-                                        fn (?PurchaseOrder $record) =>
-                                            $record?->payment_instruction ?? '-'
-                                    )
-                                    ->extraAttributes([
-                                        'class' => 'po-info-value truncate',
-                                    ])
-                                    ->columnSpan(2),
+                                        Placeholder::make('branch')
+                                            ->label('Branch')
+                                                    ->inlineLabel()
+                                            ->content(
+                                                fn (?PurchaseOrder $record) =>
+                                                    $record?->branch?->branch_name ?? '-'
+                                            ),
 
-                                DatePicker::make('expected_delivery_date')
-                                    ->label('Expected Delivery Date')
-                                    ->displayFormat('d / m / Y')
-                                    ->native(false)
-                                    ->columnSpan(3),
+                                        Placeholder::make('department')
+                                            ->label('Department')
+                                                    ->inlineLabel()
+                                            ->content(
+                                                fn (?PurchaseOrder $record) =>
+                                                    $record?->department?->department_name ?? '-'
+                                            ),
 
-                                TextInput::make('delivery_time')
-                                    ->label('Delivery Time (Days)')
-                                    ->numeric()
-                                    ->minValue(1)
-                                    ->step(1)
-                                    ->rule('integer')
-                                    ->inputMode('numeric')
-                                    ->suffix('DAYS')
-                                    ->columnSpan(3),
+                                        Placeholder::make('section')
+                                            ->label('Section')
+                                                    ->inlineLabel()
+                                            ->content(
+                                                fn (?PurchaseOrder $record) =>
+                                                    $record?->section?->section_name ?? '-'
+                                            ),
 
-                                TextInput::make('remarks')
-                                    ->label('Remarks')
-                                    ->maxLength(500)
-                                    ->columnSpan(4),
+                                        Placeholder::make('warehouse')
+                                            ->label('Warehouse')
+                                                    ->inlineLabel()
+                                            ->content(
+                                                fn (?PurchaseOrder $record) =>
+                                                    $record?->warehouse?->warehouse_name ?? '-'
+                                            ),
 
-                            ])
-                            ->columns(12),
+                                        /*
+                                        |--------------------------------------------------------------------------
+                                        | REQUEST INFORMATION
+                                        |--------------------------------------------------------------------------
+                                        */
+
+                                        Placeholder::make('requester')
+                                            ->label('Requester')
+                                                    ->inlineLabel()
+                                            ->content(
+                                                fn (?PurchaseOrder $record) =>
+                                                    $record?->requester?->name ?? '-'
+                                            ),
+
+                                        Placeholder::make('request_date')
+                                            ->label('Request Date')
+                                                    ->inlineLabel()
+                                            ->content(
+                                                fn (?PurchaseOrder $record) =>
+                                                    $record?->request_date?->format('d M Y') ?? '-'
+                                            ),
+
+                                        Placeholder::make('required_date')
+                                            ->label('Required Date')
+                                                    ->inlineLabel()
+                                            ->content(
+                                                fn (?PurchaseOrder $record) =>
+                                                    $record?->required_date?->format('d M Y') ?? '-'
+                                            ),
+
+                                        Placeholder::make('material_type')
+                                            ->label('Material Type')
+                                                    ->inlineLabel()
+                                            ->content(
+                                                fn (?PurchaseOrder $record): string =>
+                                                    match (
+                                                        $record?->purchaseRequisition?->material_type
+                                                    ) {
+                                                        'PRODUCT' => 'Product',
+                                                        'SERVICES' => 'Services',
+                                                        default => '-',
+                                                    }
+                                            ),
+
+                                        Placeholder::make('allocation_journal')
+                                            ->label('Allocation Journal (COA)')
+                                                    ->inlineLabel()
+                                            ->content(
+                                                fn (?PurchaseOrder $record): string =>
+                                                    $record
+                                                        ?->purchaseRequisition
+                                                        ?->allocationJournal
+                                                        ?->display_name
+                                                        ?? '-'
+                                            ),
+
+                                    ]),
+
+                            ]),
 
                     ]),
 
                 /*
                 |--------------------------------------------------------------------------
-                | Reference Information
+                | SUPPLIER & SHIPPING INFORMATION
+                | UI ONLY — existing relations and data sources preserved
                 |--------------------------------------------------------------------------
                 */
 
-                Section::make('Reference Information')
+                Section::make('Supplier & Shipping Information')
                     ->description(
-                        'Reference information copied from Assignment Material Requisition.'
-                    )
-                    ->icon('heroicon-o-link')
-                    ->iconColor('primary')
-                    ->columnSpanFull()
-                    ->extraAttributes([
-                        'class' => 'po-section',
-                    ])
-                    ->columns(4)
-                    ->schema([
-
-                        /*
-                        |--------------------------------------------------------------------------
-                        | Assignment / Material Requisition
-                        |--------------------------------------------------------------------------
-                        */
-
-                        Placeholder::make('assignment_no')
-                            ->label('Assignment No')
-                            ->content(
-                                fn (?PurchaseOrder $record) =>
-                                    $record?->assignmentMaterialRequisition?->document_no ?? '-'
-                            ),
-
-                        Placeholder::make('material_requisition_no')
-                            ->label('Material Requisition')
-                            ->content(
-                                fn (?PurchaseOrder $record) =>
-                                    $record?->purchaseRequisition?->pr_no ?? '-'
-                            ),
-
-                        Placeholder::make('company')
-                            ->label('Company')
-                            ->content(
-                                fn (?PurchaseOrder $record) =>
-                                    $record?->company?->company_name ?? '-'
-                            ),
-
-                        Placeholder::make('business_unit')
-                            ->label('Business Unit')
-                            ->content(
-                                fn (?PurchaseOrder $record) =>
-                                    $record?->businessUnit?->business_unit_name ?? '-'
-                            ),
-
-                        /*
-                        |--------------------------------------------------------------------------
-                        | Organization
-                        |--------------------------------------------------------------------------
-                        */
-
-                        Placeholder::make('branch')
-                            ->label('Branch')
-                            ->content(
-                                fn (?PurchaseOrder $record) =>
-                                    $record?->branch?->branch_name ?? '-'
-                            ),
-
-                        Placeholder::make('department')
-                            ->label('Department')
-                            ->content(
-                                fn (?PurchaseOrder $record) =>
-                                    $record?->department?->department_name ?? '-'
-                            ),
-
-                        Placeholder::make('section')
-                            ->label('Section')
-                            ->content(
-                                fn (?PurchaseOrder $record) =>
-                                    $record?->section?->section_name ?? '-'
-                            ),
-
-                        Placeholder::make('warehouse')
-                            ->label('Warehouse')
-                            ->content(
-                                fn (?PurchaseOrder $record) =>
-                                    $record?->warehouse?->warehouse_name ?? '-'
-                            ),
-
-                        /*
-                        |--------------------------------------------------------------------------
-                        | Request Information
-                        |--------------------------------------------------------------------------
-                        */
-
-                        Placeholder::make('requester')
-                            ->label('Requester')
-                            ->content(
-                                fn (?PurchaseOrder $record) =>
-                                    $record?->requester?->name ?? '-'
-                            ),
-
-                        Placeholder::make('request_date')
-                            ->label('Request Date')
-                            ->content(
-                                fn (?PurchaseOrder $record) =>
-                                    $record?->request_date?->format('d M Y') ?? '-'
-                            ),
-
-                        Placeholder::make('required_date')
-                            ->label('Required Date')
-                            ->content(
-                                fn (?PurchaseOrder $record) =>
-                                    $record?->required_date?->format('d M Y') ?? '-'
-                            ),
-
-                        Placeholder::make('material_type')
-                            ->label('Material Type')
-                            ->content(
-                                fn (?PurchaseOrder $record): string =>
-                                    match (
-                                        $record?->purchaseRequisition?->material_type
-                                    ) {
-                                        'PRODUCT' => 'Product',
-                                        'SERVICES' => 'Services',
-                                        default => '-',
-                                    }
-                            ),
-
-                        Placeholder::make('allocation_journal')
-                            ->label('Allocation Journal (COA)')
-                            ->content(
-                                fn (?PurchaseOrder $record): string =>
-                                    $record
-                                        ?->purchaseRequisition
-                                        ?->allocationJournal
-                                        ?->display_name
-                                        ?? '-'
-                            ),
-
-                    ]),
-
-                /*
-                |--------------------------------------------------------------------------
-                | Supplier Information
-                |--------------------------------------------------------------------------
-                |
-                | UI ONLY
-                |
-                | Supplier Currency and Supplier Status are intentionally hidden.
-                | Supplier master data remains unchanged.
-                |
-                | Layout:
-                |
-                | Row 1:
-                | Supplier       : 3
-                | Email          : 3
-                | Phone          : 3
-                | Payment Terms  : 3
-                |
-                | Row 2:
-                | Address        : 12
-                |
-                |--------------------------------------------------------------------------
-                */
-
-                Section::make('Supplier Information')
-                    ->description(
-                        'Supplier information for this Purchase Order.'
+                        'Supplier and shipping destination information for this Purchase Order.'
                     )
                     ->icon('heroicon-o-building-office-2')
                     ->iconColor('primary')
                     ->columnSpanFull()
                     ->extraAttributes([
-                        'class' => 'po-section',
+                        'class' => 'po-general-information po-supplier-shipping',
                     ])
-                    ->columns(12)
                     ->schema([
 
-                        /*
-                        |--------------------------------------------------------------------------
-                        | Supplier
-                        |--------------------------------------------------------------------------
-                        */
-
-                        Placeholder::make('supplier_name')
-                            ->label('Supplier')
-                            ->content(
-                                fn (?PurchaseOrder $record) =>
-                                    $record?->supplier?->supplier_name ?? '-'
-                            )
-                            ->columnSpan(3),
-
-                        /*
-                        |--------------------------------------------------------------------------
-                        | Email
-                        |--------------------------------------------------------------------------
-                        */
-
-                        Placeholder::make('email')
-                            ->label('Email')
-                            ->content(
-                                fn (?PurchaseOrder $record) =>
-                                    $record?->supplier?->email ?? '-'
-                            )
-                            ->columnSpan(3),
-
-                        /*
-                        |--------------------------------------------------------------------------
-                        | Phone
-                        |--------------------------------------------------------------------------
-                        */
-
-                        Placeholder::make('phone')
-                            ->label('Phone')
-                            ->content(
-                                fn (?PurchaseOrder $record) =>
-                                    $record?->supplier?->phone ?? '-'
-                            )
-                            ->columnSpan(3),
-
-                        /*
-                        |--------------------------------------------------------------------------
-                        | Payment Terms
-                        |--------------------------------------------------------------------------
-                        */
-
-                        Placeholder::make('payment_terms')
-                            ->label('Payment Terms')
-                            ->content(
-                                fn (?PurchaseOrder $record) =>
-                                    $record?->supplier?->paymentTerm?->display_name ?? '-'
-                            )
-                            ->columnSpan(3),
-
-                        /*
-                        |--------------------------------------------------------------------------
-                        | Address
-                        |--------------------------------------------------------------------------
-                        */
-
-                        Placeholder::make('supplier_address')
-                            ->label('Address')
-                            ->content(
-                                fn (?PurchaseOrder $record) =>
-                                    $record?->supplier?->address ?? '-'
-                            )
-                            ->extraAttributes([
-                                'class' =>
-                                    'rounded-lg bg-gray-50 px-4 py-3 dark:bg-gray-900/40',
-                            ])
-                            ->columnSpanFull(),
-
-                    ]),
-
-                /*
-                |--------------------------------------------------------------------------
-                | Shipping Information
-                |--------------------------------------------------------------------------
-                */
-
-                Section::make('Shipping To')
-                    ->description(
-                        'Shipping destination information for this Purchase Order.'
-                    )
-                    ->icon('heroicon-o-truck')
-                    ->iconColor('primary')
-                    ->columnSpanFull()
-                    ->extraAttributes([
-                        'class' => 'po-section',
-                    ])
-                    ->collapsible(false)
-                    ->compact(false)
-                    ->schema([
-
-                        Grid::make(2)
+                        Grid::make([
+                            'default' => 1,
+                            'lg' => 2,
+                        ])
                             ->schema([
 
                                 /*
                                 |--------------------------------------------------------------------------
-                                | Shipping Address
+                                | LEFT PANEL — SUPPLIER INFORMATION
                                 |--------------------------------------------------------------------------
                                 */
 
-                                Placeholder::make('shipping_to_address')
-                                    ->hiddenLabel()
-                                    ->content(function (?PurchaseOrder $record) {
+                                Section::make('Supplier Information')
+                                    ->description(
+                                        'Supplier information for this Purchase Order.'
+                                    )
+                                    ->icon('heroicon-o-building-office-2')
+                                    ->iconColor('primary')
+                                    ->extraAttributes([
+                                        'class' => 'po-general-information-panel po-supplier-panel',
+                                    ])
+                                    ->schema([
 
-                                        $shipping = $record?->shippingAddress;
+                                        Placeholder::make('supplier_name')
+                                            ->label('Supplier')
+                                            ->content(
+                                                fn (?PurchaseOrder $record) =>
+                                                    $record?->supplier?->supplier_name ?? '-'
+                                            ),
 
-                                        if (! $shipping) {
-                                            return '-';
-                                        }
+                                        Placeholder::make('email')
+                                            ->label('Email')
+                                            ->content(
+                                                fn (?PurchaseOrder $record) =>
+                                                    $record?->supplier?->email ?? '-'
+                                            ),
 
-                                        return new \Illuminate\Support\HtmlString(
-                                            '<div style="
-                                                line-height:1.8;
-                                                padding:4px 0;
-                                            ">
+                                        Placeholder::make('phone')
+                                            ->label('Phone')
+                                            ->content(
+                                                fn (?PurchaseOrder $record) =>
+                                                    $record?->supplier?->phone ?? '-'
+                                            ),
 
-                                                <strong style="
-                                                    font-size:15px;
-                                                    font-weight:600;
-                                                ">'
-                                                    . e($shipping->shipping_name) .
-                                                '</strong><br>
+                                        Placeholder::make('payment_terms')
+                                            ->label('Payment Terms')
+                                            ->content(
+                                                fn (?PurchaseOrder $record) =>
+                                                    $record?->supplier?->paymentTerm?->display_name ?? '-'
+                                            ),
 
-                                                ' . e($shipping->address) . '<br>
+                                        Placeholder::make('supplier_address')
+                                            ->label('Address')
+                                            ->content(
+                                                fn (?PurchaseOrder $record) =>
+                                                    $record?->supplier?->address ?? '-'
+                                            ),
 
-                                                ' . e($shipping->city) . ', '
-                                                    . e($shipping->province) . ' '
-                                                    . e($shipping->postal_code) . '<br>
-
-                                                ' . e($shipping->country) . '
-
-                                            </div>'
-                                        );
-                                    }),
+                                    ]),
 
                                 /*
                                 |--------------------------------------------------------------------------
-                                | Shipping Contact
+                                | RIGHT PANEL — SHIPPING TO
                                 |--------------------------------------------------------------------------
                                 */
 
-                                Placeholder::make('shipping_to_contact')
-                                    ->hiddenLabel()
-                                    ->content(function (?PurchaseOrder $record) {
+                                Section::make('Shipping To')
+                                    ->description(
+                                        'Shipping destination information for this Purchase Order.'
+                                    )
+                                    ->icon('heroicon-o-truck')
+                                    ->iconColor('primary')
+                                    ->extraAttributes([
+                                        'class' => 'po-general-information-panel po-shipping-panel',
+                                    ])
+                                    ->schema([
 
-                                        $shipping = $record?->shippingAddress;
+                                        Placeholder::make('shipping_name_display')
+                                            ->label('Shipping Address')
+                                            ->content(
+                                                fn (?PurchaseOrder $record) =>
+                                                    $record?->shippingAddress?->shipping_name ?? '-'
+                                            ),
 
-                                        if (! $shipping) {
-                                            return '-';
-                                        }
+                                        Placeholder::make('shipping_address_display')
+                                            ->label('Address')
+                                            ->content(
+                                                fn (?PurchaseOrder $record) =>
+                                                    $record?->shippingAddress?->address ?? '-'
+                                            ),
 
-                                        return new \Illuminate\Support\HtmlString(
-                                            '<div style="
-                                                line-height:1.9;
-                                            ">
+                                        Placeholder::make('shipping_city_display')
+                                            ->label('City')
+                                            ->content(
+                                                fn (?PurchaseOrder $record) =>
+                                                    $record?->shippingAddress?->city ?? '-'
+                                            ),
 
-                                                <div>
-                                                    <strong style="display:inline-block;width:140px;">
-                                                        Attention
-                                                    </strong>
-                                                    <span>: '
-                                                        . e($shipping->attention) .
-                                                    '</span>
-                                                </div>
+                                        Placeholder::make('shipping_province_display')
+                                            ->label('Province')
+                                            ->content(
+                                                fn (?PurchaseOrder $record) =>
+                                                    $record?->shippingAddress?->province ?? '-'
+                                            ),
 
-                                                <div>
-                                                    <strong style="display:inline-block;width:140px;">
-                                                        Contact Person
-                                                    </strong>
-                                                    <span>: '
-                                                        . e($shipping->contact_person) .
-                                                    '</span>
-                                                </div>
+                                        Placeholder::make('shipping_postal_code_display')
+                                            ->label('Postal Code')
+                                            ->content(
+                                                fn (?PurchaseOrder $record) =>
+                                                    $record?->shippingAddress?->postal_code ?? '-'
+                                            ),
 
-                                                <div>
-                                                    <strong style="display:inline-block;width:140px;">
-                                                        Phone
-                                                    </strong>
-                                                    <span>: '
-                                                        . e($shipping->phone) .
-                                                    '</span>
-                                                </div>
+                                        Placeholder::make('shipping_country_display')
+                                            ->label('Country')
+                                            ->content(
+                                                fn (?PurchaseOrder $record) =>
+                                                    $record?->shippingAddress?->country ?? '-'
+                                            ),
 
-                                                <div>
-                                                    <strong style="display:inline-block;width:140px;">
-                                                        Email
-                                                    </strong>
-                                                    <span>: '
-                                                        . e($shipping->email) .
-                                                    '</span>
-                                                </div>
+                                        Placeholder::make('shipping_attention_display')
+                                            ->label('Attention')
+                                            ->content(
+                                                fn (?PurchaseOrder $record) =>
+                                                    $record?->shippingAddress?->attention ?? '-'
+                                            ),
 
-                                            </div>'
-                                        );
-                                    }),
+                                        Placeholder::make('shipping_contact_person_display')
+                                            ->label('Contact Person')
+                                            ->content(
+                                                fn (?PurchaseOrder $record) =>
+                                                    $record?->shippingAddress?->contact_person ?? '-'
+                                            ),
+
+                                        Placeholder::make('shipping_phone_display')
+                                            ->label('Phone')
+                                            ->content(
+                                                fn (?PurchaseOrder $record) =>
+                                                    $record?->shippingAddress?->phone ?? '-'
+                                            ),
+
+                                        Placeholder::make('shipping_email_display')
+                                            ->label('Email')
+                                            ->content(
+                                                fn (?PurchaseOrder $record) =>
+                                                    $record?->shippingAddress?->email ?? '-'
+                                            ),
+
+                                    ]),
 
                             ]),
 
                     ]),
 
-                /*
-                |--------------------------------------------------------------------------
-                | Supporting Documents
-                |--------------------------------------------------------------------------
-                */
+                    /*
+                    |--------------------------------------------------------------------------
+                    | SUPPORTING DOCUMENTS
+                    |--------------------------------------------------------------------------
+                    */
 
-                Section::make('Supporting Documents')
-                    ->description(
-                        'Supplier quotations and other supporting documents for this Purchase Order.'
-                    )
-                    ->icon('heroicon-o-paper-clip')
-                    ->iconColor('primary')
-                    ->columnSpanFull()
-                    ->collapsible()
-                    ->schema([
+                    Section::make('Supporting Documents')
+                        ->description(
+                            'Supplier quotations and other supporting documents for this Purchase Order.'
+                        )
+                        ->icon('heroicon-o-paper-clip')
+                        ->iconColor('primary')
+                        ->columnSpanFull()
+                        ->extraAttributes([
+                            'class' => 'po-supporting-documents',
+                        ])
+                        ->collapsible()
+                        ->schema([
 
-                        Placeholder::make('supporting_documents')
-                            ->label('Documents')
-                            ->content(
-                                fn (?PurchaseOrder $record) =>
-                                    self::renderSupportingDocuments($record)
-                            ),
+                            Placeholder::make('supporting_documents')
+                                ->label('Documents')
+                                ->content(
+                                    fn (?PurchaseOrder $record) =>
+                                        self::renderSupportingDocuments($record)
+                                ),
 
-                    ]),
-
-                /*
-                |--------------------------------------------------------------------------
-                | Financial Summary
-                |--------------------------------------------------------------------------
-                */
-
-                Section::make('Financial Summary')
-                    ->description(
-                        'Financial summary calculated automatically from Purchase Order Items.'
-                    )
-                    ->icon('heroicon-o-calculator')
-                    ->iconColor('primary')
-                    ->columnSpanFull()
-                    ->extraAttributes([
-                        'class' => 'po-section',
-                    ])
-                    ->columns(4)
-                    ->schema([
-
-                        /*
-                        |--------------------------------------------------------------------------
-                        | Subtotal
-                        |--------------------------------------------------------------------------
-                        */
-
-                        Placeholder::make('subtotal_display')
-                            ->label('Subtotal')
-                            ->content(
-                                fn (?PurchaseOrder $record) =>
-                                    'Rp. ' . number_format(
-                                        (float) ($record?->subtotal ?? 0),
-                                        2
-                                    )
-                            ),
-
-                        /*
-                        |--------------------------------------------------------------------------
-                        | Discount
-                        |--------------------------------------------------------------------------
-                        */
-
-                        Placeholder::make('discount_display')
-                            ->label('Discount')
-                            ->content(
-                                fn (?PurchaseOrder $record) =>
-                                    'Rp. ' . number_format(
-                                        (float) ($record?->discount_amount ?? 0),
-                                        2
-                                    )
-                            ),
-
-                        /*
-                        |--------------------------------------------------------------------------
-                        | Tax
-                        |--------------------------------------------------------------------------
-                        */
-
-                        Placeholder::make('tax_display')
-                            ->label('Tax')
-                            ->content(
-                                fn (?PurchaseOrder $record) =>
-                                    'Rp. ' . number_format(
-                                        (float) ($record?->tax_amount ?? 0),
-                                        2
-                                    )
-                            ),
-
-                        /*
-                        |--------------------------------------------------------------------------
-                        | Grand Total
-                        |--------------------------------------------------------------------------
-                        */
-
-                        Placeholder::make('grand_total_display')
-                            ->label('Grand Total')
-                            ->content(
-                                fn (?PurchaseOrder $record) =>
-                                    'Rp. ' . number_format(
-                                        (float) ($record?->grand_total ?? 0),
-                                        2
-                                    )
-                            )
-                            ->extraAttributes([
-                                'class' =>
-                                    'font-semibold text-primary-600 dark:text-primary-400',
-                            ]),
-
-                    ]),
+                        ]),
 
             ]);
     }
@@ -688,9 +687,30 @@ class PurchaseOrderForm
 
         if (! $assignment) {
             return new \Illuminate\Support\HtmlString(
-                '<div class="text-sm text-gray-500">
-                    No Assignment Material Requisition found.
-                </div>'
+                '
+                <div class="po-supporting-documents-table-wrapper">
+
+                    <table class="po-supporting-documents-table">
+
+                        <thead>
+                            <tr>
+                                <th>Document</th>
+                                <th>Type</th>
+                                <th>Uploaded By</th>
+                                <th>Uploaded At</th>
+                                <th>View</th>
+                                <th>Download</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            '.$rows.'
+                        </tbody>
+
+                    </table>
+
+                </div>
+                '
             );
         }
 

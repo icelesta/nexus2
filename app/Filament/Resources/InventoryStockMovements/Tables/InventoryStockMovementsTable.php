@@ -38,12 +38,15 @@ class InventoryStockMovementsTable
                 TextColumn::make('created_at')
                     ->label('Date & Time')
                     ->dateTime('d M Y H:i:s')
+                    ->weight('bold')
                     ->sortable()
                     ->toggleable(),
 
                 TextColumn::make('reference_number')
                     ->label('Reference')
+                    ->weight('bold')
                     ->state(function (InventoryStockMovement $record): string {
+                        // RECEIPT: tampilkan nomor Receiving Record.
                         $receipt = $record->goodsReceipt;
 
                         if ($receipt) {
@@ -52,20 +55,31 @@ class InventoryStockMovementsTable
                                 ?: '-';
                         }
 
-                        if ($record->reference_type && $record->reference_id) {
-                            return $record->reference_type . ' #' . $record->reference_id;
+                        // ISSUE: tampilkan nomor Store Request.
+                        $goodsIssue = $record->goodsIssue;
+
+                        if ($goodsIssue) {
+                            return $goodsIssue->storeRequest?->sr_no ?: '-';
                         }
 
                         return '-';
                     })
                     ->searchable(
                         query: function (Builder $query, string $search): Builder {
-                            return $query->whereHas(
-                                'goodsReceipt',
-                                fn (Builder $receiptQuery) => $receiptQuery
-                                    ->where('grn_no', 'like', "%{$search}%")
-                                    ->orWhere('document_number', 'like', "%{$search}%")
-                            );
+                            return $query->where(function (Builder $query) use ($search) {
+                                $query
+                                    ->whereHas(
+                                        'goodsReceipt',
+                                        fn (Builder $receiptQuery) => $receiptQuery
+                                            ->where('grn_no', 'like', "%{$search}%")
+                                            ->orWhere('document_number', 'like', "%{$search}%")
+                                    )
+                                    ->orWhereHas(
+                                        'goodsIssue.storeRequest',
+                                        fn (Builder $storeRequestQuery) => $storeRequestQuery
+                                            ->where('sr_no', 'like', "%{$search}%")
+                                    );
+                            });
                         }
                     )
                     ->copyable(),
@@ -90,6 +104,7 @@ class InventoryStockMovementsTable
                 TextColumn::make('item.item_name')
                     ->label('Item Name')
                     ->searchable()
+                    ->weight('bold')
                     ->sortable()
                     ->wrap(),
 

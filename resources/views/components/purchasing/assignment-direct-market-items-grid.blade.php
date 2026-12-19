@@ -476,36 +476,329 @@
 
                                 </td>
 
-                                <td class="border px-2 py-1.5 truncate">
+                                <td class="border px-2 py-1.5 overflow-visible">
 
-                                    @if (
-                                        $this->canEdit
-                                        && $editingRow === $item->id
-                                    )
+                                    @if ($this->canEdit && $editingRow === $item->id)
 
-                                        <select
-                                            wire:model="selectedSupplier.{{ $item->id }}"
-                                            class="
-                                                w-full
-                                                rounded-md
-                                                border-gray-300
-                                                text-xs
+                                        <div
+                                            class="relative w-full min-w-0"
+                                            x-data="{
+                                                open: false,
+                                                search: '',
+                                                selectedId: @js((string) ($selectedSupplier[$item->id] ?? '')),
+
+                                                suppliers: @js(
+                                                    $suppliers->map(fn ($supplier) => [
+                                                        'id' => (string) $supplier->id,
+                                                        'name' => $supplier->supplier_name,
+                                                    ])->values()
+                                                ),
+
+                                                get filteredSuppliers() {
+                                                    const term = this.search.toLowerCase().trim();
+
+                                                    return this.suppliers.filter(supplier =>
+                                                        (supplier.name ?? '').toLowerCase().includes(term)
+                                                    );
+                                                },
+
+                                                get selectedName() {
+                                                    return this.suppliers.find(
+                                                        supplier => supplier.id === this.selectedId
+                                                    )?.name ?? '';
+                                                },
+
+                                                closeDropdown() {
+                                                    this.open = false;
+                                                    this.search = '';
+                                                },
+
+                                                positionPanel() {
+                                                    const trigger = this.$refs.trigger;
+                                                    const panel = this.$refs.panel;
+
+                                                    if (!trigger || !panel) return;
+
+                                                    const rect = trigger.getBoundingClientRect();
+
+                                                    const viewportWidth = window.innerWidth;
+                                                    const viewportHeight = window.innerHeight;
+
+                                                    const margin = 12;
+                                                    const gap = 6;
+
+                                                    const width = Math.min(320, viewportWidth - (margin * 2));
+
+                                                    panel.style.width = `${width}px`;
+                                                    panel.style.maxHeight = `${viewportHeight - (margin * 2)}px`;
+                                                    panel.style.zIndex = '99999';
+
+                                                    const list = panel.querySelector('[data-supplier-list]');
+
+                                                    if (list) {
+                                                        list.style.maxHeight = `${Math.max(
+                                                            120,
+                                                            Math.min(360, viewportHeight - 180)
+                                                        )}px`;
+                                                    }
+
+                                                    const panelHeight = panel.getBoundingClientRect().height;
+
+                                                    const left = Math.max(
+                                                        margin,
+                                                        Math.min(
+                                                            rect.left,
+                                                            viewportWidth - width - margin
+                                                        )
+                                                    );
+
+                                                    const spaceBelow = viewportHeight - rect.bottom - margin;
+                                                    const spaceAbove = rect.top - margin;
+
+                                                    let top;
+
+                                                    if (
+                                                        spaceBelow < panelHeight + gap &&
+                                                        spaceAbove > spaceBelow
+                                                    ) {
+                                                        top = Math.max(
+                                                            margin,
+                                                            rect.top - panelHeight - gap
+                                                        );
+                                                    } else {
+                                                        top = rect.bottom + gap;
+                                                    }
+
+                                                    panel.style.left = `${left}px`;
+                                                    panel.style.top = `${top}px`;
+                                                },
+
+                                                openDropdown() {
+                                                    this.open = true;
+                                                    this.search = '';
+
+                                                    this.$nextTick(() => {
+                                                        this.positionPanel();
+
+                                                        this.$nextTick(() => {
+                                                            this.$refs.supplierSearch?.focus();
+                                                        });
+                                                    });
+                                                },
+
+                                                selectSupplier(supplier) {
+                                                    this.selectedId = supplier.id;
+
+                                                    $wire.set(
+                                                        'selectedSupplier.{{ $item->id }}',
+                                                        supplier.id
+                                                    );
+
+                                                    this.closeDropdown();
+                                                },
+
+                                                clearSupplier() {
+                                                    this.selectedId = '';
+
+                                                    $wire.set(
+                                                        'selectedSupplier.{{ $item->id }}',
+                                                        ''
+                                                    );
+
+                                                    this.closeDropdown();
+                                                }
+                                            }"
+
+                                            @click.window="
+                                                if (
+                                                    open &&
+                                                    !$refs.trigger?.contains($event.target) &&
+                                                    !$refs.panel?.contains($event.target)
+                                                ) {
+                                                    closeDropdown();
+                                                }
                                             "
+
+                                            @keydown.escape.window="closeDropdown()"
+                                            @scroll.window="closeDropdown()"
+                                            @resize.window="closeDropdown()"
                                         >
 
-                                            <option value="">
-                                                -- Select Supplier --
-                                            </option>
+                                            {{-- SUPPLIER TRIGGER --}}
 
-                                            @foreach ($suppliers as $supplier)
+                                            <button
+                                                x-ref="trigger"
+                                                type="button"
+                                                @click="open ? closeDropdown() : openDropdown()"
+                                                class="flex w-full min-w-0 items-center justify-between gap-2 rounded-md border border-gray-300 bg-white px-2 py-2 text-xs shadow-sm transition hover:border-green-500 focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-500/20"
+                                            >
 
-                                                <option value="{{ $supplier->id }}">
-                                                    {{ $supplier->supplier_name }}
-                                                </option>
+                                                <span
+                                                    class="min-w-0 truncate text-left"
+                                                    :class="selectedName
+                                                        ? 'text-gray-800'
+                                                        : 'text-gray-400'"
+                                                    x-text="selectedName || '-- Select Supplier --'"
+                                                ></span>
 
-                                            @endforeach
+                                                <svg
+                                                    class="h-4 w-4 shrink-0 text-gray-500 transition-transform"
+                                                    :class="open ? 'rotate-180' : ''"
+                                                    xmlns="http://www.w3.org/2000/svg"
+                                                    fill="none"
+                                                    viewBox="0 0 24 24"
+                                                    stroke="currentColor"
+                                                >
+                                                    <path
+                                                        stroke-linecap="round"
+                                                        stroke-linejoin="round"
+                                                        stroke-width="2"
+                                                        d="m19 9-7 7-7-7"
+                                                    />
+                                                </svg>
 
-                                        </select>
+                                            </button>
+
+                                            {{-- TELEPORTED SUPPLIER PANEL --}}
+
+                                            <template x-teleport="body">
+
+                                                <div
+                                                    x-ref="panel"
+                                                    x-cloak
+                                                    x-show="open"
+                                                    x-transition
+                                                    @click.stop
+                                                    style="display: none; position: fixed; z-index: 99999;"
+                                                    class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-2xl"
+                                                >
+
+                                                    {{-- SEARCH --}}
+
+                                                    <div class="border-b border-gray-100 bg-gray-50 p-3">
+
+                                                        <div class="relative">
+
+                                                            <svg
+                                                                class="absolute left-3 top-2.5 h-4 w-4 text-gray-400"
+                                                                xmlns="http://www.w3.org/2000/svg"
+                                                                fill="none"
+                                                                viewBox="0 0 24 24"
+                                                                stroke="currentColor"
+                                                            >
+                                                                <circle
+                                                                    cx="11"
+                                                                    cy="11"
+                                                                    r="7"
+                                                                    stroke-width="2"
+                                                                />
+                                                                <path
+                                                                    d="m20 20-4-4"
+                                                                    stroke-width="2"
+                                                                />
+                                                            </svg>
+
+                                                            <input
+                                                                x-ref="supplierSearch"
+                                                                type="text"
+                                                                x-model="search"
+                                                                @click.stop
+                                                                placeholder="Search supplier..."
+                                                                class="w-full rounded-lg border border-gray-200 bg-white py-2.5 pl-9 pr-3 text-xs focus:border-green-500 focus:ring-green-500"
+                                                            >
+
+                                                        </div>
+
+                                                    </div>
+
+                                                    {{-- SUPPLIER LIST --}}
+
+                                                    <div
+                                                        data-supplier-list
+                                                        class="overflow-y-auto overscroll-contain p-2"
+                                                        style="max-height: 360px;"
+                                                    >
+
+                                                        {{-- CLEAR SELECTION --}}
+
+                                                        <button
+                                                            type="button"
+                                                            @click="clearSupplier()"
+                                                            class="flex min-h-[36px] w-full items-center rounded-lg px-3 py-2 text-left text-xs text-gray-500 transition hover:bg-gray-50"
+                                                        >
+                                                            -- Select Supplier --
+                                                        </button>
+
+                                                        {{-- SUPPLIER OPTIONS --}}
+
+                                                        <template
+                                                            x-for="supplier in filteredSuppliers"
+                                                            :key="supplier.id"
+                                                        >
+
+                                                            <button
+                                                                type="button"
+                                                                @click="selectSupplier(supplier)"
+                                                                class="flex min-h-[36px] w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left text-xs transition hover:bg-green-50"
+                                                                :class="selectedId === supplier.id
+                                                                    ? 'bg-green-50 font-semibold text-green-700'
+                                                                    : 'text-gray-700'"
+                                                            >
+
+                                                                <span
+                                                                    class="min-w-0 truncate"
+                                                                    x-text="supplier.name"
+                                                                ></span>
+
+                                                                <svg
+                                                                    x-show="selectedId === supplier.id"
+                                                                    class="h-4 w-4 shrink-0 text-green-600"
+                                                                    xmlns="http://www.w3.org/2000/svg"
+                                                                    fill="none"
+                                                                    viewBox="0 0 24 24"
+                                                                    stroke="currentColor"
+                                                                >
+                                                                    <path
+                                                                        stroke-linecap="round"
+                                                                        stroke-linejoin="round"
+                                                                        stroke-width="2"
+                                                                        d="m5 12 4 4L19 6"
+                                                                    />
+                                                                </svg>
+
+                                                            </button>
+
+                                                        </template>
+
+                                                        {{-- EMPTY RESULT --}}
+
+                                                        <div
+                                                            x-show="filteredSuppliers.length === 0"
+                                                            class="px-3 py-6 text-center text-xs text-gray-400"
+                                                        >
+                                                            No supplier found.
+                                                        </div>
+
+                                                    </div>
+
+                                                    {{-- FOOTER --}}
+
+                                                    <div class="border-t border-gray-100 bg-gray-50 px-3 py-2">
+
+                                                        <p class="text-[10px] text-gray-500">
+
+                                                            <span x-text="filteredSuppliers.length"></span>
+                                                            supplier(s) found
+
+                                                        </p>
+
+                                                    </div>
+
+                                                </div>
+
+                                            </template>
+
+                                        </div>
 
                                     @else
 
@@ -514,6 +807,7 @@
                                     @endif
 
                                 </td>
+
 
                                 <td class="border px-2 py-1.5 text-right">
 
