@@ -122,6 +122,12 @@ class ApprovalNotification extends Notification
             'PURCHASE_ORDER' =>
                 'Purchase Order',
 
+            'STORE_REQUEST' =>
+                'Store Request',
+
+            'INVENTORY_ADJUSTMENT' =>
+                'Inventory Adjustment',
+
             default =>
                 'Document',
         };
@@ -213,6 +219,11 @@ class ApprovalNotification extends Notification
 
             'STORE_REQUEST' => route(
                 'filament.admin.resources.store-requests.view',
+                ['record' => $this->documentId],
+            ),
+
+            'INVENTORY_ADJUSTMENT' => route(
+                'filament.admin.resources.inventory-adjustments.view',
                 ['record' => $this->documentId],
             ),
 

@@ -29,6 +29,9 @@ class InventoryStockMovement extends Model
             'reference_id' => 'integer',
             'created_by' => 'integer',
 
+            'inventory_adjustment_id' => 'integer',
+            'inventory_adjustment_item_id' => 'integer',
+
             'quantity' => 'decimal:4',
             'balance_before' => 'decimal:4',
             'balance_after' => 'decimal:4',
@@ -95,4 +98,22 @@ class InventoryStockMovement extends Model
     {
         return $this->belongsTo(User::class, 'created_by');
     }
+
+    // Inventory Adjustment
+    public function inventoryAdjustment(): BelongsTo
+    {
+        return $this->belongsTo(
+            InventoryAdjustment::class,
+            'inventory_adjustment_id'
+        );
+    }
+
+    public function inventoryAdjustmentItem(): BelongsTo
+    {
+        return $this->belongsTo(
+            InventoryAdjustmentItem::class,
+            'inventory_adjustment_item_id'
+        );
+    }
+
 }

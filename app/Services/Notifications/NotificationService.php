@@ -8,6 +8,7 @@ use App\Models\ApprovalTransaction;
 use App\Models\StoreRequest;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseRequisition;
+use App\Models\InventoryAdjustment;
 use App\Models\User;
 use App\Notifications\ApprovalNotification;
 use Illuminate\Support\Collection;
@@ -304,7 +305,7 @@ class NotificationService
 
     protected function findDocument(
         ApprovalTransaction $transaction,
-    ): PurchaseRequisition|PurchaseOrder|StoreRequest|null {
+    ): PurchaseRequisition|PurchaseOrder|StoreRequest|InventoryAdjustment|null {
 
         return match (
             $transaction->document_type
@@ -328,6 +329,12 @@ class NotificationService
                         $transaction->document_id
                     ),
 
+            'INVENTORY_ADJUSTMENT' =>
+                InventoryAdjustment::query()
+                    ->find(
+                        $transaction->document_id
+                    ),
+
             default =>
                 null,
         };
@@ -340,8 +347,14 @@ class NotificationService
     */
 
     protected function documentRequester(
-        PurchaseRequisition|PurchaseOrder|StoreRequest $document,
+        PurchaseRequisition|PurchaseOrder|StoreRequest|InventoryAdjustment $document,
     ): ?User {
+
+        if ($document instanceof InventoryAdjustment) {
+            return User::query()->find(
+                $document->created_by
+            );
+        }
 
         return User::query()
             ->find(

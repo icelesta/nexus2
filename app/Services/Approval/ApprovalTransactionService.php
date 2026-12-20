@@ -923,6 +923,21 @@ class ApprovalTransactionService
                         ->get();
                 }
 
+                elseif ($transaction->document_type === 'INVENTORY_ADJUSTMENT') {
+                    \App\Models\InventoryAdjustment::query()
+                        ->lockForUpdate()
+                        ->findOrFail((int) $transaction->document_id);
+
+                    $transaction = ApprovalTransaction::query()
+                        ->lockForUpdate()
+                        ->findOrFail((int) $transaction->getKey());
+
+                    $transaction->steps()
+                        ->orderBy('approval_level')
+                        ->lockForUpdate()
+                        ->get();
+                }
+
                 /*
                 |--------------------------------------------------------------------------
                 | Load Required Relations
@@ -1432,7 +1447,7 @@ class ApprovalTransactionService
                             $assignment->getKey()
                         )
                         ->lockForUpdate()
-                        ->get();                    
+                        ->get();
 
                     $assignment->update([
                         'status' =>
@@ -1504,6 +1519,70 @@ class ApprovalTransactionService
                     'updated_by' =>
                         $approver->getKey(),
                 ]);
+
+                /*
+                |--------------------------------------------------------------------------
+                | Inventory Adjustment Final Approval & Posting
+                |--------------------------------------------------------------------------
+                */
+
+                if (
+                    $transaction->document_type === 'INVENTORY_ADJUSTMENT'
+                ) {
+                    $adjustment = \App\Models\InventoryAdjustment::query()
+                        ->lockForUpdate()
+                        ->findOrFail((int) $transaction->document_id);
+
+                    if (! $adjustment->isPendingApproval()) {
+                        throw new RuntimeException(
+                            "Inventory Adjustment [{$adjustment->adjustment_no}] "
+                            . 'is not in a valid state for final approval.'
+                        );
+                    }
+
+                    $adjustment->update([
+                        'status' => \App\Models\InventoryAdjustment::STATUS_APPROVED,
+                        'approved_by' => $approver->getKey(),
+                        'approved_at' => now(),
+                        'updated_by' => $approver->getKey(),
+                    ]);
+
+                    app(
+                        \App\Services\Inventory\InventoryAdjustmentAuditService::class
+                    )->record(
+                        adjustment: $adjustment,
+                        eventType: \App\Models\InventoryAdjustmentAudit::EVENT_APPROVED,
+                        reason: $remarks,
+                        metadata: [
+                            'approval_transaction_id' => $transaction->getKey(),
+                            'approval_level' => $step->approval_level,
+                            'approved_by' => $approver->getKey(),
+                        ],
+                        actorId: (int) $approver->getKey(),
+                    );
+
+                    /*
+                     * Posting runs inside the same database transaction.
+                     * Any posting failure rolls back approval and stock changes.
+                     */
+                    app(
+                        \App\Services\Inventory\InventoryAdjustmentPostingService::class
+                    )->postApproved(
+                        (int) $adjustment->getKey(),
+                        (int) $approver->getKey(),
+                    );
+
+                    $transaction = $transaction->fresh([
+                        'approvalMaster',
+                        'steps',
+                    ]);
+
+                    app(
+                        \App\Services\Notifications\NotificationService::class
+                    )->notifyFinalApproved($transaction);
+
+                    return $transaction;
+                }
 
                 /*
                 |--------------------------------------------------------------------------
@@ -1730,6 +1809,31 @@ class ApprovalTransactionService
                 */
                 if ($transaction->document_type === 'STORE_REQUEST') {
                     \App\Models\StoreRequest::query()
+                        ->lockForUpdate()
+                        ->findOrFail((int) $transaction->document_id);
+
+                    $transaction = ApprovalTransaction::query()
+                        ->lockForUpdate()
+                        ->findOrFail((int) $transaction->getKey());
+
+                    $transaction->steps()
+                        ->orderBy('approval_level')
+                        ->lockForUpdate()
+                        ->get();
+                }
+
+                elseif (
+                    $transaction->document_type === 'INVENTORY_ADJUSTMENT'
+                ) {
+                    /*
+                    |--------------------------------------------------------------------------
+                    | Inventory Adjustment Locking
+                    |--------------------------------------------------------------------------
+                    | Lock order:
+                    | Inventory Adjustment -> Approval Transaction -> Approval Steps.
+                    */
+
+                    \App\Models\InventoryAdjustment::query()
                         ->lockForUpdate()
                         ->findOrFail((int) $transaction->document_id);
 
@@ -2026,6 +2130,63 @@ class ApprovalTransactionService
                     ]);
                 }
 
+                /*
+                |--------------------------------------------------------------------------
+                | Inventory Adjustment Rejection
+                |--------------------------------------------------------------------------
+                */
+
+                if (
+                    $transaction->document_type === 'INVENTORY_ADJUSTMENT'
+                ) {
+                    $adjustment = \App\Models\InventoryAdjustment::query()
+                        ->lockForUpdate()
+                        ->findOrFail((int) $transaction->document_id);
+
+                    if (! $adjustment->isPendingApproval()) {
+                        throw new RuntimeException(
+                            "Inventory Adjustment [{$adjustment->adjustment_no}] "
+                            . 'is not in a valid state for rejection.'
+                        );
+                    }
+
+                    $adjustment->update([
+                        'status' => \App\Models\InventoryAdjustment::STATUS_REJECTED,
+                        'rejected_by' => $approver->getKey(),
+                        'rejected_at' => now(),
+                        'rejection_reason' => $remarks,
+                        'updated_by' => $approver->getKey(),
+                    ]);
+
+                    app(
+                        \App\Services\Inventory\InventoryAdjustmentAuditService::class
+                    )->record(
+                        adjustment: $adjustment,
+                        eventType: \App\Models\InventoryAdjustmentAudit::EVENT_REJECTED,
+                        reason: $remarks,
+                        metadata: [
+                            'approval_transaction_id' => $transaction->getKey(),
+                            'approval_level' => $step->approval_level,
+                            'rejected_by' => $approver->getKey(),
+                        ],
+                        actorId: (int) $approver->getKey(),
+                    );
+
+                    $transaction = $transaction->fresh([
+                        'approvalMaster',
+                        'steps',
+                    ]);
+
+                    app(
+                        \App\Services\Notifications\NotificationService::class
+                    )->notifyRejected(
+                        $transaction,
+                        $approver,
+                        $remarks,
+                    );
+
+                    return $transaction;
+                }
 
                 /*
                 |--------------------------------------------------------------------------
@@ -2377,6 +2538,31 @@ class ApprovalTransactionService
         ApprovalTransactionStep $step,
         User $approver
     ): void {
+
+        /*
+        |--------------------------------------------------------------------------
+        | Inventory Adjustment Maker-Checker Validation
+        |--------------------------------------------------------------------------
+        */
+
+        $transaction = $step->transaction;
+
+        if (
+            $transaction
+            && $transaction->document_type === 'INVENTORY_ADJUSTMENT'
+        ) {
+            $adjustment = \App\Models\InventoryAdjustment::query()
+                ->findOrFail((int) $transaction->document_id);
+
+            if (
+                (int) $adjustment->created_by
+                === (int) $approver->getKey()
+            ) {
+                throw new RuntimeException(
+                    'Maker cannot approve or reject their own Inventory Adjustment.'
+                );
+            }
+        }
 
         if (! $approver->is_active) {
             throw new RuntimeException(

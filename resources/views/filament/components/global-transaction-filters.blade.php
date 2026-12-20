@@ -27,6 +27,11 @@
                 ? 'nexus-po-transaction-filters'
                 : ''
         }}
+        {{
+            $livewire instanceof \App\Filament\Resources\InventoryAdjustments\Pages\ListInventoryAdjustments
+                ? 'nexus-inventory-adjustment-transaction-filters'
+                : ''
+        }}
     ">
 
 

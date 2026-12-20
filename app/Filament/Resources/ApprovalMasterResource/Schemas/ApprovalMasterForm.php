@@ -55,13 +55,16 @@ class ApprovalMasterForm
                         Select::make('module')
                             ->label('Module')
                             ->required()
+
                             ->options([
-                                'MATERIAL_REQUISITION' => 'Material Requisition',
-                                'DIRECT_MARKET'        => 'Direct Market',
-                                'PURCHASE_ORDER'       => 'Purchase Order',
-                                'GOODS_RECEIPT'        => 'Goods Receipt',
-                                'STORE_REQUEST'        => 'Store Request',
+                                'MATERIAL_REQUISITION'  => 'Material Requisition',
+                                'DIRECT_MARKET'         => 'Direct Market',
+                                'PURCHASE_ORDER'        => 'Purchase Order',
+                                'GOODS_RECEIPT'         => 'Goods Receipt',
+                                'STORE_REQUEST'         => 'Store Request',
+                                'INVENTORY_ADJUSTMENT'  => 'Inventory Adjustment',
                             ])
+
                             ->searchable()
                             ->native(false)
                             ->placeholder('Select module')
