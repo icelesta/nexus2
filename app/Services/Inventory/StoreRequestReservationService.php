@@ -216,7 +216,8 @@ class StoreRequestReservationService
     }
 
     /**
-     * Release reserved stock when an approved Store Request is cancelled.
+     * Release remaining reserved stock when an approved or partially
+     * issued Store Request is cancelled.
      *
      * Must run inside the Store Request cancellation transaction.
      */
@@ -236,9 +237,12 @@ class StoreRequestReservationService
                 ->lockForUpdate()
                 ->findOrFail($storeRequestId);
 
-            if ($storeRequest->status !== StoreRequest::STATUS_APPROVED) {
+            if (! in_array($storeRequest->status, [
+                StoreRequest::STATUS_APPROVED,
+                StoreRequest::STATUS_PARTIALLY_ISSUED,
+            ], true)) {
                 throw new RuntimeException(
-                    'Only an APPROVED Store Request can release its reservation.'
+                    'Only an APPROVED or PARTIALLY ISSUED Store Request can release its reservation.'
                 );
             }
 
@@ -254,17 +258,51 @@ class StoreRequestReservationService
                 );
             }
 
+            $releaseByItem = [];
+            $releaseLines = [];
+
             foreach ($items as $item) {
-                if ((float) $item->issued_qty > 0) {
+                $requestQty = round((float) $item->request_qty, 4);
+                $issuedQty = round((float) $item->issued_qty, 4);
+
+                if (
+                    $requestQty <= 0
+                    || $issuedQty < 0
+                    || $issuedQty > $requestQty + 0.0000001
+                ) {
                     throw new RuntimeException(
-                        'Store Request cannot be cancelled because goods have already been issued.'
+                        "Invalid request or issued quantity for item [{$item->item_id}]."
                     );
                 }
+
+                $remainingQty = round($requestQty - $issuedQty, 4);
+
+                if ($remainingQty <= 0) {
+                    continue;
+                }
+
+                $itemId = (int) $item->item_id;
+
+                $releaseByItem[$itemId] = round(
+                    ($releaseByItem[$itemId] ?? 0) + $remainingQty,
+                    4
+                );
+
+                $releaseLines[] = [
+                    'item' => $item,
+                    'request_qty' => $requestQty,
+                    'issued_qty' => $issuedQty,
+                    'remaining_qty' => $remainingQty,
+                ];
             }
 
-            $itemIds = $items
-                ->pluck('item_id')
-                ->unique()
+            if ($releaseByItem === []) {
+                throw new RuntimeException(
+                    'No outstanding stock reservation found for this Store Request.'
+                );
+            }
+
+            $itemIds = collect(array_keys($releaseByItem))
                 ->sort()
                 ->values();
 
@@ -276,56 +314,81 @@ class StoreRequestReservationService
                 ->get()
                 ->keyBy('item_id');
 
-            /*
-             * Validate all reservation balances before changing any stock.
-             */
-            foreach ($items as $item) {
-                $stock = $stocks->get($item->item_id);
+            $auditBalances = [];
+
+            foreach ($releaseByItem as $itemId => $totalReleaseQty) {
+                $stock = $stocks->get($itemId);
 
                 if (! $stock) {
                     throw new RuntimeException(
-                        "Stock balance not found for item [{$item->item_id}]."
+                        "Stock balance not found for item [{$itemId}]."
                     );
                 }
 
-                $reservedQty = round((float) $stock->qty_reserved, 4);
-                $requestQty = round((float) $item->request_qty, 4);
+                $onHand = round((float) $stock->qty_on_hand, 4);
+                $reserved = round((float) $stock->qty_reserved, 4);
+                $available = round((float) $stock->qty_available, 4);
 
-                if ($reservedQty + 0.0000001 < $requestQty) {
+                if (
+                    $reserved + 0.0000001 < $totalReleaseQty
+                    || $reserved < 0
+                    || $onHand < 0
+                    || $reserved > $onHand + 0.0000001
+                    || abs(($onHand - $reserved) - $available) > 0.0000001
+                ) {
                     throw new RuntimeException(
-                        "Reserved stock is insufficient to release item [{$item->item_id}]."
+                        "Invalid or insufficient reservation balance for item [{$itemId}]."
                     );
                 }
+
+                $newReserved = round($reserved - $totalReleaseQty, 4);
+                $newAvailable = round($onHand - $newReserved, 4);
+
+                $auditBalances[$itemId] = [
+                    'reserved' => $reserved,
+                    'available' => $available,
+                    'on_hand' => $onHand,
+                    'new_reserved' => $newReserved,
+                    'new_available' => $newAvailable,
+                ];
             }
 
             /*
-             * Release all reservations atomically.
+             * Update each stock row once.
+             * Physical stock is never changed by cancellation.
              */
-            foreach ($items as $item) {
-                /** @var ItemStock $stock */
-                $stock = $stocks->get($item->item_id);
+            foreach ($releaseByItem as $itemId => $totalReleaseQty) {
+                $stock = $stocks->get($itemId);
+                $balance = $auditBalances[$itemId];
 
-                $oldReserved = round((float) $stock->qty_reserved, 4);
-                $oldAvailable = round((float) $stock->qty_available, 4);
+                $stock->update([
+                    'qty_reserved' => $balance['new_reserved'],
+                    'qty_available' => $balance['new_available'],
+                ]);
+            }
 
-                $requestQty = round((float) $item->request_qty, 4);
+            /*
+             * Record each SR item's remaining reservation release.
+             */
+            foreach ($releaseLines as $line) {
+                $item = $line['item'];
+                $itemId = (int) $item->item_id;
+                $remainingQty = $line['remaining_qty'];
 
-                $newReserved = round($oldReserved - $requestQty, 4);
-                $newAvailable = round(
-                    (float) $stock->qty_on_hand - $newReserved,
+                $balance = $auditBalances[$itemId];
+
+                $oldReserved = $balance['reserved'];
+                $oldAvailable = $balance['available'];
+
+                $newReserved = round(
+                    $oldReserved - $remainingQty,
                     4
                 );
 
-                if ($newReserved < 0 || $newAvailable < 0) {
-                    throw new RuntimeException(
-                        "Invalid stock balance while releasing item [{$item->item_id}]."
-                    );
-                }
-
-                $stock->update([
-                    'qty_reserved' => $newReserved,
-                    'qty_available' => $newAvailable,
-                ]);
+                $newAvailable = round(
+                    $balance['on_hand'] - $newReserved,
+                    4
+                );
 
                 StoreRequestAudit::create([
                     'store_request_id' => $storeRequest->id,
@@ -335,20 +398,29 @@ class StoreRequestReservationService
                     'old_value' => json_encode([
                         'qty_reserved' => $oldReserved,
                         'qty_available' => $oldAvailable,
+                        'request_qty' => $line['request_qty'],
+                        'issued_qty' => $line['issued_qty'],
                     ], JSON_THROW_ON_ERROR),
                     'new_value' => json_encode([
                         'qty_reserved' => $newReserved,
                         'qty_available' => $newAvailable,
-                        'released_qty' => $requestQty,
+                        'released_qty' => $remainingQty,
+                        'issued_qty_preserved' => $line['issued_qty'],
                     ], JSON_THROW_ON_ERROR),
                     'reason' => $reason,
                     'metadata' => [
                         'warehouse_id' => $storeRequest->warehouse_id,
-                        'item_id' => $item->item_id,
+                        'item_id' => $itemId,
                         'actor_id' => $actorId,
+                        'request_qty' => $line['request_qty'],
+                        'issued_qty' => $line['issued_qty'],
+                        'remaining_qty_released' => $remainingQty,
                     ],
                     'user_id' => $actorId,
                 ]);
+
+                $auditBalances[$itemId]['reserved'] = $newReserved;
+                $auditBalances[$itemId]['available'] = $newAvailable;
             }
 
             return $storeRequest->fresh([

@@ -308,20 +308,38 @@ class StoreRequest extends Model
             ->exists();
     }
 
+
     /**
      * Determine whether the Store Request can be cancelled.
      *
-     * Cancellation is permitted before any Goods Issue.
+     * WAITING_APPROVAL and APPROVED must not have issued quantities.
+     * PARTIALLY_ISSUED must have issued quantities but still have
+     * outstanding requested quantities.
      */
     public function canCancel(): bool
     {
-        return in_array(
-            $this->status,
-            [
-                self::STATUS_WAITING_APPROVAL,
-                self::STATUS_APPROVED,
-            ],
-            true,
-        ) && ! $this->hasIssuedQuantity();
+        $quantities = $this->items()
+            ->selectRaw('
+                COALESCE(SUM(request_qty), 0) AS requested_total,
+                COALESCE(SUM(issued_qty), 0) AS issued_total
+            ')
+            ->first();
+
+        $requestedTotal = (float) ($quantities?->requested_total ?? 0);
+        $issuedTotal = (float) ($quantities?->issued_total ?? 0);
+
+        $epsilon = 0.0000001;
+
+        return match ($this->status) {
+            self::STATUS_WAITING_APPROVAL,
+            self::STATUS_APPROVED => $issuedTotal <= $epsilon,
+
+            self::STATUS_PARTIALLY_ISSUED =>
+                $issuedTotal > $epsilon
+                && $issuedTotal < ($requestedTotal - $epsilon),
+
+            default => false,
+        };
     }
+
 }

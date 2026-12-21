@@ -437,7 +437,7 @@ class StoreRequestService
             $userId = (int) $user->getKey();
 
             /*
-             * Close pending approval or release approved reservation.
+             * Close pending approval or release remaining reservation.
              */
             if ($oldStatus === StoreRequest::STATUS_WAITING_APPROVAL) {
                 $this->approvalService->cancelStoreRequestApproval(
@@ -445,7 +445,10 @@ class StoreRequestService
                     $userId,
                     $reason,
                 );
-            } elseif ($oldStatus === StoreRequest::STATUS_APPROVED) {
+            } elseif (in_array($oldStatus, [
+                StoreRequest::STATUS_APPROVED,
+                StoreRequest::STATUS_PARTIALLY_ISSUED,
+            ], true)) {
                 $this->reservationService->release(
                     (int) $storeRequest->getKey(),
                     $userId,
