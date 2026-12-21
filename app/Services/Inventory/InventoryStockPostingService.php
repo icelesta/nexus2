@@ -126,7 +126,6 @@ class InventoryStockPostingService
             $previousValuation = InventoryStockMovement::query()
                 ->where('item_id', $itemId)
                 ->where('warehouse_id', $warehouseId)
-                ->where('movement_type', 'RECEIPT')
                 ->whereNotNull('avg_cost_after')
                 ->orderByDesc('id')
                 ->lockForUpdate()

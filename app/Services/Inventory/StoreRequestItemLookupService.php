@@ -26,7 +26,6 @@ class StoreRequestItemLookupService
         return InventoryStockMovement::query()
             ->where('item_id', $itemId)
             ->where('warehouse_id', $warehouseId)
-            ->where('movement_type', 'RECEIPT')
             ->whereNotNull('avg_cost_after')
             ->latest('id')
             ->first([
@@ -53,7 +52,6 @@ class StoreRequestItemLookupService
             ->select('avg_cost_after')
             ->whereColumn('item_id', 'item_stocks.item_id')
             ->whereColumn('warehouse_id', 'item_stocks.warehouse_id')
-            ->where('movement_type', 'RECEIPT')
             ->whereNotNull('avg_cost_after')
             ->latest('id')
             ->limit(1);

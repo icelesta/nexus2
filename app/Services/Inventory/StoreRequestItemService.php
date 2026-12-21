@@ -108,7 +108,6 @@ class StoreRequestItemService
             ->whereKey((int) $movementId)
             ->where('item_id', $itemId)
             ->where('warehouse_id', $warehouseId)
-            ->where('movement_type', 'RECEIPT')
             ->whereNotNull('avg_cost_after')
             ->first();
 
