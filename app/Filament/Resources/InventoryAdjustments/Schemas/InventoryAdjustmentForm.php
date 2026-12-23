@@ -18,6 +18,8 @@ use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use App\Models\ChartOfAccount;
+use App\Models\CostCenter;
 
 class InventoryAdjustmentForm
 {
@@ -75,10 +77,101 @@ class InventoryAdjustmentForm
                                 ->searchable()
                                 ->preload()
                                 ->live()
-                                ->afterStateUpdated(
-                                    fn ($set) => $set('department_id', null)
-                                )
+                                ->afterStateUpdated(function ($set, $get): void {
+                                    $set('department_id', null);
+                                    $set('cost_center_id', null);
+                                    $set('allocation_journal_coa_id', null);
+
+                                    $items = $get('items') ?? [];
+
+                                    foreach (array_keys($items) as $index) {
+                                        $set("items.{$index}.allocation_journal_coa_id", null);
+                                    }
+                                })
                                 ->required()
+                                ->columnSpan(4),
+
+                            Select::make('adjustment_type')
+                                ->label('Adjustment Type')
+                                ->options([
+                                    InventoryAdjustmentItem::TYPE_INCREASE => 'Increase (+)',
+                                    InventoryAdjustmentItem::TYPE_DECREASE => 'Decrease (-)',
+                                ])
+                                ->required()
+                                ->live()
+                                ->afterStateUpdated(function ($state, $get, $set): void {
+                                    // Header COA must be selected again for the new Adjustment Type.
+                                    $set('allocation_journal_coa_id', null);
+
+                                    $items = $get('items') ?? [];
+
+                                    foreach (array_keys($items) as $index) {
+                                        $set("items.{$index}.adjustment_type", $state);
+                                        $set("items.{$index}.allocation_journal_coa_id", null);
+                                        $set("items.{$index}.valuation_method", null);
+                                        $set("items.{$index}.unit_cost", null);
+                                    }
+                                })
+                                ->columnSpan(4),
+
+                            Select::make('allocation_journal_coa_id')
+                                ->label('Allocation Journal')
+                                ->options(function ($get): array {
+                                    $warehouseId = $get('warehouse_id');
+                                    $adjustmentType = $get('adjustment_type');
+
+                                    if (! $warehouseId || ! $adjustmentType) {
+                                        return [];
+                                    }
+
+                                    $warehouse = Warehouse::query()
+                                        ->whereKey($warehouseId)
+                                        ->where('is_active', true)
+                                        ->first();
+
+                                    if (! $warehouse) {
+                                        return [];
+                                    }
+
+                                    $accountType = match ($adjustmentType) {
+                                        InventoryAdjustmentItem::TYPE_INCREASE => 'Inventory',
+                                        InventoryAdjustmentItem::TYPE_DECREASE => 'Expense',
+                                        default => null,
+                                    };
+
+                                    if (! $accountType) {
+                                        return [];
+                                    }
+
+                                    return ChartOfAccount::query()
+                                        ->where('company_id', $warehouse->company_id)
+                                        ->where('account_type', $accountType)
+                                        ->where('is_active', true)
+                                        ->orderBy('account_code')
+                                        ->get()
+                                        ->mapWithKeys(fn (ChartOfAccount $coa) => [
+                                            $coa->id => "{$coa->account_code} - {$coa->account_name}",
+                                        ])
+                                        ->all();
+                                })
+                                ->searchable()
+                                ->preload()
+                                ->live()
+                                ->required()
+                                ->disabled(fn ($get): bool =>
+                                    blank($get('warehouse_id')) ||
+                                    blank($get('adjustment_type'))
+                                )
+                                ->afterStateUpdated(function ($state, $get, $set): void {
+                                    $items = $get('items') ?? [];
+
+                                    foreach (array_keys($items) as $index) {
+                                        $set(
+                                            "items.{$index}.allocation_journal_coa_id",
+                                            $state
+                                        );
+                                    }
+                                })
                                 ->columnSpan(4),
 
                             Select::make('department_id')
@@ -109,9 +202,54 @@ class InventoryAdjustmentForm
                                 })
                                 ->searchable()
                                 ->preload()
+                                ->live()
+                                ->afterStateUpdated(function ($state, $set): void {
+                                    $set('cost_center_id', null);
+                                })
                                 ->required()
                                 ->disabled(fn ($get): bool =>
                                     blank($get('warehouse_id'))
+                                )
+                                ->columnSpan(4),
+
+
+                            Select::make('cost_center_id')
+                                ->label('Cost Center')
+                                ->options(function ($get): array {
+                                    $warehouseId = $get('warehouse_id');
+                                    $departmentId = $get('department_id');
+
+                                    if (! $warehouseId || ! $departmentId) {
+                                        return [];
+                                    }
+
+                                    $warehouse = Warehouse::query()
+                                        ->whereKey($warehouseId)
+                                        ->where('is_active', true)
+                                        ->first();
+
+                                    if (! $warehouse) {
+                                        return [];
+                                    }
+
+                                    return CostCenter::query()
+                                        ->where('company_id', $warehouse->company_id)
+                                        ->where('branch_id', $warehouse->branch_id)
+                                        ->where('department_id', $departmentId)
+                                        ->where('is_active', true)
+                                        ->orderBy('cost_center_code')
+                                        ->get()
+                                        ->mapWithKeys(fn (CostCenter $costCenter) => [
+                                            $costCenter->id => "{$costCenter->cost_center_code} - {$costCenter->cost_center_name}",
+                                        ])
+                                        ->all();
+                                })
+                                ->searchable()
+                                ->preload()
+                                ->live()
+                                ->disabled(fn ($get): bool =>
+                                    blank($get('warehouse_id')) ||
+                                    blank($get('department_id'))
                                 )
                                 ->columnSpan(4),
 
@@ -241,20 +379,77 @@ class InventoryAdjustmentForm
                                             InventoryAdjustmentItem::TYPE_INCREASE => 'Increase (+)',
                                             InventoryAdjustmentItem::TYPE_DECREASE => 'Decrease (-)',
                                         ])
-                                        ->live()
-                                        ->afterStateUpdated(
-                                            function ($state, $set): void {
-                                                $set('valuation_method', null);
-                                                $set('unit_cost', null);
-                                            }
-                                        )
+                                        ->default(fn ($get) => $get('../../adjustment_type'))
+                                        ->disabled()
+                                        ->dehydrated()
                                         ->required()
+                                        ->columnSpan(4),
+
+                                    Select::make('allocation_journal_coa_id')
+                                        ->label('Allocation Journal')
+                                        ->options(function ($get): array {
+                                            $warehouseId = $get('../../warehouse_id');
+                                            $adjustmentType = $get('../../adjustment_type');
+
+                                            if (! $warehouseId || ! $adjustmentType) {
+                                                return [];
+                                            }
+
+                                            $warehouse = Warehouse::query()
+                                                ->whereKey($warehouseId)
+                                                ->where('is_active', true)
+                                                ->first();
+
+                                            if (! $warehouse) {
+                                                return [];
+                                            }
+
+                                            $accountType = match ($adjustmentType) {
+                                                InventoryAdjustmentItem::TYPE_INCREASE => 'Inventory',
+                                                InventoryAdjustmentItem::TYPE_DECREASE => 'Expense',
+                                                default => null,
+                                            };
+
+                                            if (! $accountType) {
+                                                return [];
+                                            }
+
+                                            return ChartOfAccount::query()
+                                                ->where('company_id', $warehouse->company_id)
+                                                ->where('account_type', $accountType)
+                                                ->where('is_active', true)
+                                                ->orderBy('account_code')
+                                                ->get()
+                                                ->mapWithKeys(fn (ChartOfAccount $coa) => [
+                                                    $coa->id => "{$coa->account_code} - {$coa->account_name}",
+                                                ])
+                                                ->all();
+                                        })
+                                        ->getOptionLabelUsing(function ($value): ?string {
+                                            if (blank($value)) {
+                                                return null;
+                                            }
+
+                                            $coa = ChartOfAccount::query()->find($value);
+
+                                            return $coa
+                                                ? "{$coa->account_code} - {$coa->account_name}"
+                                                : null;
+                                        })
+                                        ->default(fn ($get) => $get('../../allocation_journal_coa_id'))
+                                        ->searchable()
+                                        ->live()
+                                        ->required()
+                                        ->disabled(fn ($get): bool =>
+                                            blank($get('../../warehouse_id')) ||
+                                            blank($get('../../adjustment_type'))
+                                        )
                                         ->columnSpan(4),
 
                                     Select::make('valuation_method')
                                         ->label('Valuation Method')
                                         ->options(function ($get): array {
-                                            return match ($get('adjustment_type')) {
+                                            return match ($get('../../adjustment_type')) {
                                                 InventoryAdjustmentItem::TYPE_INCREASE => [
                                                     InventoryAdjustmentItem::VALUATION_MANUAL_COST => 'Manual Unit Cost',
                                                     InventoryAdjustmentItem::VALUATION_LATEST_AVERAGE_COST => 'Latest Average Cost',
@@ -274,7 +469,7 @@ class InventoryAdjustmentForm
                                         )
                                         ->required()
                                         ->disabled(fn ($get): bool =>
-                                            blank($get('adjustment_type'))
+                                            blank($get('../../adjustment_type'))
                                         )
                                         ->columnSpan(4),
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Filament\Widgets\Approval;
 
+use App\Filament\Resources\InventoryAdjustments\InventoryAdjustmentResource;
 use App\Services\Approval\ApprovalDashboardService;
 use Filament\Widgets\Widget;
 use Illuminate\Contracts\View\View;
@@ -74,6 +75,12 @@ class MyPendingApprovalsWidget extends Widget
 
             'STORE_REQUEST' =>
                 url('/admin/store-requests/' . $transaction->document_id),
+
+            'INVENTORY_ADJUSTMENT' =>
+                InventoryAdjustmentResource::getUrl(
+                    'view',
+                    ['record' => $transaction->document_id]
+                ),
 
             default => '#',
         };

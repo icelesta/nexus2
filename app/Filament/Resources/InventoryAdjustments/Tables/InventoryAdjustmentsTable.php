@@ -264,7 +264,13 @@ class InventoryAdjustmentsTable
 
                     Action::make('edit')
                         ->label('Edit')
-                        ->icon('heroicon-o-pencil-square')
+                        ->icon(
+                            fn (InventoryAdjustment $record): string =>
+                                $record->isDraft()
+                                && Gate::allows('update', $record)
+                                    ? 'heroicon-o-pencil-square'
+                                    : 'heroicon-o-lock-closed'
+                        )
                         ->color('warning')
                         ->url(
                             fn (InventoryAdjustment $record): string =>
@@ -275,7 +281,12 @@ class InventoryAdjustmentsTable
                         )
                         ->visible(
                             fn (InventoryAdjustment $record): bool =>
-                                Gate::allows('update', $record)
+                                Gate::allows('view', $record)
+                        )
+                        ->disabled(
+                            fn (InventoryAdjustment $record): bool =>
+                                ! $record->isDraft()
+                                || ! Gate::allows('update', $record)
                         ),
 
                     Action::make('submit')
@@ -291,7 +302,8 @@ class InventoryAdjustmentsTable
                         ->modalSubmitActionLabel('Submit')
                         ->visible(
                             fn (InventoryAdjustment $record): bool =>
-                                Gate::allows('submit', $record)
+                                $record->isDraft()
+                                && Gate::allows('submit', $record)
                         )
                         ->action(
                             function (InventoryAdjustment $record): void {
@@ -318,7 +330,13 @@ class InventoryAdjustmentsTable
 
                     Action::make('cancel')
                         ->label('Cancel Adjustment')
-                        ->icon('heroicon-o-x-circle')
+                        ->icon(
+                            fn (InventoryAdjustment $record): string =>
+                                $record->isDraft()
+                                && Gate::allows('cancel', $record)
+                                    ? 'heroicon-o-x-circle'
+                                    : 'heroicon-o-lock-closed'
+                        )
                         ->color('danger')
                         ->schema([
                             Textarea::make('reason')
@@ -337,7 +355,12 @@ class InventoryAdjustmentsTable
                         ->modalSubmitActionLabel('Confirm Cancellation')
                         ->visible(
                             fn (InventoryAdjustment $record): bool =>
-                                Gate::allows('cancel', $record)
+                                Gate::allows('view', $record)
+                        )
+                        ->disabled(
+                            fn (InventoryAdjustment $record): bool =>
+                                ! $record->isDraft()
+                                || ! Gate::allows('cancel', $record)
                         )
                         ->action(
                             function (

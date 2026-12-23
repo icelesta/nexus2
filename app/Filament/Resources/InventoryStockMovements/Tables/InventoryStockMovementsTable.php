@@ -46,7 +46,7 @@ class InventoryStockMovementsTable
                     ->label('Reference')
                     ->weight('bold')
                     ->state(function (InventoryStockMovement $record): string {
-                        // RECEIPT: tampilkan nomor Receiving Record.
+                        // RECEIPT: Receiving Record Number
                         $receipt = $record->goodsReceipt;
 
                         if ($receipt) {
@@ -55,11 +55,36 @@ class InventoryStockMovementsTable
                                 ?: '-';
                         }
 
-                        // ISSUE: tampilkan nomor Store Request.
+                        // ISSUE: Store Request Number
                         $goodsIssue = $record->goodsIssue;
 
                         if ($goodsIssue) {
                             return $goodsIssue->storeRequest?->sr_no ?: '-';
+                        }
+
+                        // INVENTORY ADJUSTMENT: IA Number
+                        $adjustment = $record->inventoryAdjustment;
+
+                        if ($adjustment) {
+                            $adjustmentNo = $adjustment->adjustment_no;
+
+                            if (blank($adjustmentNo)) {
+                                return '-';
+                            }
+
+                            $companyPrefix = $adjustment->company?->short_name;
+
+                            if (
+                                filled($companyPrefix)
+                                && ! str_starts_with(
+                                    $adjustmentNo,
+                                    $companyPrefix . '/'
+                                )
+                            ) {
+                                return $companyPrefix . '/' . $adjustmentNo;
+                            }
+
+                            return $adjustmentNo;
                         }
 
                         return '-';
@@ -78,6 +103,11 @@ class InventoryStockMovementsTable
                                         'goodsIssue.storeRequest',
                                         fn (Builder $storeRequestQuery) => $storeRequestQuery
                                             ->where('sr_no', 'like', "%{$search}%")
+                                    )
+                                    ->orWhereHas(
+                                        'inventoryAdjustment',
+                                        fn (Builder $adjustmentQuery) => $adjustmentQuery
+                                            ->where('adjustment_no', 'like', "%{$search}%")
                                     );
                             });
                         }
@@ -86,9 +116,19 @@ class InventoryStockMovementsTable
 
                 TextColumn::make('movement_type')
                     ->label('Movement Type')
+                    ->formatStateUsing(fn (?string $state): string => match ($state) {
+                        'ADJUSTMENT_IN'  => 'ADJUSTMENT IN',
+                        'ADJUSTMENT_OUT' => 'ADJUSTMENT OUT',
+                        default => str_replace('_', ' ', (string) $state),
+                    })
                     ->badge()
-                    ->color(fn (string $state): string => match ($state) {
-                        'RECEIPT' => 'success',
+                    ->color(fn (?string $state): string => match ($state) {
+                        'RECEIPT',
+                        'ADJUSTMENT_IN' => 'info',
+
+                        'ISSUE',
+                        'ADJUSTMENT_OUT' => 'danger',
+
                         default => 'gray',
                     })
                     ->searchable()

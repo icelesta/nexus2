@@ -79,14 +79,6 @@ class ListInventoryAdjustments extends ListRecords
 
     protected function getDefaultGlobalDepartmentFilter(): ?int
     {
-        $user = auth()->user();
-
-        if (! $user || $user->global_filter_all_departments) {
-            return null;
-        }
-
-        return $user->department_id
-            ? (int) $user->department_id
-            : null;
+        return null;
     }
 }

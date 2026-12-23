@@ -38,7 +38,10 @@ class InventoryAdjustment extends Model
         'adjustment_no',
         'company_id',
         'department_id',
+        'cost_center_id',
         'warehouse_id',
+        'adjustment_type',
+        'allocation_journal_coa_id',
         'adjustment_date',
         'status',
         'remarks',
@@ -69,7 +72,9 @@ class InventoryAdjustment extends Model
         return [
             'company_id' => 'integer',
             'department_id' => 'integer',
+            'cost_center_id' => 'integer',
             'warehouse_id' => 'integer',
+            'allocation_journal_coa_id' => 'integer',
 
             'submitted_by' => 'integer',
             'approved_by' => 'integer',
@@ -124,9 +129,22 @@ class InventoryAdjustment extends Model
         return $this->belongsTo(Department::class);
     }
 
+    public function costCenter(): BelongsTo
+    {
+        return $this->belongsTo(CostCenter::class, 'cost_center_id');
+    }
+
     public function warehouse(): BelongsTo
     {
         return $this->belongsTo(Warehouse::class);
+    }
+
+    public function allocationJournalCoa(): BelongsTo
+    {
+        return $this->belongsTo(
+            ChartOfAccount::class,
+            'allocation_journal_coa_id'
+        );
     }
 
     public function items(): HasMany

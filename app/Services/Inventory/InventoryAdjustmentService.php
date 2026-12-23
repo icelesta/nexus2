@@ -22,6 +22,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
 use Illuminate\Support\Facades\Gate;
+use App\Models\ChartOfAccount;
+use App\Models\CostCenter;
 
 class InventoryAdjustmentService
 {
@@ -45,11 +47,39 @@ class InventoryAdjustmentService
             InventoryAdjustment::class,
         );
 
-        return DB::transaction(function () use ($data, $user): InventoryAdjustment {
+        $type = strtoupper(trim((string) ($data['adjustment_type'] ?? '')));
+
+        if (! in_array($type, [
+            InventoryAdjustmentItem::TYPE_INCREASE,
+            InventoryAdjustmentItem::TYPE_DECREASE,
+        ], true)) {
+            throw ValidationException::withMessages([
+                'adjustment_type' => 'Please select a valid Adjustment Type.',
+            ]);
+        }
+
+        return DB::transaction(function () use ($data, $user, $type): InventoryAdjustment {
+            $warehouseId = (int) ($data['warehouse_id'] ?? 0);
+            $departmentId = (int) ($data['department_id'] ?? 0);
+
             $location = $this->validateLocation(
-                (int) ($data['warehouse_id'] ?? 0),
-                (int) ($data['department_id'] ?? 0),
-                $user,
+                warehouseId: $warehouseId,
+                departmentId: $departmentId,
+                user: $user,
+            );
+
+            $costCenter = $this->validateCostCenter(
+                costCenterId: $data['cost_center_id'] ?? null,
+                companyId: (int) $location['warehouse']->company_id,
+                branchId: (int) $location['warehouse']->branch_id,
+                departmentId: (int) $location['department']->getKey(),
+            );
+
+            $headerCoa = $this->validateAllocationJournalCoa(
+                coaId: $data['allocation_journal_coa_id'] ?? null,
+                companyId: (int) $location['warehouse']->company_id,
+                adjustmentType: $type,
+                field: 'allocation_journal_coa_id',
             );
 
             $number = $this->numberingService->generateCompanyWide(
@@ -62,7 +92,10 @@ class InventoryAdjustmentService
                 'adjustment_no' => $number,
                 'company_id' => $location['warehouse']->company_id,
                 'department_id' => $location['department']->getKey(),
+                'cost_center_id' => $costCenter?->getKey(),
                 'warehouse_id' => $location['warehouse']->getKey(),
+                'adjustment_type' => $type,
+                'allocation_journal_coa_id' => $headerCoa->getKey(),
                 'adjustment_date' => $data['adjustment_date'] ?? now()->toDateString(),
                 'status' => InventoryAdjustment::STATUS_DRAFT,
                 'remarks' => $data['remarks'] ?? null,
@@ -77,7 +110,10 @@ class InventoryAdjustmentService
                     'adjustment_no',
                     'company_id',
                     'department_id',
+                    'cost_center_id',
                     'warehouse_id',
+                    'adjustment_type',
+                    'allocation_journal_coa_id',
                     'adjustment_date',
                     'status',
                     'remarks',
@@ -130,9 +166,33 @@ class InventoryAdjustmentService
                 );
             }
 
+            $type = strtoupper(trim((string) (
+                $data['adjustment_type'] ?? $adjustment->adjustment_type
+            )));
+
+            if (! in_array($type, [
+                InventoryAdjustmentItem::TYPE_INCREASE,
+                InventoryAdjustmentItem::TYPE_DECREASE,
+            ], true)) {
+                throw ValidationException::withMessages([
+                    'adjustment_type' => 'Please select a valid Adjustment Type.',
+                ]);
+            }
+
+            $typeChanged = $type !== $adjustment->adjustment_type;
+
+            if ($typeChanged && ! array_key_exists('items', $data)) {
+                throw ValidationException::withMessages([
+                    'items' => 'Items must be revalidated when Header Adjustment Type changes.',
+                ]);
+            }
+
             $oldHeader = $adjustment->only([
                 'department_id',
                 'warehouse_id',
+                'cost_center_id',
+                'adjustment_type',
+                'allocation_journal_coa_id',
                 'adjustment_date',
                 'remarks',
             ]);
@@ -151,10 +211,33 @@ class InventoryAdjustmentService
                 $user,
             );
 
+            $costCenterId = array_key_exists('cost_center_id', $data)
+                ? $data['cost_center_id']
+                : $adjustment->cost_center_id;
+
+            $costCenter = $this->validateCostCenter(
+                costCenterId: $costCenterId,
+                companyId: (int) $location['warehouse']->company_id,
+                branchId: (int) $location['warehouse']->branch_id,
+                departmentId: (int) $location['department']->getKey(),
+            );
+
+            $headerCoa = $this->validateAllocationJournalCoa(
+                coaId: $data['allocation_journal_coa_id'] ?? (
+                    $typeChanged ? null : $adjustment->allocation_journal_coa_id
+                ),
+                companyId: (int) $location['warehouse']->company_id,
+                adjustmentType: $type,
+                field: 'allocation_journal_coa_id',
+            );
+
             $adjustment->fill([
                 'company_id' => $location['warehouse']->company_id,
                 'department_id' => $location['department']->getKey(),
+                'cost_center_id' => $costCenter?->getKey(),
                 'warehouse_id' => $location['warehouse']->getKey(),
+                'adjustment_type' => $type,
+                'allocation_journal_coa_id' => $headerCoa->getKey(),
                 'adjustment_date' => $data['adjustment_date']
                     ?? $adjustment->adjustment_date,
                 'remarks' => $data['remarks'] ?? $adjustment->remarks,
@@ -166,6 +249,9 @@ class InventoryAdjustmentService
             $newHeader = $adjustment->only([
                 'department_id',
                 'warehouse_id',
+                'cost_center_id',
+                'adjustment_type',
+                'allocation_journal_coa_id',
                 'adjustment_date',
                 'remarks',
             ]);
@@ -363,6 +449,35 @@ class InventoryAdjustmentService
         });
     }
 
+    /**
+     * Validate optional Cost Center against the selected location.
+     */
+    protected function validateCostCenter(
+        mixed $costCenterId,
+        int $companyId,
+        int $branchId,
+        int $departmentId,
+    ): ?CostCenter {
+        if (blank($costCenterId)) {
+            return null;
+        }
+
+        $costCenter = CostCenter::query()
+            ->whereKey($costCenterId)
+            ->where('company_id', $companyId)
+            ->where('branch_id', $branchId)
+            ->where('department_id', $departmentId)
+            ->where('is_active', true)
+            ->first();
+
+        if (! $costCenter) {
+            throw ValidationException::withMessages([
+                'cost_center_id' => 'Cost Center must be active and belong to the selected Company, Branch and Department.',
+            ]);
+        }
+
+        return $costCenter;
+    }
 
     /**
      * Validate Warehouse, Branch, Company and Department consistency.
@@ -440,9 +555,13 @@ class InventoryAdjustmentService
         array $items,
         User $user,
     ): void {
-        if (! array_is_list($items)) {
+        // Filament Repeater may use UUID keys.
+        // Normalize its state into a sequential list before processing.
+        $items = array_values($items);
+
+        if ($items === []) {
             throw ValidationException::withMessages([
-                'items' => 'Invalid item list.',
+                'items' => 'At least one adjustment item is required.',
             ]);
         }
 
@@ -469,6 +588,7 @@ class InventoryAdjustmentService
                     'item_id',
                     'uom_id',
                     'adjustment_type',
+                    'allocation_journal_coa_id',
                     'quantity',
                     'valuation_method',
                     'unit_cost',
@@ -510,7 +630,25 @@ class InventoryAdjustmentService
                 $index,
             );
 
-            $type = strtoupper(trim((string) ($row['adjustment_type'] ?? '')));
+            $type = strtoupper(trim((string) $adjustment->adjustment_type));
+
+            $rowType = strtoupper(trim((string) ($row['adjustment_type'] ?? '')));
+
+            if (filled($rowType) && $rowType !== $type) {
+                throw ValidationException::withMessages([
+                    "items.{$index}.adjustment_type" =>
+                        'Item Adjustment Type must match the Header Adjustment Type.',
+                ]);
+            }
+
+            $itemCoa = $this->validateAllocationJournalCoa(
+                coaId: $row['allocation_journal_coa_id']
+                    ?? $adjustment->allocation_journal_coa_id,
+                companyId: (int) $adjustment->company_id,
+                adjustmentType: $type,
+                field: "items.{$index}.allocation_journal_coa_id",
+            );
+
             $method = strtoupper(trim((string) ($row['valuation_method'] ?? '')));
 
             if (! in_array($type, [
@@ -570,6 +708,7 @@ class InventoryAdjustmentService
                 'item_id' => $item->getKey(),
                 'uom_id' => $uom->getKey(),
                 'adjustment_type' => $type,
+                'allocation_journal_coa_id' => $itemCoa->getKey(),
                 'quantity' => $quantity,
                 'valuation_method' => $method,
                 'unit_cost' => $unitCost,
@@ -589,6 +728,7 @@ class InventoryAdjustmentService
                     'item_id',
                     'uom_id',
                     'adjustment_type',
+                    'allocation_journal_coa_id',
                     'quantity',
                     'valuation_method',
                     'unit_cost',
@@ -679,6 +819,14 @@ class InventoryAdjustmentService
     protected function validateSubmissionItems(
         InventoryAdjustment $adjustment,
     ): void {
+
+        $this->validateAllocationJournalCoa(
+            coaId: $adjustment->allocation_journal_coa_id,
+            companyId: (int) $adjustment->company_id,
+            adjustmentType: (string) $adjustment->adjustment_type,
+            field: 'allocation_journal_coa_id',
+        );
+
         if ($adjustment->items->isEmpty()) {
             throw new RuntimeException(
                 'At least one Adjustment item is required.'
@@ -710,7 +858,51 @@ class InventoryAdjustmentService
                     "Adjustment item [{$item->id}] has an invalid unit cost."
                 );
             }
+
+            $this->validateAllocationJournalCoa(
+                coaId: $item->allocation_journal_coa_id,
+                companyId: (int) $adjustment->company_id,
+                adjustmentType: (string) $adjustment->adjustment_type,
+                field: "items.{$item->id}.allocation_journal_coa_id",
+            );
         }
+    }
+
+    /**
+     * Validate Allocation Journal COA against Company and Adjustment Type.
+     */
+    protected function validateAllocationJournalCoa(
+        mixed $coaId,
+        int $companyId,
+        string $adjustmentType,
+        string $field,
+    ): ChartOfAccount {
+        $accountType = match ($adjustmentType) {
+            InventoryAdjustmentItem::TYPE_INCREASE => 'Inventory',
+            InventoryAdjustmentItem::TYPE_DECREASE => 'Expense',
+            default => null,
+        };
+
+        if (! $accountType || ! is_numeric($coaId) || (int) $coaId <= 0) {
+            throw ValidationException::withMessages([
+                $field => 'Allocation Journal COA is required and must match the Adjustment Type.',
+            ]);
+        }
+
+        $coa = ChartOfAccount::query()
+            ->whereKey((int) $coaId)
+            ->where('company_id', $companyId)
+            ->where('account_type', $accountType)
+            ->where('is_active', true)
+            ->first();
+
+        if (! $coa) {
+            throw ValidationException::withMessages([
+                $field => "Selected Allocation Journal COA must be active, belong to the selected Company, and have account type {$accountType}.",
+            ]);
+        }
+
+        return $coa;
     }
 
     /**

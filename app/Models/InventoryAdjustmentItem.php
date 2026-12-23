@@ -42,6 +42,7 @@ class InventoryAdjustmentItem extends Model
         'item_id',
         'uom_id',
         'adjustment_type',
+        'allocation_journal_coa_id',
         'quantity',
         'valuation_method',
         'unit_cost',
@@ -65,6 +66,7 @@ class InventoryAdjustmentItem extends Model
     {
         return [
             'inventory_adjustment_id' => 'integer',
+            'allocation_journal_coa_id' => 'integer',
             'item_id' => 'integer',
             'uom_id' => 'integer',
 
@@ -108,6 +110,14 @@ class InventoryAdjustmentItem extends Model
     public function uom(): BelongsTo
     {
         return $this->belongsTo(Uom::class);
+    }
+
+    public function allocationJournalCoa(): BelongsTo
+    {
+        return $this->belongsTo(
+            ChartOfAccount::class,
+            'allocation_journal_coa_id'
+        );
     }
 
     public function createdBy(): BelongsTo
