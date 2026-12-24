@@ -7,6 +7,7 @@ namespace App\Filament\Resources\InventoryAdjustments\Schemas;
 use App\Models\Department;
 use App\Models\InventoryAdjustmentItem;
 use App\Models\Item;
+use App\Models\ItemStock;
 use App\Models\Uom;
 use App\Models\Warehouse;
 use Filament\Forms\Components\DatePicker;
@@ -297,37 +298,59 @@ class InventoryAdjustmentForm
                                     Select::make('item_id')
                                         ->label('Inventory Item')
                                         ->searchable()
-                                        ->getSearchResultsUsing(
-                                            function (string $search, $get): array {
-                                                $warehouseId = $get('../../warehouse_id');
+                                        ->allowHtml()
+                                        ->options(function ($get): array {
+                                            $warehouseId = $get('../../warehouse_id');
 
-                                                if (! $warehouseId) {
-                                                    return [];
-                                                }
-
-                                                return Item::query()
-                                                    ->active()
-                                                    ->inventory()
-                                                    ->where(function ($query) use ($search) {
-                                                        $query
-                                                            ->where('item_code', 'like', "%{$search}%")
-                                                            ->orWhere('item_name', 'like', "%{$search}%");
-                                                    })
-                                                    ->orderBy('item_code')
-                                                    ->limit(50)
-                                                    ->get()
-                                                    ->mapWithKeys(fn (Item $item) => [
-                                                        $item->id => "{$item->item_code} - {$item->item_name}",
-                                                    ])
-                                                    ->all();
+                                            if (! $warehouseId) {
+                                                return [];
                                             }
-                                        )
+
+                                            return Item::query()
+                                                ->active()
+                                                ->inventory()
+                                                ->addSelect([
+                                                    'qty_on_hand' => ItemStock::query()
+                                                        ->select('qty_on_hand')
+                                                        ->whereColumn('item_stocks.item_id', 'items.id')
+                                                        ->where('item_stocks.warehouse_id', $warehouseId)
+                                                        ->limit(1),
+                                                ])
+                                                ->orderBy('item_code')
+                                                ->get()
+                                                ->mapWithKeys(function (Item $item): array {
+                                                    $code = e($item->item_code);
+                                                    $name = e($item->item_name);
+
+                                                    $qty = number_format(
+                                                        (float) ($item->qty_on_hand ?? 0),
+                                                        2,
+                                                        '.',
+                                                        ','
+                                                    );
+
+                                                    return [
+                                                        $item->id => '
+                                                            <div class="flex w-full items-center justify-between gap-4">
+                                                                <span class="min-w-0">
+                                                                    <span class="font-semibold">' . $code . '</span>
+                                                                    <span class="text-gray-500"> - ' . $name . '</span>
+                                                                </span>
+                                                                <span class="shrink-0 text-xs font-semibold text-gray-600">
+                                                                    Qty: ' . $qty . '
+                                                                </span>
+                                                            </div>
+                                                        ',
+                                                    ];
+                                                })
+                                                ->all();
+                                        })
                                         ->getOptionLabelUsing(
                                             function ($value): ?string {
                                                 $item = Item::query()->find($value);
 
                                                 return $item
-                                                    ? "{$item->item_code} - {$item->item_name}"
+                                                    ? e("{$item->item_code} - {$item->item_name}")
                                                     : null;
                                             }
                                         )
@@ -340,11 +363,7 @@ class InventoryAdjustmentForm
                                                     ->with('baseUom')
                                                     ->find($state);
 
-                                                $set(
-                                                    'uom_id',
-                                                    $item?->base_uom_id
-                                                );
-
+                                                $set('uom_id', $item?->base_uom_id);
                                                 $set('valuation_method', null);
                                                 $set('unit_cost', null);
                                             }
